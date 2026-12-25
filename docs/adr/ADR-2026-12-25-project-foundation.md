@@ -1,7 +1,7 @@
 # ADR-2026-12-25: Project foundation
 
-- **Status:** Proposed
-- **Approved by:** (name, date; filled in by the maintainer)
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2026-12-26
 - **Companion:** [ADR-2026-12-25-project-foundation-for-dummies.md](ADR-2026-12-25-project-foundation-for-dummies.md)
 
 ## Context
