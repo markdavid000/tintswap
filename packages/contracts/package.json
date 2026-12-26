@@ -7,7 +7,7 @@
     "compile": "hardhat build",
     "lint": "pnpm lint:sol && pnpm lint:ts",
     "lint:sol": "solhint --max-warnings 0 --disc --noPoster \"contracts/**/*.sol\"",
-    "lint:ts": "eslint --max-warnings=0 .",
+    "lint:ts": "hardhat build --quiet && eslint --max-warnings=0 .",
     "typecheck": "hardhat build --quiet && tsc --noEmit",
     "test": "hardhat test nodejs",
     "coverage": "hardhat test nodejs --coverage",
