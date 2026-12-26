@@ -166,3 +166,16 @@ Nothing is replaced. The spike lived outside the repository and is not carried o
 2. Prices, then faucet and shield helper, then the pool, each test-first.
 3. Coverage, Slither and upgrade checks green; release note.
 4. Pull request into `dev`. After merge, the owner runs or approves deploy and seed on BSC testnet, then the testnet run.
+
+## 11. Changes during the build
+
+- **Scripts, not tasks.** Hardhat 3 runs `scripts/*.ts` with `hardhat run`, so `deploy.ts`, `seed.ts`, `tokenlist.ts` and `validate-upgrades.ts` live in `scripts/`. The deploy script records each step in `deployments/<network>.json` and resumes from there if a testnet call fails.
+- **No `SwapMath` library.** The swap's price maths is three lines in `TintSwapPool._settle`, so a library added nothing.
+- **Reserves are the pool's balances.** The pool reads its own confidential balance of each token instead of keeping a second encrypted ledger. Anyone can add to a reserve with a normal confidential transfer or by wrapping straight to the pool, so `fund` was dropped. `shareReserve` lets the owner read a reserve. The overflow check compares the payout with the reserve in 128 bits before narrowing.
+- **Seeding needs no encryption.** `seed.ts` wraps test tokens straight into the pool, so it needs neither the relayer nor encrypted inputs.
+- **Chainlink interface.** A five-function `IAggregatorV3` replaces `@chainlink/contracts`, whose 2.0.0 release pulls in several chains' contract packages from GitHub.
+- **Events carry handles, never amounts.** To satisfy Slither's unused-return check, `ClaimedConfidential`, `Shielded`, `Withdrawn` and `ReserveShared` carry the encrypted handle the call returned. A handle reveals nothing without access.
+- **Price safety.** Pyth prices whose confidence band is wider than 5% of the price, and Chainlink rounds that are incomplete, are treated as unavailable.
+- **Pause.** The faucet, shield and pool can be paused by the owner.
+- **Pyth entitlements.** The current Pyth plan serves only TSLA and QQQ. The other stocks run on the published fallback price until the plan grows, with no code change.
+- **Coverage.** Hardhat 3's coverage reports lines, not branches, so the gate is 95% of lines per contract. Every contract we wrote is at 100%.

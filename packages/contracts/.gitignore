@@ -1,0 +1,6 @@
+artifacts
+cache
+coverage
+types
+.openzeppelin/unknown-*.json
+deployments/hardhatMainnet.json

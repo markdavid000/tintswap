@@ -15,7 +15,7 @@ pre-commit:
           exit 1
         fi
     - name: format
-      glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,css,md,yml,yaml}"
+      glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,css,md,yml,yaml,sol}"
       run: pnpm exec prettier --write --ignore-unknown {staged_files}
       stage_fixed: true
     - name: comments
