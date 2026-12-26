@@ -1,6 +1,6 @@
 # How TintSwap will look and feel, in plain English
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Technical version:** [ADR-2026-12-26-ui-direction.md](ADR-2026-12-26-ui-direction.md)
 
 ## What is the problem?

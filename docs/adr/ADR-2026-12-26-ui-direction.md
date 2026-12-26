@@ -1,7 +1,7 @@
 # ADR-2026-12-26: UI and UX direction
 
-- **Status:** Proposed
-- **Approved by:** (name, date; filled in by the maintainer)
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2026-12-26
 - **Companion:** [ADR-2026-12-26-ui-direction-for-dummies.md](ADR-2026-12-26-ui-direction-for-dummies.md)
 
 ## Context
