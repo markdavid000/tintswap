@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-The Solidity contracts behind TintSwap: test tokens, confidential tokens, the faucet with its fee drip, the BNB shield helper, the price source and the confidential swap pool, with their tests, CI gates, deploy and seed tasks, and the token list. Implements [ADR-2026-12-26-contracts](../adr/ADR-2026-12-26-contracts.md) (accepted, with its toolchain amendment).
+The Solidity contracts behind TintSwap: test tokens, confidential tokens, the faucet with its fee drip, the BNB shield helper, the price source and the confidential swap pool, with their tests, CI gates, deploy and seed tasks, and the token list. Implements [ADR-2026-12-26-contracts](../adr/ADR-2026-12-26-contracts.md) (accepted, with its toolchain amendment and its amendment making every contract upgradeable).
 
 Out of scope: the web screens (next plan, built on the addresses and ABIs this plan exports), confidential vaults, registration in Zama's registry.
 
@@ -19,10 +19,10 @@ packages/contracts/
 ├── tsconfig.json
 ├── contracts/
 │   ├── tokens/
-│   │   ├── TestToken.sol             ERC-20, set decimals, mint by MINTER_ROLE only
-│   │   └── ConfidentialToken.sol     ERC7984ERC20Wrapper + ZamaMultiChainConfig, immutable
+│   │   ├── TestToken.sol             upgradeable ERC-20 behind a beacon, set decimals, mint by MINTER_ROLE only
+│   │   └── ConfidentialToken.sol     upgradeable port of OZ ERC7984 + ERC7984ERC20Wrapper 0.5.3, behind a beacon
 │   ├── TintFaucet.sol                UUPS: daily claims, claim-to-confidential, fee drip
-│   ├── BnbShield.sol                 immutable, stateless: native test BNB → WBNB → cWBNB in one call
+│   ├── BnbShield.sol                 UUPS: native test BNB → WBNB → cWBNB in one call
 │   ├── TintPrices.sol                UUPS: Chainlink, fixed, Pyth and published prices, 8 decimals
 │   ├── TintSwapPool.sol              UUPS: encrypted reserves, swap at listed prices
 │   ├── interfaces/
@@ -38,7 +38,8 @@ packages/contracts/
 │       ├── MockPyth.sol              settable price, fee and timestamp, Pyth interface
 │       ├── MockWBNB.sol              WBNB for local tests
 │       ├── MockUSDCMock.sol          open-mint 6-decimal token standing in for Zama's USDCMock
-│       └── TintSwapPoolV2Mock.sol    upgrade test only
+│       ├── TintSwapPoolV2Mock.sol    upgrade test only
+│       └── ConfidentialTokenV2Mock.sol  beacon upgrade test only
 ├── config/
 │   ├── tokens.ts                     the token table: names, symbols, decimals, faucet drops, price source
 │   └── networks.ts                   BSC testnet addresses: Zama USDCMock and cUSDCMock, WBNB, Chainlink feeds, Pyth
@@ -46,7 +47,7 @@ packages/contracts/
 │   ├── deploy.ts                     deploys everything, wires roles, writes deployments/bsc-testnet.json
 │   ├── seed.ts                       mints, shields and funds the pool's reserves with encrypted amounts
 │   ├── prices.ts                     publishes stock fallback prices
-│   └── upgrade.ts                    validates and upgrades one proxy
+│   └── upgrade.ts                    validates and upgrades one UUPS proxy or one beacon
 ├── scripts/
 │   ├── export.mjs                    ABIs + addresses → src/generated, consumed by the web app
 │   ├── tokenlist.mjs                 deployments + config → apps/web/public/tokenlist.json
@@ -72,11 +73,11 @@ All amounts in confidential base units (6 decimals for every confidential token)
 
 ### TestToken
 
-- `constructor(name, symbol, decimals, admin)`; `mint(address to, uint256 amount)` with `MINTER_ROLE`.
+- `initialize(name, symbol, decimals, admin)`; `mint(address to, uint256 amount)` with `MINTER_ROLE`.
 
 ### ConfidentialToken
 
-- `constructor(IERC20 underlying, name, symbol)`; everything else from `ERC7984ERC20Wrapper`: `wrap`, `unwrap`, `finalizeUnwrap`, `confidentialTransfer`, `confidentialTransferFrom`, `setOperator`, `confidentialBalanceOf`.
+- `initialize(IERC20 underlying, name, symbol)`, which also sets Zama's coprocessor; everything else exactly as OpenZeppelin's `ERC7984ERC20Wrapper` 0.5.3: `wrap`, `unwrap`, `finalizeUnwrap`, `confidentialTransfer`, `confidentialTransferFrom`, `setOperator`, `confidentialBalanceOf`, `rate`, `underlying`, `decimals`.
 
 ### TintFaucet
 
@@ -119,7 +120,8 @@ All amounts in confidential base units (6 decimals for every confidential token)
 
 ### Storage and upgrades
 
-- UUPS contracts: ERC-7201 namespaced storage `tintswap.storage.<Contract>`, `_disableInitializers()` in the constructor, `initialize` sets the owner (`Ownable2StepUpgradeable`) and everything else, `version()` returns `"1.0.0"`, `_authorizeUpgrade` owner-only.
+- Every contract is upgradeable. `TintFaucet`, `TintPrices`, `TintSwapPool` and `BnbShield` sit behind their own UUPS proxy. `TestToken` and `ConfidentialToken` each have one implementation and one `UpgradeableBeacon`, with a `BeaconProxy` per token.
+- All state lives in ERC-7201 namespaced storage `tintswap.storage.<Contract>`. Every implementation calls `_disableInitializers()` in its constructor and exposes `version()` returning `"1.0.0"`. `initialize` sets the owner (`Ownable2StepUpgradeable`), Zama's coprocessor through `FHE.setCoprocessor(ZamaConfig.getBscCoprocessorConfig())` (local config on chain 31337), and everything else. `_authorizeUpgrade` and beacon upgrades are owner-only.
 
 ## 4. State
 
@@ -134,11 +136,12 @@ No user-facing text in this plan. Token display names for the app and token list
 Mock FHEVM through `@fhevm/hardhat-plugin-v3`, `node:test`, viem.
 
 - **TestToken:** decimals; mint by minter; mint by anyone else reverts.
-- **ConfidentialToken:** wrap rounds to 6 decimals and refunds dust; confidential transfer; a transfer above the balance moves zero; unwrap and finalize return the underlying; only the owner can read a balance.
+- **ConfidentialToken:** every behaviour of OpenZeppelin's own wrapper tests for 0.5.3, ported; wrap rounds to 6 decimals and refunds dust; confidential transfer; a transfer above the balance moves zero; unwrap and finalize return the underlying; only the owner can read a balance.
 - **TintFaucet:** claim and claim-to-confidential for each kind of token, including the USDCMock path; cooldown per token and its exact boundary; unlisted token; owner-only setters and their events; fee drip success, second claim, balance too high, daily cap and its reset the next day, empty balance; funding and withdrawal; upgrade keeps state.
 - **BnbShield:** shields exact value; zero value reverts.
 - **TintPrices:** each source kind; Chainlink stale and negative answers; Pyth fresh, stale with fallback, stale without fallback; decimal normalisation for 8 and 18-decimal feeds; `updatePyth` pays the fee and refunds; owner-only setters.
 - **TintSwapPool:** a swap at known prices pays the exact amount after the fee; the user can read their result and another account cannot; an amount above the user's balance swaps nothing; a reserve too small returns the input and pays nothing; reserves change by exactly the swapped amounts; quote older than the price reverts; unlisted and identical tokens revert; a swap with Pyth updates pays the fee; fund and withdraw; owner-only functions; fee cap; `Swapped` has no amount; upgrade keeps reserves.
+- **Upgrades:** a beacon upgrade changes every confidential token at once and keeps balances, operators and Zama permissions; a UUPS upgrade keeps state; no one but the owner can upgrade; a second `initialize` reverts; the storage-layout check passes.
 - **Coverage:** 95% lines and 90% branches on `contracts/` outside `mocks/`, enforced in CI.
 - **BSC testnet run** (on demand, after deploy): claim confidential USDT, swap to BTC, send to a second wallet, reveal there, unshield; check on the explorer that no transaction or event shows an amount.
 

@@ -24,3 +24,7 @@ A new visitor can claim private test tokens, swap them and send them within a mi
 ## What could go wrong?
 
 We rely on a very new Zama release that supports BNB Chain, so the first job is a quick test that everything builds together. Test-network prices can pause; when they do, swaps for that pair stop instead of using an old price. If the pool runs short of a token, the swap gives your tokens back instead of failing.
+
+## Update: everything can be fixed
+
+Every TintSwap contract, including every token, can now be fixed or improved without changing its address. Apps built on TintSwap keep working after a fix. Contracts owned by others, like Zama's test USDC and the price feeds, stay as they are. The trade-off is that we, as owners, can change how our test tokens work, which is fine for tokens with no money value, and we say so openly.

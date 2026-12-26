@@ -158,3 +158,39 @@ The compile spike ran before any contract work, outside the repository:
 - `@openzeppelin/hardhat-upgrades` 4.1.0 supports Hardhat 3 with viem, so the UUPS plan stands.
 
 Toolchain, replacing the Hardhat 2 list above: Hardhat 3, `@fhevm/hardhat-plugin-v3` 0.14.x, `@fhevm/sdk` 0.14.x for tests, viem, `node:test`, Hardhat 3's built-in coverage, `@openzeppelin/hardhat-upgrades` 4.1.0. Contracts inherit `ZamaMultiChainConfig`, which selects the BSC testnet addresses by chain id. Busted's coverage thresholds, Slither and the upgrade-safety check carry over.
+
+## Amendment, 2026-12-26: every TintSwap contract is upgradeable
+
+- **Status:** Proposed
+- **Requested by:** markdavid000, 2026-12-26
+
+The owner asked that every contract we deploy be upgradeable, so mistakes, bugs, vulnerabilities and new features can be handled without moving addresses. This replaces "tokens and wrappers immutable" above.
+
+### Facts
+
+- OpenZeppelin publishes no upgradeable ERC-7984 or wrapper: `@openzeppelin/confidential-contracts-upgradeable` does not exist on npm or GitHub (checked 2026-12-26).
+- `ERC7984` sets name and symbol in its constructor, and `ERC7984ERC20Wrapper` keeps the underlying token, decimals and rate in immutables. Behind a proxy the first are empty, and the second are fixed per implementation, so one shared implementation cannot serve many tokens.
+- Zama's coprocessor setting is written to storage. Behind a proxy it must be set in `initialize`, as Busted does, not by inheriting `ZamaConfig`.
+- Zama's access list is keyed by contract address. A proxy keeps its address through upgrades, so every permission granted to it survives an upgrade.
+
+### Decision
+
+| Contract                                                | Proxy                                                                                 | Why                                                |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `TintFaucet`, `TintPrices`, `TintSwapPool`, `BnbShield` | UUPS, one each                                                                        | Each is a single contract with its own logic       |
+| 16 test tokens (`tUSDT` … `tQQQ`)                       | Beacon: one `TestToken` implementation, one beacon, a `BeaconProxy` per token         | One upgrade fixes every test token at once         |
+| 17 confidential tokens (`ctUSDT` … `cWBNB`)             | Beacon: one `ConfidentialToken` implementation, one beacon, a `BeaconProxy` per token | One upgrade fixes every confidential token at once |
+
+- `ConfidentialToken` is our upgradeable port of OpenZeppelin's `ERC7984` and `ERC7984ERC20Wrapper` from `@openzeppelin/confidential-contracts` 0.5.3 (MIT). Its logic is unchanged line for line. Constructors become an initializer, all state moves into ERC-7201 namespaced storage (`tintswap.storage.ConfidentialToken`), and the underlying token, decimals and rate move from immutables into that storage. It reuses OpenZeppelin's interfaces and libraries (`IERC7984`, `FHESafeMath`, `ERC7984Utils`) unchanged.
+- Every proxy is owned by the deployer through `Ownable2Step`. Each implementation calls `_disableInitializers()` and exposes `version()`. Upgrades go through `@openzeppelin/hardhat-upgrades`, whose storage-layout check runs in CI against the deployed contracts.
+
+### Not ours to upgrade
+
+Zama's `USDCMock` and `cUSDCMock`, WBNB, and the Chainlink and Pyth contracts belong to others. TintSwap uses them as they are.
+
+### Consequences
+
+- Teams building on TintSwap keep the same addresses for the whole hackathon.
+- The owner can change any TintSwap token's code. That is a deliberate trust trade-off for test tokens with no value, and the developers page says so.
+- The ported token code is no longer OpenZeppelin's audited file, so it gets its own full test suite, including the wrong-account reads, and a recorded diff against the original in the pull request.
+- Deploying adds two beacons and 33 small proxies; gas on testnet is paid in free test BNB.
