@@ -1,6 +1,6 @@
 # TintSwap's building blocks, in plain English
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Technical version:** [ADR-2026-12-26-contracts.md](ADR-2026-12-26-contracts.md)
 
 ## What is the problem?
