@@ -148,3 +148,13 @@ Confidential vaults, limit orders, liquidity provision by users, and registratio
 
 - Mock tests for every function and revert path, including: a swap with an insufficient balance moves nothing; a swap the pool cannot cover returns the input; a stale price reverts; the wrong account cannot read another user's balance or swap result; faucet cooldown; two-step unshield.
 - A full run on BSC testnet with a fresh wallet: claim confidential USDT, swap to BTC, send BTC to a second wallet, reveal it there, unshield, and confirm on the explorer that no amount appears in any transaction or event.
+
+## Amendment, 2026-12-26: spike result and toolchain
+
+The compile spike ran before any contract work, outside the repository:
+
+- `@fhevm/hardhat-plugin` 0.4.2 (Hardhat 2) refuses `@fhevm/solidity` 0.14.9: it rejects the new `ZamaConfig.sol`. Zama's official Hardhat template (updated 2026-12-16) has moved to **Hardhat 3** with `@fhevm/hardhat-plugin-v3` 0.14.x, viem and `node:test`.
+- On that stack, `@openzeppelin/confidential-contracts` 0.5.3 resolves to the same `@fhevm/solidity` 0.14.9 and compiles. A mock test passed: wrap, confidential transfer, owner-only reveal, the swap's `euint128` price math, and the zero payout when the reserve is too small. It also confirmed that wrapping less than one confidential unit rounds down to zero, and that a transfer larger than the balance moves zero.
+- `@openzeppelin/hardhat-upgrades` 4.1.0 supports Hardhat 3 with viem, so the UUPS plan stands.
+
+Toolchain, replacing the Hardhat 2 list above: Hardhat 3, `@fhevm/hardhat-plugin-v3` 0.14.x, `@fhevm/sdk` 0.14.x for tests, viem, `node:test`, Hardhat 3's built-in coverage, `@openzeppelin/hardhat-upgrades` 4.1.0. Contracts inherit `ZamaMultiChainConfig`, which selects the BSC testnet addresses by chain id. Busted's coverage thresholds, Slither and the upgrade-safety check carry over.
