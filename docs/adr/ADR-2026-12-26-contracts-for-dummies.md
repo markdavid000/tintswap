@@ -9,11 +9,11 @@ Right now, the BNB test network has only one private token, a test USDC made by 
 
 ## What are we doing about it?
 
-- **Test tokens.** We create free test versions of USDT, Bitcoin, Ether and three stocks, and use Zama's test USDC and the network's own test BNB as they are. Names carry a "t" so nobody mistakes them for the real thing.
+- **Test tokens.** Only USDC already has a private version on this network, so we reuse it. We create free test versions of USDT, Bitcoin, Ether, gold, nine popular stocks and two index funds, and make private versions of all of them and of the network's test BNB. Names carry a "t" so nobody mistakes them for the real thing. None of them is worth real money.
 - **Real icons.** USDT, USDC, BTC, ETH and BNB show their familiar logos, from a free public collection, stored in our app so they always load. Private versions show the same logo with our tint badge. Stocks show their ticker on a coloured tile, not company logos.
-- **Faucet.** Anyone can claim free test tokens once a day, and can take them already private in one click.
+- **Faucet.** Anyone can claim free test tokens once a day, and can take them already private in one click. New users with no test BNB for fees can claim a small amount right in TintSwap.
 - **Shield and unshield.** Turn any token into its private version and back.
-- **Swap.** Trade between private tokens at real market prices for BNB, BTC and ETH. Everyone can see that you swapped and which tokens; nobody but you can see how much.
+- **Swap.** Trade between private tokens at real market prices: crypto and gold from Chainlink, stocks from Pyth. Everyone can see that you swapped and which tokens; nobody but you can see how much.
 - **Send.** Send private tokens to anyone. They can see the amount; nobody else can.
 - **Token list.** One public file lists every token with its icon, so other apps and wallets show them properly.
 

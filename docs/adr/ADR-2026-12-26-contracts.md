@@ -10,16 +10,18 @@ TintSwap must be live on BNB Smart Chain testnet by 2026-12-31 so other hackatho
 
 Facts checked on 2026-12-26 that shape this decision:
 
-| Fact                                                                                                                       | Consequence                                                                        |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `@fhevm/solidity` `latest` (0.13.4) has no BSC config; `0.14.9` (tag `next`, 2026-12-09) adds `ZamaBscConfig` and chain 97 | We use `0.14.9`, pinned                                                            |
-| `@openzeppelin/confidential-contracts` 0.5.3 is the current release and depends on `@fhevm/solidity` 0.11.1                | A compile spike must prove its contracts build against 0.14.9 before anything else |
-| `@zama-fhe/sdk` 3.10.0 exports `bscTestnet`                                                                                | The app can encrypt and reveal on BSC testnet                                      |
-| OpenZeppelin's `ERC7984ERC20Wrapper` caps confidential decimals at 6 and converts with a fixed rate                        | Every confidential amount is a `euint64` with at most 6 decimals                   |
-| Unwrapping is two steps: `unwrap` then `finalizeUnwrap` with the network's decryption proof                                | Unshield shows a short "Unshielding…" wait, then completes                         |
-| Chainlink BNB/USD, BTC/USD and ETH/USD feeds on BSC testnet return fresh prices (updated 2026-12-25 and 2026-12-26)        | Swaps use real market prices for these three                                       |
-| Testnet WBNB (`0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd`) exists                                                         | BNB is shielded by wrapping native test BNB, not by a fake BNB token               |
-| Users need native test BNB for every transaction fee, which only the official BNB Chain faucet gives                       | The faucet screen links to it and shows the user's fee balance                     |
+| Fact                                                                                                                                                                                                                                                                | Consequence                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `@fhevm/solidity` `latest` (0.13.4) has no BSC config; `0.14.9` (tag `next`, 2026-12-09) adds `ZamaBscConfig` and chain 97                                                                                                                                          | We use `0.14.9`, pinned                                                                     |
+| `@openzeppelin/confidential-contracts` 0.5.3 is the current release and depends on `@fhevm/solidity` 0.11.1                                                                                                                                                         | A compile spike must prove its contracts build against 0.14.9 before anything else          |
+| `@zama-fhe/sdk` 3.10.0 exports `bscTestnet`                                                                                                                                                                                                                         | The app can encrypt and reveal on BSC testnet                                               |
+| OpenZeppelin's `ERC7984ERC20Wrapper` caps confidential decimals at 6 and converts with a fixed rate                                                                                                                                                                 | Every confidential amount is a `euint64` with at most 6 decimals                            |
+| Unwrapping is two steps: `unwrap` then `finalizeUnwrap` with the network's decryption proof                                                                                                                                                                         | Unshield shows a short "Unshielding…" wait, then completes                                  |
+| Chainlink BNB/USD, BTC/USD and ETH/USD feeds on BSC testnet return fresh prices (updated 2026-12-25 and 2026-12-26)                                                                                                                                                 | Swaps use real market prices for these three                                                |
+| Testnet WBNB (`0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd`) exists                                                                                                                                                                                                  | BNB is shielded by wrapping native test BNB, not by a fake BNB token                        |
+| Chainlink on BSC testnet has crypto feeds and gold (XAU/USD), but no stock feeds                                                                                                                                                                                    | Stock prices need another source                                                            |
+| Pyth has live feeds for US stocks and ETFs (AAPL, TSLA, NVDA, MSFT, AMZN, GOOGL, META, COIN, NFLX, SPY, QQQ and more) and a contract on BSC testnet (`0x5744Cbf430D99456a0A8771208b674F27f8EF0Fb`); its price service now answers "unauthorized" without an API key | Live stock prices need a Pyth API key held by TintSwap                                      |
+| Users need native test BNB for every transaction fee; the official BNB Chain faucet gives it, behind its own checks                                                                                                                                                 | TintSwap adds its own small fee drip, funded by us, and keeps a link to the official faucet |
 
 ## Options considered
 
@@ -37,7 +39,7 @@ Facts checked on 2026-12-26 that shape this decision:
 ### Prices
 
 - **Prices we set by hand.** Always available, but not real.
-- **Chainlink feeds where they exist, our own published price elsewhere.** Real prices for BNB, BTC and ETH; USDT and USDC at 1; stocks at a price we publish and update.
+- **Live prices everywhere: Chainlink for crypto and gold, Pyth for stocks.** Real market prices for every token; USDT and USDC at 1. Stocks fall back to a price we publish only if Pyth is unavailable.
 
 ### Upgradeability
 
@@ -48,14 +50,18 @@ Facts checked on 2026-12-26 that shape this decision:
 
 ### Token set
 
-| Shown as | Public token                             | Decimals | Source                             | Confidential token           | Price               |
-| -------- | ---------------------------------------- | -------- | ---------------------------------- | ---------------------------- | ------------------- |
-| USDC     | `USDCMock` (Zama)                        | 6        | Zama's open mint                   | `cUSDCMock` (Zama)           | 1 USD               |
-| USDT     | `tUSDT` "Test Tether USD"                | 6        | our faucet                         | `ctUSDT`                     | 1 USD               |
-| BTC      | `tBTC` "Test Bitcoin"                    | 8        | our faucet                         | `ctBTC`                      | Chainlink BTC/USD   |
-| ETH      | `tETH` "Test Ether"                      | 18       | our faucet                         | `ctETH`                      | Chainlink ETH/USD   |
-| BNB      | WBNB (testnet)                           | 18       | native test BNB, wrapped on shield | `cWBNB`                      | Chainlink BNB/USD   |
-| Stocks   | `tAAPL`, `tTSLA`, `tNVDA` "Test … Stock" | 18       | our faucet                         | `ctAAPL`, `ctTSLA`, `ctNVDA` | our published price |
+Every token here is a test token with no money value. Prices are real market prices, used only as exchange rates inside TintSwap. Only USDC and its confidential version, and plain test BNB, exist today; every other confidential token in this table is new.
+
+| Shown as    | Public token                                                                                    | Decimals | Source                             | Confidential token  | Price             |
+| ----------- | ----------------------------------------------------------------------------------------------- | -------- | ---------------------------------- | ------------------- | ----------------- |
+| USDC        | `USDCMock` (Zama)                                                                               | 6        | Zama's open mint                   | `cUSDCMock` (Zama)  | 1 USD             |
+| USDT        | `tUSDT` "Test Tether USD"                                                                       | 6        | our faucet                         | `ctUSDT`            | 1 USD             |
+| BTC         | `tBTC` "Test Bitcoin"                                                                           | 8        | our faucet                         | `ctBTC`             | Chainlink BTC/USD |
+| ETH         | `tETH` "Test Ether"                                                                             | 18       | our faucet                         | `ctETH`             | Chainlink ETH/USD |
+| BNB         | WBNB (testnet)                                                                                  | 18       | native test BNB, wrapped on shield | `cWBNB`             | Chainlink BNB/USD |
+| Gold        | `tXAU` "Test Gold"                                                                              | 18       | our faucet                         | `ctXAU`             | Chainlink XAU/USD |
+| Stocks      | `tAAPL`, `tTSLA`, `tNVDA`, `tMSFT`, `tAMZN`, `tGOOGL`, `tMETA`, `tCOIN`, `tNFLX` "Test … Stock" | 18       | our faucet                         | `ctAAPL` … `ctNFLX` | Pyth              |
+| Index funds | `tSPY`, `tQQQ` "Test … Fund"                                                                    | 18       | our faucet                         | `ctSPY`, `ctQQQ`    | Pyth              |
 
 - On-chain symbols carry a `t` (test) and `ct` (confidential test) prefix, so nobody mistakes them for real assets or for Zama's official `cUSDT`, which pays the hackathon prizes. The app shows the familiar name (USDT, BTC) with a small "Test" tag, and the tint badge on the confidential version.
 - Our test tokens are plain OpenZeppelin ERC-20s whose only extra is a mint callable by the faucet. Each confidential token is an OpenZeppelin `ERC7984ERC20Wrapper` over its public token.
@@ -69,7 +75,8 @@ Facts checked on 2026-12-26 that shape this decision:
 
 ### Faucet (`TintFaucet`, UUPS)
 
-- Claim a fixed amount of any test token once per address per token every 24 hours: 1,000 USDT, 0.05 BTC, 1 ETH, 10 of each stock; USDC through Zama's mint.
+- Claim a fixed amount of any test token once per address per token every 24 hours: 1,000 USDT, 0.05 BTC, 1 ETH, 10 of each stock, fund and gold token; USDC through Zama's mint.
+- **Fee drip:** an address with almost no test BNB can claim a small amount once (0.005 test BNB, enough for dozens of transactions), from a balance we top up from the official faucet. A daily total cap stops bots from emptying it; when it is empty the screen links to the official faucet.
 - **Claim straight to confidential:** one call mints and wraps, so a new user has a hidden balance after a single confirmation.
 - Events per claim; custom errors for a claim before the cooldown ends; the owner can change amounts and cooldown.
 
@@ -91,7 +98,7 @@ Facts checked on 2026-12-26 that shape this decision:
 
 ### Price source (`TintPrices`, UUPS)
 
-- One contract the pool reads: Chainlink feed per token where one exists, a fixed 1 USD for USDT and USDC, an owner-published price with a timestamp for stocks. Prices are normalised to 8 decimals.
+- One contract the pool reads: Chainlink feed for BNB, BTC, ETH and gold, a fixed 1 USD for USDT and USDC, and Pyth for stocks and funds. The app fetches a fresh signed Pyth price with its API key and sends it with the swap, which updates Pyth's contract in the same transaction (a small Pyth fee in test BNB). If Pyth is unavailable, the owner's published price, with its timestamp, is used instead. Prices are normalised to 8 decimals.
 
 ### Send
 
@@ -132,8 +139,10 @@ Confidential vaults, limit orders, liquidity provision by users, and registratio
 - Other teams get six more confidential tokens, real prices for three of them, a faucet, a swap and a token list with icons, all on BSC testnet.
 - We depend on a `next`-tagged Zama release and on OpenZeppelin's 0.5.3 building against it; the spike in the plan's first step settles this before any other work.
 - The pool can run dry for one token if many users swap the same way; the owner tops it up from the faucet mint, and a dry pool returns the input instead of failing.
-- Chainlink testnet feeds can stall; the freshness limit stops swaps on that pair rather than trading at a stale price.
-- Packages added: `@fhevm/solidity` 0.14.9, `@fhevm/hardhat-plugin` 0.4.2, `@fhevm/mock-utils` 0.4.2, `@openzeppelin/confidential-contracts` 0.5.3, `@openzeppelin/contracts` and `contracts-upgradeable` 5.7.0, `@openzeppelin/hardhat-upgrades` 3.9.1, `@chainlink/contracts` for the feed interface, and Hardhat 2 with its toolbox, all pinned.
+- Testnet price feeds can stall or drift from the real market; the freshness limit stops swaps on that pair rather than trading at a stale price.
+- Live stock prices depend on a Pyth API key, kept as a server-side secret and fetched through our own API route, never shipped to the browser.
+- The fee drip costs us test BNB from the official faucet, so its daily cap stays small.
+- Packages added: `@fhevm/solidity` 0.14.9, `@fhevm/hardhat-plugin` 0.4.2, `@fhevm/mock-utils` 0.4.2, `@openzeppelin/confidential-contracts` 0.5.3, `@openzeppelin/contracts` and `contracts-upgradeable` 5.7.0, `@openzeppelin/hardhat-upgrades` 3.9.1, `@chainlink/contracts` and `@pythnetwork/pyth-sdk-solidity` for the price interfaces, and Hardhat 2 with its toolbox, all pinned.
 
 ## Verification
 
