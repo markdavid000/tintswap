@@ -1,0 +1,48 @@
+{
+  "name": "@tintswap/contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "rimraf ./artifacts ./cache ./coverage ./types",
+    "compile": "hardhat build",
+    "lint": "pnpm lint:sol && pnpm lint:ts",
+    "lint:sol": "solhint --max-warnings 0 --disc --noPoster \"contracts/**/*.sol\"",
+    "lint:ts": "hardhat build --quiet && eslint --max-warnings=0 .",
+    "typecheck": "hardhat build --quiet && tsc --noEmit",
+    "test": "hardhat test nodejs",
+    "coverage": "hardhat test nodejs --coverage",
+    "coverage:check": "node scripts/check-coverage.mjs",
+    "slither": "./scripts/slither.sh",
+    "deploy:local": "hardhat run scripts/deploy.ts --network hardhatMainnet",
+    "deploy:bsc-testnet": "hardhat run scripts/deploy.ts --network bscTestnet",
+    "seed:bsc-testnet": "hardhat run scripts/seed.ts --network bscTestnet",
+    "validate-upgrades": "hardhat run scripts/validate-upgrades.ts --network hardhatMainnet",
+    "tokenlist": "hardhat run scripts/tokenlist.ts"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9",
+    "@openzeppelin/confidential-contracts": "0.5.3",
+    "@openzeppelin/contracts": "5.7.0",
+    "@openzeppelin/contracts-upgradeable": "5.7.0",
+    "@pythnetwork/pyth-sdk-solidity": "4.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@fhevm/hardhat-plugin-v3": "0.14.2",
+    "@fhevm/sdk": "0.14.10",
+    "@nomicfoundation/hardhat-keystore": "3.1.3",
+    "@nomicfoundation/hardhat-network-helpers": "3.0.12",
+    "@nomicfoundation/hardhat-node-test-runner": "3.1.3",
+    "@nomicfoundation/hardhat-viem": "3.1.1",
+    "@nomicfoundation/hardhat-viem-assertions": "3.1.6",
+    "@openzeppelin/hardhat-upgrades": "4.1.0",
+    "@types/node": "24.19.2",
+    "eslint": "9.39.5",
+    "hardhat": "3.25.0",
+    "rimraf": "6.1.4",
+    "solhint": "6.2.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "viem": "2.55.19"
+  }
+}

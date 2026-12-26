@@ -158,3 +158,32 @@ The compile spike ran before any contract work, outside the repository:
 - `@openzeppelin/hardhat-upgrades` 4.1.0 supports Hardhat 3 with viem, so the UUPS plan stands.
 
 Toolchain, replacing the Hardhat 2 list above: Hardhat 3, `@fhevm/hardhat-plugin-v3` 0.14.x, `@fhevm/sdk` 0.14.x for tests, viem, `node:test`, Hardhat 3's built-in coverage, `@openzeppelin/hardhat-upgrades` 4.1.0. Contracts inherit `ZamaMultiChainConfig`, which selects the BSC testnet addresses by chain id. Busted's coverage thresholds, Slither and the upgrade-safety check carry over.
+
+## Amendment, 2026-12-26: every contract we write is upgradeable
+
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2026-12-26
+
+The owner asked that the contracts we write be upgradeable, so mistakes, bugs, vulnerabilities and new features can be handled without moving addresses, and that audited code from others is used exactly as published, never edited or worked around.
+
+### Facts
+
+- OpenZeppelin publishes no upgradeable ERC-7984 or wrapper: `@openzeppelin/confidential-contracts-upgradeable` does not exist on npm or GitHub (checked 2026-12-26). Making the confidential tokens upgradeable would mean rewriting OpenZeppelin's audited wrapper, so they stay as published.
+- Zama's coprocessor setting is written to storage. Behind a proxy it must be set in `initialize`, as Busted does, not by inheriting `ZamaConfig`.
+- Zama's access list is keyed by contract address. A proxy keeps its address through upgrades, so permissions granted to it survive an upgrade.
+
+### Decision
+
+| Contract                                                    | Upgradeable? | How                                                                                                                                                             |
+| ----------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TintFaucet`, `TintPrices`, `TintSwapPool`, `BnbShield`     | Yes          | UUPS proxy each                                                                                                                                                 |
+| 16 test tokens (`tUSDT` … `tQQQ`)                           | Yes          | One `TestToken` implementation (OpenZeppelin `ERC20Upgradeable`, `AccessControlUpgradeable`), one beacon, a `BeaconProxy` per token: one upgrade fixes them all |
+| 16 confidential tokens (`ctUSDT` … `cWBNB`)                 | No           | OpenZeppelin's audited `ERC7984ERC20Wrapper` 0.5.3, unchanged, with only a constructor and `ZamaMultiChainConfig` added in `ConfidentialToken`                  |
+| Zama's `USDCMock` and `cUSDCMock`, WBNB, Chainlink and Pyth | Not ours     | Used as they are                                                                                                                                                |
+
+- Upgradeable contracts keep all state in ERC-7201 namespaced storage, call `_disableInitializers()`, expose `version()`, and are owned through `Ownable2Step`. Upgrades go through `@openzeppelin/hardhat-upgrades`, whose storage-layout check runs in CI against the deployed contracts.
+
+### Consequences
+
+- The logic most likely to need a fix (faucet, prices, pool, shield helper) can be fixed in place, and so can the test tokens.
+- A confidential token cannot be fixed in place. If one ever had to change, a new wrapper would be deployed and the token list updated. The wrapper is a thin, audited OpenZeppelin contract with nothing of ours in its logic, which keeps that risk small, and its tests cover wrap, unwrap, transfers and wrong-account reads.

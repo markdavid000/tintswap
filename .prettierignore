@@ -6,3 +6,9 @@ apps/web/.next
 apps/web/.vercel
 apps/web/next-env.d.ts
 .claude/worktrees
+packages/contracts/artifacts
+packages/contracts/cache
+packages/contracts/coverage
+packages/contracts/types
+packages/contracts/.openzeppelin
+packages/contracts/deployments
