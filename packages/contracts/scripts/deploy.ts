@@ -27,6 +27,15 @@ const api = await upgrades(hre, connection);
 const publicClient = await viem.getPublicClient();
 const [deployer] = await viem.getWalletClients();
 const chainId = await publicClient.getChainId();
+const PUBLIC_TEST_ACCOUNT = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
+if (
+  chainId === 97 &&
+  deployer.account.address.toLowerCase() === PUBLIC_TEST_ACCOUNT.toLowerCase()
+) {
+  throw new Error(
+    "This is Hardhat's public test seed phrase. Run pnpm wallet:new and store your own."
+  );
+}
 const file = `deployments/${networkName}.json`;
 
 const record: Deployment = existsSync(file)

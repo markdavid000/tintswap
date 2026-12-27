@@ -35,7 +35,11 @@ export default defineConfig({
       chainType: "l1",
       chainId: 97,
       url: configVariable("BSC_TESTNET_RPC_URL"),
-      accounts: [configVariable("BSC_TESTNET_PRIVATE_KEY")],
+      accounts: {
+        mnemonic: configVariable("BSC_TESTNET_MNEMONIC"),
+        path: "m/44'/60'/0'/0",
+        count: 1,
+      },
     },
   },
 });

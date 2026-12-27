@@ -147,7 +147,7 @@ Mock FHEVM through `@fhevm/hardhat-plugin-v3`, `node:test`, viem.
 
 ## 7. Deploy and seed
 
-1. The owner stores a deployer key in Hardhat's keystore (`pnpm --filter @tintswap/contracts exec hardhat keystore set BSC_TESTNET_PRIVATE_KEY`) and funds it from the official faucet. No key is ever in a file or the chat.
+1. The owner stores a deployer key in Hardhat's keystore (`pnpm --filter @tintswap/contracts exec hardhat keystore set BSC_TESTNET_MNEMONIC`) and funds it from the official faucet. No key is ever in a file or the chat.
 2. `deploy` creates the test tokens, wrappers, `BnbShield`, `TintPrices`, `TintFaucet` and `TintSwapPool`; grants the faucet `MINTER_ROLE`; sets drops, sources and listings; writes `deployments/bsc-testnet.json`.
 3. `seed` mints large underlying balances to the deployer, wraps them, encrypts amounts through Zama's relayer and funds each reserve; Zama's USDCMock is minted through its open mint.
 4. `export` and `tokenlist` regenerate the web inputs; the deploy file and token list are committed in the same pull request.
