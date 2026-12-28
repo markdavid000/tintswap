@@ -30,6 +30,14 @@ contract TintSwapPool is
         EnumerableSet.AddressSet listed;
     }
 
+    struct Leg {
+        address token;
+        uint64 price;
+        euint64 received;
+        euint64 minOut;
+        euint64 reserve;
+    }
+
     uint16 public constant MAX_FEE_BPS = 100;
     uint16 private constant _BPS = 10_000;
     uint8 private constant _CONFIDENTIAL_DECIMALS = 6;
@@ -53,23 +61,22 @@ contract TintSwapPool is
     }
 
     function swap(
-        address tokenIn,
-        address tokenOut,
-        externalEuint64 amountIn,
+        SwapRequest calldata request,
         bytes calldata proof,
-        uint64 quotedAt,
         bytes[] calldata priceUpdates
-    ) external payable whenNotPaused nonReentrant returns (euint64 amountOut) {
+    ) external payable whenNotPaused nonReentrant returns (euint64 outA, euint64 outB) {
         TintSwapPoolStorage storage $ = _getTintSwapPoolStorage();
-        if (tokenIn == tokenOut) revert SameToken();
-        if (!$.listed.contains(tokenIn)) revert TokenNotListed(tokenIn);
-        if (!$.listed.contains(tokenOut)) revert TokenNotListed(tokenOut);
+        if (block.timestamp > request.deadline) revert Expired(request.deadline);
+        if (request.tokenA >= request.tokenB) revert UnorderedPair(request.tokenA, request.tokenB);
+        if (!$.listed.contains(request.tokenA)) revert TokenNotListed(request.tokenA);
+        if (!$.listed.contains(request.tokenB)) revert TokenNotListed(request.tokenB);
         uint256 change = _applyPriceUpdates($.prices, priceUpdates);
-        uint64 priceIn = _freshPrice($.prices, tokenIn, quotedAt);
-        uint64 priceOut = _freshPrice($.prices, tokenOut, quotedAt);
-        euint64 received = _pull(tokenIn, FHE.fromExternal(amountIn, proof));
-        amountOut = _settle(tokenIn, tokenOut, received, priceIn, priceOut, $.feeBps);
-        emit Swapped(msg.sender, tokenIn, tokenOut);
+        Leg memory a = _leg($.prices, request.tokenA, request.amountA, request.minOutA, proof);
+        Leg memory b = _leg($.prices, request.tokenB, request.amountB, request.minOutB, proof);
+        a.received = _pull(a.token, a.received);
+        b.received = _pull(b.token, b.received);
+        (outA, outB) = _settle(a, b, $.feeBps);
+        emit Swapped(msg.sender, request.tokenA, request.tokenB);
         _refund(change);
     }
 
@@ -151,29 +158,39 @@ contract TintSwapPool is
         return msg.value - fee;
     }
 
+    function _leg(
+        ITintPrices prices_,
+        address token,
+        externalEuint64 amount,
+        externalEuint64 minOut,
+        bytes calldata proof
+    ) private returns (Leg memory leg) {
+        leg.price = prices_.currentPrice(token);
+        leg.token = token;
+        leg.received = FHE.fromExternal(amount, proof);
+        leg.minOut = FHE.fromExternal(minOut, proof);
+        leg.reserve = IERC7984(token).confidentialBalanceOf(address(this));
+    }
+
+    function _settle(Leg memory a, Leg memory b, uint16 fee) private returns (euint64 outA, euint64 outB) {
+        (euint64 paidB, ebool keptA) = _fill(a, b, fee);
+        (euint64 paidA, ebool keptB) = _fill(b, a, fee);
+        outA = _send(a.token, FHE.add(paidA, FHE.select(keptA, FHE.asEuint64(0), a.received)));
+        outB = _send(b.token, FHE.add(paidB, FHE.select(keptB, FHE.asEuint64(0), b.received)));
+    }
+
+    function _fill(Leg memory from, Leg memory to, uint16 fee) private returns (euint64 paid, ebool filled) {
+        euint128 quoted = FHE.div(
+            FHE.mul(FHE.asEuint128(from.received), uint128(from.price) * (_BPS - fee)),
+            uint128(to.price) * _BPS
+        );
+        filled = FHE.and(FHE.le(quoted, FHE.asEuint128(to.reserve)), FHE.ge(quoted, FHE.asEuint128(to.minOut)));
+        paid = FHE.select(filled, FHE.asEuint64(quoted), FHE.asEuint64(0));
+    }
+
     function _pull(address tokenIn, euint64 requested) private returns (euint64) {
         euint64 allowed = FHE.allowTransient(requested, tokenIn);
         return IERC7984(tokenIn).confidentialTransferFrom(msg.sender, address(this), allowed);
-    }
-
-    function _settle(
-        address tokenIn,
-        address tokenOut,
-        euint64 received,
-        uint64 priceIn,
-        uint64 priceOut,
-        uint16 fee
-    ) private returns (euint64 amountOut) {
-        euint128 quoted = FHE.div(
-            FHE.mul(FHE.asEuint128(received), uint128(priceIn) * (_BPS - fee)),
-            uint128(priceOut) * _BPS
-        );
-        euint64 reserve = IERC7984(tokenOut).confidentialBalanceOf(address(this));
-        ebool covered = FHE.le(quoted, FHE.asEuint128(reserve));
-        euint64 payout = FHE.asEuint64(FHE.select(covered, quoted, FHE.asEuint128(0)));
-        euint64 returned = FHE.select(covered, FHE.asEuint64(0), received);
-        amountOut = _send(tokenOut, payout);
-        _send(tokenIn, returned);
     }
 
     function _send(address token, euint64 amount) private returns (euint64) {
@@ -191,12 +208,6 @@ contract TintSwapPool is
         if (feeBps_ > MAX_FEE_BPS) revert FeeTooHigh(feeBps_);
         _getTintSwapPoolStorage().feeBps = feeBps_;
         emit FeeSet(feeBps_);
-    }
-
-    function _freshPrice(ITintPrices prices_, address token, uint64 quotedAt) private view returns (uint64) {
-        (uint64 price, uint64 updatedAt) = prices_.priceOf(token);
-        if (updatedAt < quotedAt) revert PriceOlderThanQuote(token, updatedAt, quotedAt);
-        return price;
     }
 
     function _getTintSwapPoolStorage() private pure returns (TintSwapPoolStorage storage $) {

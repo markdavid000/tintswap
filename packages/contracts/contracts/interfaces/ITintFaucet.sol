@@ -30,10 +30,13 @@ interface ITintFaucet {
     error FeeDripDailyCapReached();
     error FeeDripEmpty();
     error NativeTransferFailed();
+    error BadClaimCount(uint256 count);
 
     function claim(address token) external;
 
     function claimConfidential(address token) external;
+
+    function claimMany(address[] calldata tokens, bool confidential) external;
 
     function claimFeeDrip() external;
 

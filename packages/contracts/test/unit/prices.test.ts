@@ -30,6 +30,7 @@ void describe("TintPrices", async () => {
     await prices.write.setChainlinkSource([TOKEN_B, feed18.address, 3600n]);
     assert.equal((await prices.read.priceOf([TOKEN_A]))[0], PRICE("49781.77"));
     assert.equal((await prices.read.priceOf([TOKEN_B]))[0], PRICE("1581.59"));
+    assert.equal(await prices.read.currentPrice([TOKEN_B]), PRICE("1581.59"));
     await feed8.write.set([PRICE("1"), (await now(env)) - 3601n]);
     await assertions.revertWithCustomErrorWithArgs(
       prices.read.priceOf([TOKEN_A]),
@@ -37,6 +38,22 @@ void describe("TintPrices", async () => {
       "PriceUnavailable",
       [TOKEN_A]
     );
+    await feed8.write.set([PRICE("1"), await now(env)]);
+    await feed8.write.setRound([2n, 1n, false]);
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.read.priceOf([TOKEN_A]),
+      prices,
+      "PriceUnavailable",
+      [TOKEN_A]
+    );
+    await feed8.write.setRound([2n, 2n, true]);
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.read.priceOf([TOKEN_A]),
+      prices,
+      "PriceUnavailable",
+      [TOKEN_A]
+    );
+    await feed8.write.setRound([2n, 2n, false]);
     await feed8.write.set([0n, await now(env)]);
     await assertions.revertWithCustomErrorWithArgs(
       prices.read.priceOf([TOKEN_A]),

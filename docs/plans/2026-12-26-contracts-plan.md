@@ -179,3 +179,4 @@ Nothing is replaced. The spike lived outside the repository and is not carried o
 - **Pause.** The faucet, shield and pool can be paused by the owner.
 - **Pyth entitlements.** The current Pyth plan serves only TSLA and QQQ. The other stocks run on the published fallback price until the plan grows, with no code change.
 - **Coverage.** Hardhat 3's coverage reports lines, not branches, so the gate is 95% of lines per contract. Every contract we wrote is at 100%.
+- **Pair swap, 2026-12-28.** Section 5's single-direction `swap` is replaced by the pair swap in the contracts ADR's 2026-12-28 amendment: `swap(SwapRequest, proof, priceUpdates)` with encrypted amounts and minimums for both sides, a public deadline instead of `quotedAt`, and `Swapped(user, tokenA, tokenB)`. `TintFaucet.claimMany` and `ITintPrices.currentPrice` were added with it.

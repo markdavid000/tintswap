@@ -187,3 +187,31 @@ The owner asked that the contracts we write be upgradeable, so mistakes, bugs, v
 
 - The logic most likely to need a fix (faucet, prices, pool, shield helper) can be fixed in place, and so can the test tokens.
 - A confidential token cannot be fixed in place. If one ever had to change, a new wrapper would be deployed and the token list updated. The wrapper is a thin, audited OpenZeppelin contract with nothing of ours in its logic, which keeps that risk small, and its tests cover wrap, unwrap, transfers and wrong-account reads.
+
+## Amendment, 2026-12-28: the swap hides its direction
+
+- **Status:** Proposed
+- **Requested by:** markdavid000, 2026-12-28 ("add every change that makes TintSwap stronger … mainnet ready")
+
+The Zama track asks what stays encrypted and who can decrypt it. Version one hid amounts but showed which token went in and which came out, so anyone could see "sold USDT for Tesla". Zama's own swap hides direction too.
+
+### Decision
+
+- `swap(SwapRequest request, bytes proof, bytes[] priceUpdates)` takes a pair in address order (`tokenA < tokenB`) and four encrypted values under one proof: an amount for each side and a minimum output for each side. A one-way trade sends zero on the other side.
+- The pool reads both reserves before pulling, pulls both encrypted amounts, prices both directions, and fills each one only if its quote is covered by the reserve and meets its encrypted minimum. A leg that does not fill gives its input back.
+- Each side's payout is at most that reserve before the swap, and each refund is at most what arrived, so their sum is at most the pool's balance and cannot overflow `euint64`.
+- Every swap sends one confidential transfer of each token back to the user and emits `Swapped(user, tokenA, tokenB)`. A buy and a sell are identical on chain. A test asserts this.
+- A public `deadline` replaces `quotedAt`; slippage is now the encrypted minimum, as in Uniswap's "max slippage".
+- Users make the pool an operator on both tokens of a pair, the same one-time step for buys and sells.
+- `ITintPrices.currentPrice(token)` returns only the price, for the pool. `priceOf` keeps the timestamp for screens.
+- `TintFaucet.claimMany(tokens, confidential)` claims up to 20 drops in one transaction, so a new user starts with every test token in one step.
+
+### Cost
+
+One two-sided swap measured 7,636,512 HCU in total with a depth of 2,957,032, against the protocol's 20,000,000 and 5,000,000 per-transaction limits. A test keeps it under both.
+
+### Consequences
+
+- Observers see who used which pair and when, never the direction, size, slippage limit or result.
+- A swap does roughly twice the encrypted work of version one.
+- Prices still come from public oracles, so the pool carries the usual oracle risk: trades against a price that has not caught up with the market. The per-source freshness limits, the 0.3% fee and pausing limit it.

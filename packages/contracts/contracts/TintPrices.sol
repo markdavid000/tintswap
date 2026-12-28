@@ -84,11 +84,11 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function priceOf(address token) external view returns (uint64 price, uint64 updatedAt) {
-        Source memory source = _getTintPricesStorage().sources[token];
-        if (source.kind == SourceKind.Fixed) return (source.fixedPrice, uint64(block.timestamp));
-        if (source.kind == SourceKind.Chainlink) return _chainlinkPrice(token, source);
-        if (source.kind == SourceKind.Pyth) return _pythPrice(token, source);
-        revert NoSource(token);
+        return _priceOf(token);
+    }
+
+    function currentPrice(address token) external view returns (uint64 price) {
+        (price, ) = _priceOf(token);
     }
 
     function pythUpdateFee(bytes[] calldata updates) external view returns (uint256) {
@@ -109,6 +109,14 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
         if (newImplementation == address(0)) revert ZeroAddress();
+    }
+
+    function _priceOf(address token) private view returns (uint64, uint64) {
+        Source memory source = _getTintPricesStorage().sources[token];
+        if (source.kind == SourceKind.Fixed) return (source.fixedPrice, uint64(block.timestamp));
+        if (source.kind == SourceKind.Chainlink) return _chainlinkPrice(token, source);
+        if (source.kind == SourceKind.Pyth) return _pythPrice(token, source);
+        revert NoSource(token);
     }
 
     function _chainlinkPrice(address token, Source memory source) private view returns (uint64, uint64) {

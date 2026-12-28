@@ -28,3 +28,7 @@ We rely on a very new Zama release that supports BNB Chain, so the first job is 
 ## Update: what can be fixed later
 
 Everything we write can be fixed or improved later without changing its address: the faucet, the swap, the prices, the BNB helper and the test tokens. The private versions of the tokens use OpenZeppelin's checked code exactly as published, so they stay as they are. Contracts owned by others, like Zama's test USDC and the price feeds, are used as they are.
+
+## Update: nobody can tell if you bought or sold
+
+Before, anyone could see you swapped dollars for Tesla, just not how much. Now every swap on a pair looks the same from outside, whether you bought or sold. You also set the least you're willing to get back, and that limit is hidden too. If the price moves past it, nothing happens and you keep your tokens. New users can also claim every test token in one go.
