@@ -1,5 +1,6 @@
 export const layoutCopy = {
   home: "TintSwap home",
+  brand: { lead: "T", stem: "ı", rest: "ntSwap" },
   nav: "Main",
   trade: "Trade",
   connect: "Connect",

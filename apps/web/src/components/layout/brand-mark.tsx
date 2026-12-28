@@ -1,14 +1,36 @@
-export function BrandMark({ size = 28 }: { size?: number }) {
+const LENS = "M20 6A10 10 0 0 1 20 22A10 10 0 0 1 20 6Z";
+
+export function BrandSymbol({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
-      <rect x="3" y="3" width="26" height="26" rx="9" fill="var(--accent)" />
-      <path
-        d="M3 17c6-5 14-8 26-9v12a9 9 0 0 1-9 9h-8a9 9 0 0 1-9-9v-3Z"
-        fill="var(--tint)"
-        opacity="0.55"
-      />
-      <path d="M9 10h14" stroke="white" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M16 10v13" stroke="white" strokeWidth="2.6" strokeLinecap="round" />
+    <svg viewBox="0 0 40 28" className={className} aria-hidden>
+      <circle cx="14" cy="14" r="10" fill="var(--brand-left)" />
+      <circle cx="26" cy="14" r="10" fill="var(--brand-right)" />
+      <path d={LENS} fill="var(--accent)" />
     </svg>
+  );
+}
+
+function LensDot() {
+  return (
+    <svg
+      viewBox="0 0 6 10"
+      className="absolute top-[0.06em] left-1/2 h-[0.25em] w-[0.15em] -translate-x-1/2"
+      aria-hidden
+    >
+      <path d="M3 0A6 6 0 0 1 3 10A6 6 0 0 1 3 0Z" fill="var(--accent)" />
+    </svg>
+  );
+}
+
+export function BrandWordmark({ lead, stem, rest }: { lead: string; stem: string; rest: string }) {
+  return (
+    <span aria-hidden className="font-heading font-semibold tracking-[-0.035em]">
+      {lead}
+      <span className="relative">
+        {stem}
+        <LensDot />
+      </span>
+      {rest}
+    </span>
   );
 }

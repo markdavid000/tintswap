@@ -2,9 +2,9 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { Toaster } from "sonner";
 import { WagmiProvider, createConfig, http } from "wagmi";
 import { injected } from "wagmi/connectors";
+import { Toaster } from "@/components/shared/toaster";
 import { appChain } from "@/config/chain";
 import { createQueryClient } from "@/lib/query-client";
 
@@ -21,7 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
         {children}
-        <Toaster position="bottom-right" visibleToasts={3} closeButton={false} />
+        <Toaster />
       </QueryClientProvider>
     </WagmiProvider>
   );

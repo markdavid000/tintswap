@@ -88,7 +88,7 @@ export function SwapCard() {
           type="button"
           aria-label={swapCopy.flip}
           onClick={() => card.dispatch({ type: "flip" })}
-          className="absolute top-1/2 left-1/2 z-10 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-2xl border-4 border-surface bg-surface-3 text-foreground transition-transform hover:rotate-180 hover:bg-border motion-reduce:transition-none"
+          className="absolute top-1/2 left-1/2 z-10 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-2xl border-4 border-surface bg-surface-3 text-foreground transition-[rotate,background-color] duration-300 ease-(--ease-out-soft) hover:rotate-180 hover:bg-border"
         >
           <FlipIcon />
         </button>

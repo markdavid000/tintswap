@@ -15,10 +15,10 @@ export function DialogContent({
 }: ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity data-[state=closed]:opacity-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 motion-overlay bg-black/40 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-[24px] border border-border bg-surface p-4 shadow-xl outline-none",
+          "tint-reveal fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] motion-dialog overflow-y-auto rounded-t-[24px] border border-border bg-surface p-4 shadow-float outline-none",
           "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-[420px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[24px]",
           className
         )}
