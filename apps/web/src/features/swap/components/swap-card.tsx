@@ -1,0 +1,142 @@
+"use client";
+
+import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { TokenPicker } from "@/components/shared/token-picker";
+import { TradeCard } from "@/components/shared/trade-card";
+import { Button } from "@/components/ui/button";
+import { type SwapButton, useSwapCard } from "../hooks/use-swap-card";
+import { swapCopy } from "../copy";
+import { AmountPanel } from "./amount-panel";
+import { ReviewDialog } from "./review-dialog";
+import { SettingsPopover } from "./settings-popover";
+
+function buttonText(button: SwapButton) {
+  switch (button.kind) {
+    case "select-token":
+      return swapCopy.button.selectToken;
+    case "enter-amount":
+      return swapCopy.button.enterAmount;
+    case "loading-prices":
+      return swapCopy.button.loadingPrices;
+    case "prices-failed":
+      return swapCopy.button.pricesFailed;
+    case "no-price":
+      return button.token.group === "crypto"
+        ? swapCopy.button.noPrice(button.token.name)
+        : swapCopy.button.marketClosed(button.token.name);
+    case "too-small":
+      return swapCopy.button.tooSmall;
+    case "connect":
+      return swapCopy.button.connect;
+    case "switch":
+      return swapCopy.button.switchNetwork;
+    case "review":
+      return swapCopy.button.review;
+  }
+}
+
+const ACTIVE: ReadonlySet<SwapButton["kind"]> = new Set([
+  "connect",
+  "switch",
+  "review",
+  "prices-failed",
+]);
+
+function FlipIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden>
+      <path
+        d="M10 4v12m0 0-4-4m4 4 4-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SwapCard() {
+  const card = useSwapCard();
+  const pickingSide = card.picking;
+  const address =
+    card.wallet.state.status === "connected" || card.wallet.state.status === "wrong-network"
+      ? card.wallet.state.address
+      : null;
+
+  return (
+    <TradeCard
+      active="swap"
+      actions={
+        <SettingsPopover
+          slippageBps={card.form.slippageBps}
+          deadlineMinutes={card.form.deadlineMinutes}
+          dispatch={card.dispatch}
+        />
+      }
+    >
+      <div className="relative flex flex-col gap-1">
+        <AmountPanel
+          label={swapCopy.sell}
+          side={card.sell}
+          filled={false}
+          onType={(text) => card.typeAmount("sell", text)}
+          onPickToken={() => card.setPicking("sell")}
+        />
+        <button
+          type="button"
+          aria-label={swapCopy.flip}
+          onClick={() => card.dispatch({ type: "flip" })}
+          className="absolute top-1/2 left-1/2 z-10 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-2xl border-4 border-surface bg-surface-3 text-foreground transition-transform hover:rotate-180 hover:bg-border motion-reduce:transition-none"
+        >
+          <FlipIcon />
+        </button>
+        <AmountPanel
+          label={swapCopy.buy}
+          side={card.buy}
+          filled
+          onType={(text) => card.typeAmount("buy", text)}
+          onPickToken={() => card.setPicking("buy")}
+        />
+      </div>
+      {card.rate && (
+        <p className="px-2 pt-2 text-sm text-muted-foreground">
+          {swapCopy.rate(card.rate.base, card.rate.amount, card.rate.quote)}
+        </p>
+      )}
+      <Button
+        size="main"
+        className="mt-2"
+        disabled={!ACTIVE.has(card.button.kind)}
+        onClick={card.press}
+      >
+        {buttonText(card.button)}
+      </Button>
+      <TokenPicker
+        open={pickingSide !== null}
+        onOpenChange={(open) => !open && card.setPicking(null)}
+        selected={pickingSide === "sell" ? card.form.sell : card.form.buy}
+        onPick={(token) =>
+          pickingSide && card.dispatch({ type: "pick", side: pickingSide, token: token.key })
+        }
+      />
+      <ConnectWalletDialog
+        open={card.connectOpen}
+        onOpenChange={card.setConnectOpen}
+        wallets={card.wallet.wallets}
+        connecting={card.wallet.connecting}
+        onConnect={card.wallet.connect}
+      />
+      <ReviewDialog
+        open={card.reviewOpen}
+        onOpenChange={card.setReviewOpen}
+        sell={card.sell}
+        buy={card.buy}
+        minimum={card.minimum}
+        rate={card.rate}
+        address={address}
+      />
+    </TradeCard>
+  );
+}

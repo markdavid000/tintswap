@@ -1,0 +1,46 @@
+import {
+  BaseError,
+  HttpRequestError,
+  InsufficientFundsError,
+  TimeoutError,
+  UserRejectedRequestError,
+} from "viem";
+import { errorCopy } from "./copy";
+
+export type ActionProblem =
+  | { kind: "cancelled"; reason: string }
+  | { kind: "unsure"; reason: string }
+  | { kind: "refused"; reason: string }
+  | { kind: "failed"; reason: string };
+
+export class NoWalletError extends Error {
+  constructor() {
+    super("No wallet is connected.");
+  }
+}
+
+const CANCELLED_CODES = new Set<unknown>([4001, "ACTION_REJECTED"]);
+
+function codeOf(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+}
+
+export function explainProblem(error: unknown): ActionProblem {
+  if (error instanceof NoWalletError) return { kind: "failed", reason: errorCopy.noWallet };
+  if (error instanceof BaseError) {
+    if (error.walk((cause) => cause instanceof UserRejectedRequestError)) {
+      return { kind: "cancelled", reason: errorCopy.cancelled };
+    }
+    if (error.walk((cause) => cause instanceof InsufficientFundsError)) {
+      return { kind: "failed", reason: errorCopy.needsBnb };
+    }
+    if (error.walk((cause) => cause instanceof TimeoutError)) {
+      return { kind: "unsure", reason: errorCopy.mayStillLand };
+    }
+    if (error.walk((cause) => cause instanceof HttpRequestError)) {
+      return { kind: "failed", reason: errorCopy.networkBusy };
+    }
+  }
+  if (CANCELLED_CODES.has(codeOf(error))) return { kind: "cancelled", reason: errorCopy.cancelled };
+  return { kind: "failed", reason: errorCopy.generic };
+}

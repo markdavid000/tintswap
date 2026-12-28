@@ -3,7 +3,8 @@
 - **Date:** 2026-12-28
 - **Decisions it implements:** [UI and UX direction](../adr/ADR-2026-12-26-ui-direction.md), [contracts](../adr/ADR-2026-12-26-contracts.md) with its 2026-12-28 amendment
 - **Requested by:** markdavid000, 2026-12-28 ("build this as a product and not a project")
-- **Status:** Proposed
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2026-12-28
 
 ## Goal
 
