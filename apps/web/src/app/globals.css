@@ -28,6 +28,14 @@
   --lime: #d6f36a;
   --coral: #f07868;
   --porcelain: #f4f0e8;
+  --avatar-1: #5b4fe0;
+  --avatar-2: #e0569a;
+  --avatar-3: #1f9d7a;
+  --avatar-4: #f08a24;
+  --avatar-5: #2f7ff0;
+  --avatar-6: #c2410c;
+  --avatar-7: #8b3fd9;
+  --avatar-8: #0e9fb8;
   --panel-shadow: 0 1px 6px 2px rgb(0 0 0 / 0.03), 0 1px 2px rgb(0 0 0 / 0.02);
   --float-shadow: 0 12px 32px -8px rgb(23 29 53 / 0.14), 0 2px 6px rgb(0 0 0 / 0.04);
   --token-shadow: 0 2px 6px -1px rgb(23 29 53 / 0.2);
@@ -38,18 +46,18 @@
 }
 
 .dark {
-  --background: #0e1122;
-  --foreground: #f4f0e8;
-  --muted-foreground: rgb(244 240 232 / 0.62);
-  --faint-foreground: rgb(244 240 232 / 0.38);
-  --surface: #141831;
-  --surface-2: #1b2040;
-  --surface-3: #252b52;
-  --border: rgb(244 240 232 / 0.08);
+  --background: #131313;
+  --foreground: #ffffff;
+  --muted-foreground: rgb(255 255 255 / 0.65);
+  --faint-foreground: rgb(255 255 255 / 0.38);
+  --surface: #131313;
+  --surface-2: #1b1b1b;
+  --surface-3: #262626;
+  --border: rgb(255 255 255 / 0.12);
   --accent: #6f8cff;
   --accent-hover: #8aa1ff;
   --accent-bright: #8aa1ff;
-  --accent-foreground: #0e1122;
+  --accent-foreground: #131313;
   --accent-soft: rgb(111 140 255 / 0.16);
   --tint: #c9b9f2;
   --tint-soft: rgb(201 185 242 / 0.18);
@@ -68,6 +76,14 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-5: var(--avatar-5);
+  --color-avatar-6: var(--avatar-6);
+  --color-avatar-7: var(--avatar-7);
+  --color-avatar-8: var(--avatar-8);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-faint-foreground: var(--faint-foreground);

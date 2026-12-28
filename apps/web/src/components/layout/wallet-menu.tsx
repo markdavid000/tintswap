@@ -1,5 +1,6 @@
 "use client";
 
+import { AddressAvatar } from "@/components/shared/address-avatar";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -65,10 +66,7 @@ export function WalletMenu() {
           aria-label={layoutCopy.account}
           className="data-[state=open]:bg-surface-2"
         >
-          <span
-            aria-hidden
-            className="size-5 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
-          />
+          <AddressAvatar address={state.address} className="size-6" />
           {shortAddress(state.address)}
         </Button>
       </PopoverTrigger>

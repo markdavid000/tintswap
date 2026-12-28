@@ -17,6 +17,7 @@ import {
   SwitchIcon,
   WrenchIcon,
 } from "@/components/ui/icons";
+import { AddressAvatar } from "@/components/shared/address-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { LocalCurrency } from "@/config/currency";
 import type { ThemeChoice } from "@/config/theme";
@@ -51,18 +52,13 @@ const ROUND_BUTTON =
   "inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-surface-2 hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25 data-[state=open]:bg-surface-2";
 
 function Avatar({
+  address,
   activeWallet,
   size,
-}: Pick<WalletPanelProps, "activeWallet"> & { size: "md" | "lg" }) {
+}: Pick<WalletPanelProps, "address" | "activeWallet"> & { size: "md" | "lg" }) {
   return (
     <span className="relative inline-flex">
-      <span
-        aria-hidden
-        className={cn(
-          "rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac ring-4 ring-accent-soft",
-          size === "lg" ? "size-20" : "size-[60px]"
-        )}
-      />
+      <AddressAvatar address={address} className={size === "lg" ? "size-20" : "size-[60px]"} />
       {activeWallet?.icon && (
         <Image
           unoptimized
@@ -205,7 +201,7 @@ function ReceiveView({
         <SubHeader title={layoutCopy.receive} onBack={onBack} />
       </div>
       <div className="mt-4">
-        <Avatar activeWallet={activeWallet} size="lg" />
+        <Avatar address={address} activeWallet={activeWallet} size="lg" />
       </div>
       <p className="mt-4 font-heading text-2xl font-semibold tracking-tight tabular-nums">
         {shortAddress(address)}
@@ -238,7 +234,7 @@ function HomeView({
   return (
     <div className={cn("px-4 pt-4 pb-4", view === "home" && "animate-view-back")}>
       <div className="flex items-start justify-between">
-        <Avatar activeWallet={activeWallet} size="md" />
+        <Avatar address={address} activeWallet={activeWallet} size="md" />
         <div className="flex items-center gap-1">
           <button
             type="button"
