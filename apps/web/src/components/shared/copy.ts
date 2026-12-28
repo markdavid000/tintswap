@@ -1,5 +1,6 @@
 export const sharedCopy = {
   hiddenAmount: "Hidden amount",
+  hiddenPlaceholder: "88,888.88",
   holdToReveal: "Press and hold to reveal",
   selectToken: "Select token",
   chooseToken: "Choose a token",

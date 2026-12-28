@@ -9,30 +9,22 @@ interface TintProps {
 }
 
 export function Tint({ sealed, children, className }: TintProps) {
+  if (sealed) {
+    return (
+      <span className={cn("relative inline-flex items-center", className)}>
+        <span
+          aria-hidden
+          className="animate-blur-breathe pr-[0.3em] tabular-nums opacity-75 blur-[max(0.24em,5px)] select-none"
+        >
+          {sharedCopy.hiddenPlaceholder}
+        </span>
+        <span className="sr-only">{sharedCopy.hiddenAmount}</span>
+      </span>
+    );
+  }
   return (
-    <span className={cn("relative inline-flex items-center", className)}>
-      <span
-        aria-hidden={sealed}
-        className={cn(
-          "transition-[opacity,filter] duration-300 motion-reduce:transition-none",
-          sealed && "opacity-0 blur-sm select-none"
-        )}
-      >
-        {children}
-      </span>
-      <span
-        aria-hidden
-        className={cn(
-          "absolute inset-x-[-6px] inset-y-[-2px] origin-top overflow-hidden rounded-full bg-tint-soft backdrop-blur-md",
-          "transition-[clip-path,opacity] duration-500 ease-out motion-reduce:transition-opacity",
-          sealed
-            ? "opacity-100 [clip-path:inset(0_0_0_0)]"
-            : "opacity-0 [clip-path:inset(0_0_100%_0)] motion-reduce:[clip-path:inset(0_0_0_0)]"
-        )}
-      >
-        <span className="absolute inset-y-0 left-0 w-1/3 animate-tint-sweep bg-gradient-to-r from-transparent via-white/40 to-transparent motion-reduce:hidden dark:via-white/10" />
-      </span>
-      {sealed && <span className="sr-only">{sharedCopy.hiddenAmount}</span>}
+    <span className={cn("relative inline-flex animate-fade-in-soft items-center", className)}>
+      {children}
     </span>
   );
 }

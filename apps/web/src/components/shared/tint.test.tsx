@@ -4,10 +4,10 @@ import { sharedCopy } from "./copy";
 import { Tint } from "./tint";
 
 describe("Tint", () => {
-  it("hides the amount from readers and says it is hidden", () => {
-    render(<Tint sealed>{"1,250.5"}</Tint>);
+  it("keeps the real amount off the page while hidden and says it is hidden", () => {
+    const { container } = render(<Tint sealed>{"1,250.5"}</Tint>);
     expect(screen.getByText(sharedCopy.hiddenAmount)).toBeInTheDocument();
-    expect(screen.getByText("1,250.5").closest("[aria-hidden='true']")).not.toBeNull();
+    expect(container.textContent).not.toContain("1,250.5");
   });
 
   it("shows the amount once revealed", () => {

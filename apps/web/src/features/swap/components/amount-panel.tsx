@@ -20,7 +20,7 @@ export function AmountPanel({ label, side, filled, onType, onPickToken }: Amount
     <div
       className={cn(
         "flex flex-col gap-2 rounded-[20px] p-4 transition-colors focus-within:border-foreground/15",
-        filled ? "bg-surface-2" : "border border-border bg-surface shadow-panel"
+        filled ? "bg-surface-2 shadow-panel" : "border border-foreground/10 bg-surface shadow-panel"
       )}
     >
       <label htmlFor={inputId} className="text-sm font-semibold text-muted-foreground">

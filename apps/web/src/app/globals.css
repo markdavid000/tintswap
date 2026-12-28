@@ -31,7 +31,7 @@
   --avatar-6: #c2410c;
   --avatar-7: #8b3fd9;
   --avatar-8: #0e9fb8;
-  --panel-shadow: 0 1px 6px 2px rgb(0 0 0 / 0.03), 0 1px 2px rgb(0 0 0 / 0.02);
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 14px -4px rgb(0 0 0 / 0.06);
   --float-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.04);
   --token-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.18);
   --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 3px 8px -4px rgb(0 0 0 / 0.4);
@@ -60,7 +60,7 @@
   --success-soft: rgb(95 208 104 / 0.14);
   --danger: #ff7a68;
   --danger-soft: rgb(255 122 104 / 0.16);
-  --panel-shadow: none;
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 14px -4px rgb(0 0 0 / 0.5);
   --float-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6);
   --token-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.5);
   --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 4px 14px -4px rgb(0 0 0 / 0.6);
@@ -116,19 +116,6 @@ h2,
 h3 {
   font-family: var(--font-heading);
   letter-spacing: -0.02em;
-}
-
-@keyframes tint-sweep {
-  from {
-    transform: translateX(-120%);
-  }
-  to {
-    transform: translateX(220%);
-  }
-}
-
-@utility animate-tint-sweep {
-  animation: tint-sweep 3.2s ease-in-out infinite;
 }
 
 @keyframes fade-in {
@@ -192,16 +179,6 @@ h3 {
   }
 }
 
-@keyframes glyph-in {
-  from {
-    opacity: 0;
-    transform: scale(0.5) rotate(-12deg);
-  }
-  70% {
-    transform: scale(1.08) rotate(0deg);
-  }
-}
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -255,10 +232,6 @@ h3 {
     opacity: 0;
     animation: tint-lift 520ms var(--ease-out-soft);
   }
-}
-
-@utility animate-glyph-in {
-  animation: glyph-in 420ms var(--ease-out-soft) both;
 }
 
 @utility animate-spin-soft {
@@ -363,4 +336,76 @@ h3 {
 
 @utility animate-view-back {
   animation: view-back 260ms var(--ease-out-soft) both;
+}
+
+@keyframes glyph-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes glyph-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes glyph-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes glyph-shake {
+  25% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+  75% {
+    transform: rotate(-6deg);
+  }
+}
+
+@utility toast-glyph {
+  & .icon-tone {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: glyph-pop 380ms var(--ease-out-soft) both;
+  }
+  & .glyph-draw {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: glyph-draw 360ms 200ms var(--ease-out-soft) both;
+  }
+  & .glyph-drop path:not(.icon-tone) {
+    animation: glyph-drop 360ms 180ms var(--ease-out-soft) both;
+  }
+  & .glyph-shake path:not(.icon-tone) {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: glyph-shake 480ms 200ms ease-in-out both;
+  }
+}
+
+@keyframes blur-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@utility animate-blur-breathe {
+  animation:
+    fade-in 320ms var(--ease-out-soft) both,
+    blur-breathe 3.6s 320ms ease-in-out infinite;
+}
+
+@utility animate-fade-in-soft {
+  animation: fade-in 320ms var(--ease-out-soft) both;
 }

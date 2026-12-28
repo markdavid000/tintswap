@@ -39,7 +39,7 @@ function SideRow({
   if (!side.token) return null;
   return (
     <div className="flex items-center justify-between gap-4 py-2">
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-2">
         {label && <span className="text-sm text-muted-foreground">{label}</span>}
         <Tint sealed={sealed} className="text-3xl">
           {swapCopy.tokenAmount(side.text || "0", side.token.symbol)}
