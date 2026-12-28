@@ -60,3 +60,17 @@ export async function encrypt(
 ) {
   return env.fhevm.helpers.encryptUint64({ value, contractAddress: contract, userAddress: user });
 }
+
+export async function encryptMany(
+  env: Env,
+  values: bigint[],
+  contract: `0x${string}`,
+  user: `0x${string}`
+) {
+  const result = await env.fhevm.client.encryptValues({
+    values: values.map((value) => ({ type: "euint64" as const, value })),
+    contractAddress: contract,
+    userAddress: user,
+  });
+  return { handles: [...result.encryptedValues], inputProof: result.inputProof };
+}

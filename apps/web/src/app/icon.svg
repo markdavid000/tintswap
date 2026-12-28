@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><style>.c{fill:#131313}@media (prefers-color-scheme:dark){.c{fill:#fff}}</style><filter id="f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter><circle class="c" cx="30" cy="24" r="13" opacity="0.5" filter="url(#f)"/><circle class="c" cx="19" cy="24" r="13"/></svg>

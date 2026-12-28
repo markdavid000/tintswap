@@ -34,6 +34,8 @@ contract TintFaucet is
         mapping(address user => bool) dripUsed;
     }
 
+    uint256 public constant MAX_CLAIMS_PER_CALL = 20;
+
     bytes32 private constant _TINT_FAUCET_STORAGE_LOCATION =
         0x9d34f60304d9199398a1de4a7740f7da2e2e53b36643be08478c010fff04be00;
 
@@ -54,19 +56,18 @@ contract TintFaucet is
     }
 
     function claim(address token) external whenNotPaused nonReentrant {
-        uint256 amount = _startClaim(token);
-        IMintable(token).mint(msg.sender, amount);
-        emit Claimed(msg.sender, token, amount);
+        _claim(token, false);
     }
 
     function claimConfidential(address token) external whenNotPaused nonReentrant {
-        address wrapper = _getTintFaucetStorage().drops[token].wrapper;
-        if (wrapper == address(0)) revert NoConfidentialVersion(token);
-        uint256 amount = _startClaim(token);
-        IMintable(token).mint(address(this), amount);
-        SafeERC20.forceApprove(IERC20(token), wrapper, amount);
-        euint64 minted = IERC7984ERC20Wrapper(wrapper).wrap(msg.sender, amount);
-        emit ClaimedConfidential(msg.sender, token, amount, minted);
+        _claim(token, true);
+    }
+
+    function claimMany(address[] calldata tokens, bool confidential) external whenNotPaused nonReentrant {
+        if (tokens.length == 0 || tokens.length > MAX_CLAIMS_PER_CALL) revert BadClaimCount(tokens.length);
+        for (uint256 i = 0; i < tokens.length; ++i) {
+            _claim(tokens[i], confidential);
+        }
     }
 
     function claimFeeDrip() external whenNotPaused nonReentrant {
@@ -165,13 +166,23 @@ contract TintFaucet is
         if (newImplementation == address(0)) revert ZeroAddress();
     }
 
-    function _startClaim(address token) private returns (uint256 amount) {
+    function _claim(address token, bool confidential) private {
         TintFaucetStorage storage $ = _getTintFaucetStorage();
-        amount = $.drops[token].amount;
-        if (amount == 0) revert TokenNotListed(token);
+        Drop memory drop = $.drops[token];
+        if (drop.amount == 0) revert TokenNotListed(token);
+        if (confidential && drop.wrapper == address(0)) revert NoConfidentialVersion(token);
         uint64 nextAt = $.nextClaimAt[msg.sender][token];
         if (block.timestamp < nextAt) revert ClaimTooSoon(token, nextAt);
         $.nextClaimAt[msg.sender][token] = uint64(block.timestamp) + $.cooldown;
+        if (!confidential) {
+            IMintable(token).mint(msg.sender, drop.amount);
+            emit Claimed(msg.sender, token, drop.amount);
+            return;
+        }
+        IMintable(token).mint(address(this), drop.amount);
+        SafeERC20.forceApprove(IERC20(token), drop.wrapper, drop.amount);
+        euint64 minted = IERC7984ERC20Wrapper(drop.wrapper).wrap(msg.sender, drop.amount);
+        emit ClaimedConfidential(msg.sender, token, drop.amount, minted);
     }
 
     function _setCooldown(uint64 cooldown_) private {

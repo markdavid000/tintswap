@@ -60,6 +60,35 @@ void describe("TintFaucet", async () => {
     assert.equal(await decrypt(env, handle, cusdc.address, alice.address), drop);
   });
 
+  void it("claims several tokens at once, confidentially or not, within the per-call limit", async () => {
+    const carol = env.carol.account;
+    await faucet.write.claimMany([[usdt.address, usdc.address], true], { account: carol });
+    for (const wrapper of [cusdt, cusdc]) {
+      const handle = await wrapper.read.confidentialBalanceOf([carol.address]);
+      assert.equal(await decrypt(env, handle, wrapper.address, carol.address), drop);
+    }
+    await assertions.revertWithCustomErrorWithArgs(
+      faucet.write.claimMany([[usdt.address], false], { account: carol }),
+      faucet,
+      "ClaimTooSoon",
+      [usdt.address, await faucet.read.nextClaimAt([carol.address, usdt.address])]
+    );
+    await assertions.revertWithCustomErrorWithArgs(
+      faucet.write.claimMany([[], false], { account: carol }),
+      faucet,
+      "BadClaimCount",
+      [0n]
+    );
+    const tooMany = Array.from({ length: 21 }, () => usdt.address);
+    await assertions.revertWithCustomErrorWithArgs(
+      faucet.write.claimMany([tooMany, false], { account: carol }),
+      faucet,
+      "BadClaimCount",
+      [21n]
+    );
+    assert.equal(await faucet.read.MAX_CLAIMS_PER_CALL(), 20n);
+  });
+
   void it("refuses unlisted tokens, tokens without a confidential version and mismatched wrappers", async () => {
     const other = await make("Test Ether", "tETH", 18);
     await assertions.revertWithCustomErrorWithArgs(
@@ -71,7 +100,7 @@ void describe("TintFaucet", async () => {
     await assertions.revertWithCustomErrorWithArgs(
       faucet.write.claimConfidential([other.address]),
       faucet,
-      "NoConfidentialVersion",
+      "TokenNotListed",
       [other.address]
     );
     await assertions.revertWithCustomErrorWithArgs(
@@ -91,6 +120,12 @@ void describe("TintFaucet", async () => {
       "ZeroAmount"
     );
     await faucet.write.setDrop([other.address, ZERO, 1n]);
+    await assertions.revertWithCustomErrorWithArgs(
+      faucet.write.claimConfidential([other.address]),
+      faucet,
+      "NoConfidentialVersion",
+      [other.address]
+    );
     await assertions.emitWithArgs(faucet.write.removeDrop([other.address]), faucet, "DropRemoved", [
       other.address,
     ]);
@@ -146,6 +181,16 @@ void describe("TintFaucet", async () => {
     await env.networkHelpers.time.increase(DAY);
     assert.equal((await faucet.read.feeDrip())[3], 0n);
     await faucet.write.claimFeeDrip({ account: second.account });
+    await env.networkHelpers.time.increase(DAY);
+    const rejecting = await env.viem.deployContract("RejectingCaller");
+    await assertions.revertWithCustomError(
+      rejecting.write.forward([
+        faucet.address,
+        encodeFunctionData({ abi: faucet.abi, functionName: "claimFeeDrip" }),
+      ]),
+      rejecting,
+      "CallFailed"
+    );
   });
 
   void it("lets only the owner change settings, pause, withdraw and upgrade", async () => {
@@ -159,11 +204,14 @@ void describe("TintFaucet", async () => {
     ]);
     assert.equal(await faucet.read.cooldown(), 2n * DAY);
     await faucet.write.pause();
-    await assertions.revertWithCustomError(
+    for (const call of [
       faucet.write.claim([usdt.address], { account: bob }),
-      faucet,
-      "EnforcedPause"
-    );
+      faucet.write.claimConfidential([usdt.address], { account: bob }),
+      faucet.write.claimMany([[usdt.address], true], { account: bob }),
+      faucet.write.claimFeeDrip({ account: bob }),
+    ]) {
+      await assertions.revertWithCustomError(call, faucet, "EnforcedPause");
+    }
     await faucet.write.unpause();
     await assertions.revertWithCustomError(
       faucet.write.withdrawNative([ZERO, 1n]),

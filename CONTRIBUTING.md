@@ -87,6 +87,7 @@ Contract commands run with `pnpm --filter @tintswap/contracts <command>`:
 | `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate             |
 | `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`) |
 | `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                |
+| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once         |
 | `deploy:local`                            | Deploy everything to an in-memory chain                                     |
 | `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pool (owner only)                   |
 | `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                  |
@@ -256,7 +257,7 @@ TintSwap is for crypto-native users, including people who have never used a conf
 - Never commit secrets. `.env*` files are ignored; CI scans every PR with gitleaks.
 - Local variables go in `.env.local`, copied from the `.env.example` beside it, which lists every setting by name. A change that adds a setting adds its name to that `.env.example` in the same change, and the pull request says so.
 - Deployed values are Vercel environment variables, set per environment (Production, Preview).
-- The contract deployer's private key and RPC address go in Hardhat's keystore (`pnpm --filter @tintswap/contracts exec hardhat keystore set BSC_TESTNET_PRIVATE_KEY`), never in a file.
+- The contract deployer's seed phrase (create one with `pnpm --filter @tintswap/contracts wallet:new`) and RPC address go in Hardhat's keystore (`pnpm --filter @tintswap/contracts exec hardhat keystore set BSC_TESTNET_MNEMONIC`), never in a file.
 - A secret never gets a `NEXT_PUBLIC_` prefix.
 
 ## Deployment
