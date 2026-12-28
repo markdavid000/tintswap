@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { type AppToken, type TokenGroup, appTokens } from "@/config/tokens";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SearchIcon } from "@/components/ui/icons";
 import { sharedCopy } from "./copy";
 import { TokenIcon } from "./token-icon";
 
@@ -38,14 +39,17 @@ export function TokenPicker({ open, onOpenChange, selected, onPick }: TokenPicke
         <div className="px-5 pt-5">
           <DialogTitle className="text-lg font-semibold">{sharedCopy.chooseToken}</DialogTitle>
           <DialogDescription className="sr-only">{sharedCopy.searchTokens}</DialogDescription>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={sharedCopy.searchTokens}
-            aria-label={sharedCopy.searchTokens}
-            className="mt-4 h-12 w-full rounded-2xl bg-surface-2 px-4 text-base outline-none placeholder:text-faint-foreground focus-visible:ring-2 focus-visible:ring-accent/30"
-          />
+          <div className="relative mt-4">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={sharedCopy.searchTokens}
+              aria-label={sharedCopy.searchTokens}
+              className="h-12 w-full rounded-2xl bg-surface-2 pr-4 pl-11 text-base outline-none placeholder:text-faint-foreground focus-visible:ring-2 focus-visible:ring-accent/30"
+            />
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {shown.length === 0 && (

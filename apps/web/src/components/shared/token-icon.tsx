@@ -17,7 +17,7 @@ export function TokenIcon({ token, size = 28, className }: TokenIconProps) {
         alt=""
         width={size}
         height={size}
-        className={cn("shrink-0 rounded-full", className)}
+        className={cn("shrink-0 rounded-full shadow-token ring-1 ring-black/5", className)}
       />
     );
   }
@@ -30,7 +30,7 @@ export function TokenIcon({ token, size = 28, className }: TokenIconProps) {
         fontSize: size * (token.symbol.length > 3 ? 0.26 : 0.32),
       }}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full bg-tint-soft font-heading font-semibold text-tint",
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-linear-to-br from-accent-soft to-tint-soft font-heading font-semibold text-tint shadow-token ring-1 ring-black/5",
         className
       )}
     >

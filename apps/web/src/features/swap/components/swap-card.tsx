@@ -4,6 +4,7 @@ import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
 import { Button } from "@/components/ui/button";
+import { ArrowDownIcon } from "@/components/ui/icons";
 import { type SwapButton, useSwapCard } from "../hooks/use-swap-card";
 import { swapCopy } from "../copy";
 import { AmountPanel } from "./amount-panel";
@@ -42,21 +43,6 @@ const ACTIVE: ReadonlySet<SwapButton["kind"]> = new Set([
   "prices-failed",
 ]);
 
-function FlipIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-5" aria-hidden>
-      <path
-        d="M10 4v12m0 0-4-4m4 4 4-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function SwapCard() {
   const card = useSwapCard();
   const pickingSide = card.picking;
@@ -90,7 +76,7 @@ export function SwapCard() {
           onClick={() => card.dispatch({ type: "flip" })}
           className="absolute top-1/2 left-1/2 z-10 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-2xl border-4 border-surface bg-surface-3 text-foreground transition-[rotate,background-color] duration-300 ease-(--ease-out-soft) hover:rotate-180 hover:bg-border"
         >
-          <FlipIcon />
+          <ArrowDownIcon className="icon-tinted" />
         </button>
         <AmountPanel
           label={swapCopy.buy}

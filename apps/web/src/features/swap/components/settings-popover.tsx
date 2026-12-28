@@ -2,6 +2,7 @@
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { SettingsIcon } from "@/components/ui/icons";
 import { DEFAULT_SLIPPAGE_BPS, type SwapFormAction } from "../lib/swap-form";
 import { swapCopy } from "../copy";
 
@@ -9,20 +10,6 @@ interface SettingsPopoverProps {
   slippageBps: bigint;
   deadlineMinutes: number;
   dispatch: (action: SwapFormAction) => void;
-}
-
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-      <path
-        d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-2.5a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 function percentText(bps: bigint) {
@@ -34,8 +21,8 @@ export function SettingsPopover({ slippageBps, deadlineMinutes, dispatch }: Sett
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={swapCopy.settings}>
-          <GearIcon />
+        <Button variant="ghost" size="icon" className="group/gear" aria-label={swapCopy.settings}>
+          <SettingsIcon className="icon-tinted transition-transform duration-500 ease-(--ease-out-soft) group-hover/gear:rotate-90" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="flex w-80 flex-col gap-5">

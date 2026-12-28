@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { useId } from "react";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { sharedCopy } from "@/components/shared/copy";
+import { ChevronDownIcon } from "@/components/ui/icons";
 import type { SwapSide } from "../hooks/use-swap-card";
 import { swapCopy } from "../copy";
 
@@ -11,21 +12,6 @@ interface AmountPanelProps {
   filled: boolean;
   onType: (text: string) => void;
   onPickToken: () => void;
-}
-
-function ChevronDown() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
-      <path
-        d="m5 8 5 5 5-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 export function AmountPanel({ label, side, filled, onType, onPickToken }: AmountPanelProps) {
@@ -65,7 +51,7 @@ export function AmountPanel({ label, side, filled, onType, onPickToken }: Amount
         >
           {side.token && <TokenIcon token={side.token} size={28} />}
           <span className="text-lg">{side.token ? side.token.symbol : sharedCopy.selectToken}</span>
-          <ChevronDown />
+          <ChevronDownIcon className="size-4" />
         </button>
       </div>
       <p className="h-5 text-sm text-muted-foreground">{side.usd}</p>

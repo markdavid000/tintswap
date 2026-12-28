@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { Toaster as Sonner } from "sonner";
+import { CheckCircleIcon, DangerCircleIcon, InfoCircleIcon } from "@/components/ui/icons";
 
 type ToastKind = "success" | "info" | "error" | "loading";
 
@@ -14,19 +15,9 @@ const TILE: Record<ToastKind, string> = {
 };
 
 const GLYPH: Record<Exclude<ToastKind, "loading">, ReactNode> = {
-  success: <path d="m6.5 10.4 2.4 2.4 4.6-5.2" />,
-  info: (
-    <>
-      <path d="M10 9.2v4.3" />
-      <path d="M10 6.4h.01" />
-    </>
-  ),
-  error: (
-    <>
-      <path d="M10 6.2v4.4" />
-      <path d="M10 13.7h.01" />
-    </>
-  ),
+  success: <CheckCircleIcon className="size-[22px]" />,
+  info: <InfoCircleIcon className="size-[22px]" />,
+  error: <DangerCircleIcon className="size-[22px]" />,
 };
 
 function ToastGlyph({ kind }: { kind: ToastKind }) {
@@ -57,18 +48,7 @@ function ToastGlyph({ kind }: { kind: ToastKind }) {
           />
         </svg>
       ) : (
-        <svg
-          viewBox="0 0 20 20"
-          className="size-[22px] animate-glyph-in"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          {GLYPH[kind]}
-        </svg>
+        <span className="animate-glyph-in">{GLYPH[kind]}</span>
       )}
     </span>
   );

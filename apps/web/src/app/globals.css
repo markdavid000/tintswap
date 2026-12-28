@@ -27,6 +27,7 @@
   --brand-right: #e9e7fd;
   --panel-shadow: 0 1px 6px 2px rgb(0 0 0 / 0.03), 0 1px 2px rgb(0 0 0 / 0.02);
   --float-shadow: 0 12px 32px -8px rgb(37 33 94 / 0.16), 0 2px 6px rgb(0 0 0 / 0.04);
+  --token-shadow: 0 2px 6px -1px rgb(37 33 94 / 0.22);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
 }
@@ -54,6 +55,7 @@
   --brand-right: #2a2850;
   --panel-shadow: none;
   --float-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  --token-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.5);
 }
 
 @theme inline {
@@ -83,6 +85,7 @@
   --font-sans: var(--font-nunito);
   --shadow-panel: var(--panel-shadow);
   --shadow-float: var(--float-shadow);
+  --shadow-token: var(--token-shadow);
   --radius-panel: 20px;
   --radius-modal: 24px;
 }
@@ -260,4 +263,13 @@ h3 {
 [data-sonner-toast] [data-icon] .sonner-loader {
   position: static;
   transform: none;
+}
+
+.icon-tone {
+  opacity: 0.5;
+}
+
+.icon-tinted .icon-tone {
+  color: var(--accent);
+  opacity: 0.6;
 }

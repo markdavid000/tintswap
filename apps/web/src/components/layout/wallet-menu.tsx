@@ -2,6 +2,7 @@
 
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { Button } from "@/components/ui/button";
+import { CopyIcon, LogoutIcon } from "@/components/ui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { layoutCopy } from "./copy";
 import { useWalletMenu } from "./use-wallet-menu";
@@ -59,9 +60,11 @@ export function WalletMenu() {
       <PopoverContent className="flex flex-col gap-2">
         <p className="font-semibold">{shortAddress(state.address)}</p>
         <Button variant="outline" onClick={() => copyAddress(state.address)}>
+          <CopyIcon className="icon-tinted" />
           {layoutCopy.copyAddress}
         </Button>
         <Button variant="ghost" onClick={wallet.disconnect}>
+          <LogoutIcon />
           {layoutCopy.disconnect}
         </Button>
       </PopoverContent>
