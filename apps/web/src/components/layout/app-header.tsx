@@ -5,7 +5,7 @@ import { WalletMenu } from "./wallet-menu";
 
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-40 flex h-[72px] items-center justify-between gap-4 bg-background/80 px-4 backdrop-blur-md sm:px-6">
+    <header className="relative z-40 flex h-[72px] items-center justify-between gap-4 px-4 sm:px-6">
       <div className="flex items-center gap-6">
         <Link
           href="/"

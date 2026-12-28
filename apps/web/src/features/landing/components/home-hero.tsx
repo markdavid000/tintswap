@@ -11,10 +11,6 @@ const WORD_DELAYS = [
 export function HomeHero({ trade }: { trade: ReactNode }) {
   return (
     <main className="relative isolate flex min-h-[calc(100dvh-72px)] flex-col items-center overflow-hidden px-4 pt-10 pb-16 sm:pt-16">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] animate-enter-up bg-[radial-gradient(60%_60%_at_50%_0%,var(--accent-soft),transparent_70%)]"
-      />
       <h1
         aria-label={landingCopy.headline}
         className="text-center text-4xl font-semibold tracking-[-0.035em] sm:text-6xl sm:whitespace-nowrap"
