@@ -91,6 +91,10 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
             filled
             onType={(text) => card.typeAmount("buy", text)}
             onPickToken={() => card.setPicking("buy")}
+            quickPicks={{
+              tokens: card.quickPicks,
+              onPick: (token) => card.dispatch({ type: "pick", side: "buy", token: token.key }),
+            }}
           />
         </div>
         {card.rate && (

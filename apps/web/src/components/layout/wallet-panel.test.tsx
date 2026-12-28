@@ -37,6 +37,9 @@ describe("WalletPanel", () => {
     expect(screen.getByText("0x300F…Ac77")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: layoutCopy.receive })).toBeEnabled();
     expect(screen.getByRole("button", { name: new RegExp(layoutCopy.send) })).toBeDisabled();
+    expect(screen.getByRole("region", { name: layoutCopy.recentActivity })).toHaveTextContent(
+      layoutCopy.noActivity
+    );
   });
 
   it("changes the theme and the local currency in settings", () => {

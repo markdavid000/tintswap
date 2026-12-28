@@ -312,6 +312,12 @@ function HomeView({
           <span className="text-lg font-semibold">{layoutCopy.receive}</span>
         </button>
       </div>
+      <section aria-label={layoutCopy.recentActivity} className="mt-6">
+        <h3 className="px-1 text-base font-semibold">{layoutCopy.recentActivity}</h3>
+        <p className="mt-2 rounded-[18px] bg-surface-2 px-4 py-5 text-center text-sm text-muted-foreground">
+          {layoutCopy.noActivity}
+        </p>
+      </section>
     </div>
   );
 }

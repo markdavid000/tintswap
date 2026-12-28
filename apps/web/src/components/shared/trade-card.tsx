@@ -20,7 +20,9 @@ export function TradeCard({ title, actions, className, children }: TradeCardProp
         </span>
         {actions}
       </div>
-      {children}
+      <div className="flex flex-col gap-1 rounded-[24px] bg-surface p-2 shadow-card">
+        {children}
+      </div>
     </section>
   );
 }

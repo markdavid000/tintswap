@@ -118,4 +118,15 @@ describe("SwapCard", () => {
     expect(screen.queryByText(/€/)).not.toBeInTheDocument();
     expect(screen.queryByText("$1,000.00")).not.toBeInTheDocument();
   });
+
+  it("picks a popular token straight from the buy box", () => {
+    render(<SwapCard />);
+    const picks = screen.getByRole("group", { name: swapCopy.quickPicks });
+    expect(within(picks).queryByRole("button", { name: swapCopy.quickPick("USDT") })).toBeNull();
+    fireEvent.click(within(picks).getByRole("button", { name: swapCopy.quickPick("Bitcoin") }));
+    expect(
+      screen.getByRole("button", { name: swapCopy.pickToken(swapCopy.buy) })
+    ).toHaveTextContent("BTC");
+    expect(within(picks).queryByRole("button", { name: swapCopy.quickPick("Bitcoin") })).toBeNull();
+  });
 });

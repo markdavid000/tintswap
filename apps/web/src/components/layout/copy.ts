@@ -23,6 +23,8 @@ export const layoutCopy = {
   themeLight: "Light",
   themeDark: "Dark",
   send: "Send",
+  recentActivity: "Recent activity",
+  noActivity: "Your swaps will show here once swaps open. Only you can see their amounts.",
   receive: "Receive",
   soon: "Soon",
   receiveHint: "Share your address to receive tokens. Only send tokens on BNB Chain testnet.",

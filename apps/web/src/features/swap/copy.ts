@@ -1,6 +1,8 @@
 export const swapCopy = {
   title: "Swap",
   orbLabel: (name: string) => `Buy ${name}`,
+  quickPicks: "Popular tokens",
+  quickPick: (name: string) => `Choose ${name}`,
   orbAmount: (amount: string, symbol: string) => `${amount} ${symbol}`,
   orbsLabel: "Pick a token to buy",
   sell: "Sell",

@@ -36,6 +36,8 @@ export interface SwapSide {
   value: string | null;
 }
 
+const QUICK_PICKS = ["BNB", "BTC", "ETH", "USDC", "USDT", "XAU"];
+
 function formatRate(value: bigint, decimals: number) {
   return formatAmount(value, decimals, value >= 10n ** BigInt(decimals) ? 2 : decimals);
 }
@@ -119,6 +121,10 @@ export function useSwapCard() {
     };
   }
 
+  const quickPicks = QUICK_PICKS.filter((key) => key !== form.sell && key !== form.buy)
+    .map(findToken)
+    .filter((token): token is AppToken => token !== null);
+
   let button: SwapButton;
   if (!sellToken || !buyToken) button = { kind: "select-token" };
   else if (typed === null || typed === 0n) button = { kind: "enter-amount" };
@@ -150,6 +156,7 @@ export function useSwapCard() {
     buy,
     minimum,
     rate,
+    quickPicks,
     button,
     press,
     typeAmount,

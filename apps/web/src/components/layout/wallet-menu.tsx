@@ -31,9 +31,7 @@ export function WalletMenu() {
   if (state.status === "disconnected") {
     return (
       <>
-        <Button variant="soft" onClick={() => setConnectOpen(true)}>
-          {layoutCopy.connect}
-        </Button>
+        <Button onClick={() => setConnectOpen(true)}>{layoutCopy.connect}</Button>
         <ConnectWalletDialog
           open={connectOpen}
           onOpenChange={setConnectOpen}

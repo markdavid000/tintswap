@@ -48,7 +48,7 @@ function SideRow({
           {side.value ?? ""}
         </Tint>
       </div>
-      <TokenIcon token={side.token} size={40} />
+      <TokenIcon token={side.token} size={32} />
     </div>
   );
 }
@@ -57,8 +57,8 @@ function PairRow({ a, b }: { a: AppToken; b: AppToken }) {
   return (
     <div className="flex items-center gap-3 py-2">
       <span className="flex -space-x-2">
-        <TokenIcon token={a} size={36} className="ring-2 ring-surface" />
-        <TokenIcon token={b} size={36} className="ring-2 ring-surface" />
+        <TokenIcon token={a} size={28} className="ring-2 ring-surface" />
+        <TokenIcon token={b} size={28} className="ring-2 ring-surface" />
       </span>
       <span className="font-semibold">{swapCopy.review.pairOnly(a.name, b.name)}</span>
     </div>
