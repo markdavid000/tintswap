@@ -9,6 +9,7 @@ import { layoutCopy } from "./copy";
 export function useWalletMenu() {
   const wallet = useWallet(sharedCopy.wallet);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   async function copyAddress(address: string) {
     try {
@@ -24,6 +25,8 @@ export function useWalletMenu() {
     wallet,
     connectOpen,
     setConnectOpen,
+    accountOpen,
+    setAccountOpen,
     copyAddress,
   };
 }

@@ -3,7 +3,12 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { Toaster as Sonner } from "sonner";
-import { CheckCircleIcon, DangerCircleIcon, InfoCircleIcon } from "@/components/ui/icons";
+import {
+  CheckCircleIcon,
+  DangerCircleIcon,
+  InfoCircleIcon,
+  RefreshCircleIcon,
+} from "@/components/ui/icons";
 
 type ToastKind = "success" | "info" | "error" | "loading";
 
@@ -29,24 +34,7 @@ function ToastGlyph({ kind }: { kind: ToastKind }) {
       )}
     >
       {kind === "loading" ? (
-        <svg viewBox="0 0 20 20" className="size-[18px] animate-spin-soft" aria-hidden>
-          <circle
-            cx="10"
-            cy="10"
-            r="7"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.2"
-            strokeWidth="2.2"
-          />
-          <path
-            d="M10 3a7 7 0 0 1 7 7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-        </svg>
+        <RefreshCircleIcon className="size-[22px] animate-spin-soft" />
       ) : (
         <span className="animate-glyph-in">{GLYPH[kind]}</span>
       )}
@@ -57,10 +45,10 @@ function ToastGlyph({ kind }: { kind: ToastKind }) {
 export function Toaster() {
   return (
     <Sonner
-      position="top-left"
+      position="top-right"
       visibleToasts={3}
       gap={10}
-      offset={{ top: 84, left: 20 }}
+      offset={{ top: 84, right: 20 }}
       mobileOffset={{ top: 80, left: 12, right: 12 }}
       icons={{
         success: <ToastGlyph kind="success" />,

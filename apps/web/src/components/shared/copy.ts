@@ -19,11 +19,11 @@ export const sharedCopy = {
     getWallet: "Get MetaMask",
     browserWallet: "Browser wallet",
     connecting: "Connecting your wallet…",
+    connected: "Wallet connected",
     switching: "Switching to BNB Chain testnet…",
+    switched: "You're on BNB Chain testnet",
+    disconnecting: "Disconnecting…",
+    disconnected: "Wallet disconnected",
     confirmInWallet: "Confirm in your wallet",
-  },
-  tabs: {
-    label: "Trade",
-    swap: "Swap",
   },
 };

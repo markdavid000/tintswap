@@ -53,7 +53,7 @@ export function SwapCard() {
 
   return (
     <TradeCard
-      active="swap"
+      title={swapCopy.title}
       actions={
         <SettingsPopover
           slippageBps={card.form.slippageBps}

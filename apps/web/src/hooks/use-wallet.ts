@@ -21,7 +21,11 @@ const GENERIC_WALLET_ID = "injected";
 interface WalletCopy {
   browserWallet: string;
   connecting: string;
+  connected: string;
   switching: string;
+  switched: string;
+  disconnecting: string;
+  disconnected: string;
   confirmInWallet: string;
 }
 
@@ -30,12 +34,13 @@ export function useWallet(copy: WalletCopy) {
   const connectors = useConnectors();
   const { mutateAsync: connectAsync } = useConnect();
   const { mutateAsync: switchAsync } = useSwitchChain();
-  const { mutate: disconnect } = useDisconnect();
+  const { mutateAsync: disconnectAsync } = useDisconnect();
 
   const connect = useAction({
     id: "wallet-connect",
     working: copy.connecting,
     confirmInWallet: copy.confirmInWallet,
+    done: copy.connected,
     run: async (report, id: string) => {
       const connector = connectors.find((candidate) => candidate.id === id);
       if (!connector) throw new Error(`No wallet ${id}.`);
@@ -48,9 +53,20 @@ export function useWallet(copy: WalletCopy) {
     id: "wallet-switch",
     working: copy.switching,
     confirmInWallet: copy.confirmInWallet,
+    done: copy.switched,
     run: async (report) => {
       report("confirming");
       await switchAsync({ chainId: appChain.id });
+    },
+  });
+
+  const disconnect = useAction({
+    id: "wallet-disconnect",
+    working: copy.disconnecting,
+    confirmInWallet: copy.confirmInWallet,
+    done: copy.disconnected,
+    run: async () => {
+      await disconnectAsync({});
     },
   });
 
@@ -82,6 +98,7 @@ export function useWallet(copy: WalletCopy) {
     connect: connect.start,
     switching: switchNetwork.working,
     switchNetwork: switchNetwork.start,
-    disconnect: () => disconnect({}),
+    disconnecting: disconnect.working,
+    disconnect: disconnect.start,
   };
 }

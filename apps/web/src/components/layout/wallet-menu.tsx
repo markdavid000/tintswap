@@ -3,7 +3,7 @@
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { Button } from "@/components/ui/button";
 import { CopyIcon, LogoutIcon } from "@/components/ui/icons";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { layoutCopy } from "./copy";
 import { useWalletMenu } from "./use-wallet-menu";
 
@@ -12,7 +12,8 @@ function shortAddress(address: string) {
 }
 
 export function WalletMenu() {
-  const { wallet, connectOpen, setConnectOpen, copyAddress } = useWalletMenu();
+  const { wallet, connectOpen, setConnectOpen, accountOpen, setAccountOpen, copyAddress } =
+    useWalletMenu();
   const { state } = wallet;
 
   if (state.status === "loading") {
@@ -50,45 +51,54 @@ export function WalletMenu() {
   }
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" aria-label={layoutCopy.account}>
+    <>
+      <Button
+        variant="outline"
+        aria-label={layoutCopy.account}
+        onClick={() => setAccountOpen(true)}
+      >
+        <span
+          aria-hidden
+          className="size-5 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
+        />
+        {shortAddress(state.address)}
+      </Button>
+      <Dialog open={accountOpen} onOpenChange={setAccountOpen}>
+        <DialogContent className="flex flex-col items-center gap-0 px-6 pt-9 pb-7 sm:max-w-[400px]">
+          <DialogTitle className="sr-only">{layoutCopy.account}</DialogTitle>
+          <DialogDescription className="sr-only">{state.address}</DialogDescription>
           <span
             aria-hidden
-            className="size-5 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
+            className="size-20 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac shadow-glass"
           />
-          {shortAddress(state.address)}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto min-w-72 p-3">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="size-9 shrink-0 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
-          />
-          <p className="flex-1 font-semibold tabular-nums">{shortAddress(state.address)}</p>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
+          <p className="mt-5 font-heading text-2xl font-semibold tracking-tight tabular-nums">
+            {shortAddress(state.address)}
+          </p>
+          <div className="mt-8 flex items-center gap-5">
+            <button
+              type="button"
               aria-label={layoutCopy.copyAddress}
               title={layoutCopy.copyAddress}
               onClick={() => void copyAddress(state.address)}
+              className="inline-flex size-14 cursor-pointer items-center justify-center rounded-2xl bg-accent-soft text-accent transition-[background-color,scale] duration-150 outline-none hover:bg-accent/15 focus-visible:ring-4 focus-visible:ring-accent/25 active:scale-95"
             >
-              <CopyIcon className="icon-tinted" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
+              <CopyIcon className="size-6" />
+            </button>
+            <button
+              type="button"
               aria-label={layoutCopy.disconnect}
               title={layoutCopy.disconnect}
-              onClick={wallet.disconnect}
+              onClick={() => {
+                setAccountOpen(false);
+                wallet.disconnect();
+              }}
+              className="inline-flex size-14 cursor-pointer items-center justify-center rounded-2xl bg-danger-soft text-danger transition-[background-color,scale] duration-150 outline-none hover:bg-danger/20 focus-visible:ring-4 focus-visible:ring-danger/25 active:scale-95"
             >
-              <LogoutIcon className="icon-tinted" />
-            </Button>
+              <LogoutIcon className="size-6" />
+            </button>
           </div>
-        </div>
-      </PopoverContent>
-    </Popover>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

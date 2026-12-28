@@ -1,4 +1,5 @@
 export const swapCopy = {
+  title: "Swap",
   sell: "Sell",
   buy: "Buy",
   flip: "Switch tokens",
