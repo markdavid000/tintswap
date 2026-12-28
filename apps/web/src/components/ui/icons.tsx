@@ -237,20 +237,6 @@ export function MoonIcon({ className }: IconProps) {
   );
 }
 
-export function TestTubeIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
-        <path d="M21 9.84867L20.2387 9.08398M20.2387 9.08398L14.8635 3.68504M20.2387 9.08398L13 16.3547L9.48838 19.8818C8.00407 21.3727 5.59754 21.3727 4.11323 19.8818C2.62892 18.391 2.62892 15.9738 4.11323 14.4829L14.8635 3.68504M14.8635 3.68504L14.1815 3" />
-        <path
-          d="M6.80078 11.7834L8.075 11.9257C9.0977 12.0398 9.90504 12.8507 10.0187 13.8779C10.1062 14.6689 10.6104 15.3515 11.3386 15.665L13 16.3547"
-          className="icon-tone"
-        />
-      </g>
-    </svg>
-  );
-}
-
 export function SendIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
@@ -300,6 +286,36 @@ export function PaletteIcon({ className }: IconProps) {
           d="M16 7C16 7.82843 15.3284 8.5 14.5 8.5C13.6716 8.5 13 7.82843 13 7C13 6.17157 13.6716 5.5 14.5 5.5C15.3284 5.5 16 6.17157 16 7Z"
           className="icon-tone"
         />
+      </g>
+    </svg>
+  );
+}
+
+export function CurrencyIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <circle cx="12" cy="12" r="10" className="icon-tone" />
+        <path d="M12 17V17.5V18" />
+        <path d="M12 6V6.5V7" />
+        <path d="M15 9.5C15 8.11929 13.6569 7 12 7C10.3431 7 9 8.11929 9 9.5C9 10.8807 10.3431 12 12 12C13.6569 12 15 13.1193 15 14.5C15 15.8807 13.6569 17 12 17C10.3431 17 9 15.8807 9 14.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function WrenchIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      >
+        <path d="M5.54492 18.4558H5.54502" className="icon-tone" />
+        <path d="M17.7418 9.01604L19.5304 7.22724C19.805 6.95274 20.2136 6.86184 20.5786 6.99434C20.9436 7.12684 21.1989 7.45854 21.2335 7.84534C21.3995 9.70144 20.6313 11.5185 19.1842 12.6927C17.7371 13.8669 15.8007 14.2443 14.0185 13.6994C13.6052 13.506 12.6506 13.6828 11.5192 14.8141C10.5293 15.8041 11.3424 16.6172 10.3525 17.6072L7.52407 20.4356C6.43057 21.5291 4.65767 21.5291 3.56427 20.4356C2.47077 19.3422 2.47077 17.5693 3.56427 16.4758L6.39267 13.6474C7.38267 12.6575 8.19577 13.4706 9.18577 12.4807C10.3171 11.3493 10.4939 10.3947 10.3005 9.98154C9.75557 8.19924 10.133 6.26294 11.3072 4.81584C12.4814 3.36874 14.2985 2.60044 16.1547 2.76644C16.5414 2.80114 16.8732 3.05644 17.0056 3.42134C17.1381 3.78644 17.0472 4.19504 16.7727 4.46954L14.984 6.25814C14.2225 7.01984 14.2225 8.25444 14.984 9.01604C15.7456 9.77744 16.9802 9.77744 17.7418 9.01604Z" />
       </g>
     </svg>
   );

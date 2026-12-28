@@ -45,7 +45,7 @@ function SideRow({
           {swapCopy.tokenAmount(side.text || "0", side.token.symbol)}
         </Tint>
         <Tint sealed={sealed} className="text-sm text-muted-foreground">
-          {side.usd ?? ""}
+          {side.value ?? ""}
         </Tint>
       </div>
       <TokenIcon token={side.token} size={40} />

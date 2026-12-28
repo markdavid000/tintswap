@@ -339,3 +339,25 @@ h3 {
 @utility animate-orb-float {
   animation: orb-float 6s ease-in-out infinite;
 }
+
+@keyframes view-forward {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes view-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@utility animate-view-forward {
+  animation: view-forward 260ms var(--ease-out-soft) both;
+}
+
+@utility animate-view-back {
+  animation: view-back 260ms var(--ease-out-soft) both;
+}

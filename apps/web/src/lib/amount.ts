@@ -24,9 +24,9 @@ export function formatAmount(value: bigint, decimals: number, maxFraction = 6): 
   return negative ? `-${text}` : text;
 }
 
-export function formatUsd(value: bigint, decimals: number): string {
+export function formatMoney(value: bigint, decimals: number, symbol: string): string {
   const cents = (value * 100n) / 10n ** BigInt(decimals);
   const whole = cents / 100n;
   const rest = (cents % 100n).toString().padStart(2, "0");
-  return `$${whole.toLocaleString("en-US")}.${rest}`;
+  return `${symbol}${whole.toLocaleString("en-US")}.${rest}`;
 }

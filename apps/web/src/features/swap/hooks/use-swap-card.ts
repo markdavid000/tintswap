@@ -2,9 +2,11 @@
 
 import { useReducer, useState } from "react";
 import { type AppToken, POOL_FEE, PRICE_DECIMALS, findToken } from "@/config/tokens";
+import { CURRENCY_SYMBOLS, CURRENCY_TOKEN } from "@/config/currency";
 import { useLivePrices } from "@/hooks/use-live-prices";
+import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useWallet } from "@/hooks/use-wallet";
-import { formatAmount, formatUsd, isAmountInput, parseAmount } from "@/lib/amount";
+import { formatAmount, formatMoney, isAmountInput, parseAmount } from "@/lib/amount";
 import { priceOf } from "@/lib/price-book";
 import { sharedCopy } from "@/components/shared/copy";
 import { minimumOut, quoteIn, quoteOut, unitRate, usdValue } from "../lib/quote";
@@ -31,7 +33,7 @@ export interface SwapSide {
   token: AppToken | null;
   text: string;
   amount: bigint | null;
-  usd: string | null;
+  value: string | null;
 }
 
 function formatRate(value: bigint, decimals: number) {
@@ -50,6 +52,9 @@ export function useSwapCard() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const prices = useLivePrices();
   const wallet = useWallet(sharedCopy.wallet);
+  const { currency } = useLocalCurrency();
+  const currencyKey = CURRENCY_TOKEN[currency];
+  const currencyPrice = currencyKey ? priced(findToken(currencyKey), prices) : null;
 
   const sellToken = findToken(form.sell);
   const buyToken = findToken(form.buy);
@@ -84,11 +89,18 @@ export function useSwapCard() {
       : amount !== null && token
         ? formatAmount(amount, token.decimals)
         : "";
-    const usd =
-      amount !== null && token && price
-        ? formatUsd(usdValue(amount, token.decimals, price), PRICE_DECIMALS)
-        : null;
-    return { token, text, amount, usd };
+    const usd = amount !== null && token && price ? usdValue(amount, token.decimals, price) : null;
+    const local =
+      usd === null
+        ? null
+        : currencyKey === null
+          ? usd
+          : currencyPrice
+            ? (usd * 10n ** BigInt(PRICE_DECIMALS)) / currencyPrice
+            : null;
+    const money =
+      local === null ? null : formatMoney(local, PRICE_DECIMALS, CURRENCY_SYMBOLS[currency]);
+    return { token, text, amount, value: money };
   }
 
   const sell = side(sellToken, sellAmount, sellPrice, form.edited === "sell");

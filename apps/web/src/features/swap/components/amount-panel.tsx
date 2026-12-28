@@ -54,7 +54,7 @@ export function AmountPanel({ label, side, filled, onType, onPickToken }: Amount
           <ChevronDownIcon className="size-4" />
         </button>
       </div>
-      <p className="h-5 text-sm text-muted-foreground">{side.usd}</p>
+      <p className="h-5 text-sm text-muted-foreground">{side.value}</p>
     </div>
   );
 }

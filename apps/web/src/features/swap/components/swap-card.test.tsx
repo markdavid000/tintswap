@@ -5,6 +5,7 @@ import type { WalletState } from "@/hooks/use-wallet";
 import { swapCopy } from "../copy";
 import { SwapCard } from "./swap-card";
 
+const EUR_ID = "0xa995d00bb36a63cef7fd2c287dc105fc8f3d93779f062f09551b0af3e81ec30b";
 const BTC_ID = "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43";
 
 const state = vi.hoisted(() => ({
@@ -39,6 +40,7 @@ function typeSell(amount: string) {
 
 describe("SwapCard", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     state.prices = { status: "ready", prices: new Map([[BTC_ID, 5_000_000_000_000n]]) };
     state.wallet = { status: "disconnected" };
   });
@@ -99,5 +101,21 @@ describe("SwapCard", () => {
     expect(
       screen.getByRole("button", { name: swapCopy.pickToken(swapCopy.buy) })
     ).toHaveTextContent("BTC");
+  });
+
+  it("shows values in euros when that is the chosen currency", () => {
+    window.localStorage.setItem("tintswap-currency", "EUR");
+    state.prices = { status: "ready", prices: new Map([[EUR_ID, 125_000_000n]]) };
+    render(<SwapCard />);
+    typeSell("1000");
+    expect(screen.getByText("€800.00")).toBeInTheDocument();
+  });
+
+  it("shows no value in euros until the euro price arrives", () => {
+    window.localStorage.setItem("tintswap-currency", "EUR");
+    render(<SwapCard />);
+    typeSell("1000");
+    expect(screen.queryByText(/€/)).not.toBeInTheDocument();
+    expect(screen.queryByText("$1,000.00")).not.toBeInTheDocument();
   });
 });

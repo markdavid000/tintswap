@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatUsd, isAmountInput, parseAmount } from "./amount";
+import { formatAmount, formatMoney, isAmountInput, parseAmount } from "./amount";
 
 describe("amounts", () => {
   it("accepts only digits and one dot while typing", () => {
@@ -28,7 +28,8 @@ describe("amounts", () => {
   });
 
   it("formats dollars to the cent, rounding down", () => {
-    expect(formatUsd(123_456_789n, 8)).toBe("$1.23");
-    expect(formatUsd(9_876_543_210_00000000n, 8)).toBe("$9,876,543,210.00");
+    expect(formatMoney(123_456_789n, 8, "$")).toBe("$1.23");
+    expect(formatMoney(9_876_543_210_00000000n, 8, "$")).toBe("$9,876,543,210.00");
+    expect(formatMoney(250_000_000n, 8, "€")).toBe("€2.50");
   });
 });

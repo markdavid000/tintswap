@@ -2,7 +2,7 @@
 
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { layoutCopy } from "./copy";
 import { useWalletMenu } from "./use-wallet-menu";
 import { WalletPanel, shortAddress } from "./wallet-panel";
@@ -16,6 +16,7 @@ export function WalletMenu() {
     setAccountOpen,
     view,
     setView,
+    power,
     switchWallet,
     disconnect,
     copyAddress,
@@ -57,31 +58,37 @@ export function WalletMenu() {
   }
 
   return (
-    <>
-      <Button
-        variant="outline"
-        aria-label={layoutCopy.account}
-        onClick={() => setAccountOpen(true)}
-      >
-        <span
-          aria-hidden
-          className="size-5 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
-        />
-        {shortAddress(state.address)}
-      </Button>
-      <Dialog open={accountOpen} onOpenChange={setAccountOpen}>
-        <DialogContent className="overflow-hidden p-0 sm:max-w-[400px]">
-          <WalletPanel
-            address={state.address}
-            activeWallet={wallet.activeWallet}
-            view={view}
-            onView={setView}
-            onCopy={() => void copyAddress(state.address)}
-            onSwitchWallet={switchWallet}
-            onDisconnect={disconnect}
+    <Popover open={accountOpen} onOpenChange={setAccountOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          aria-label={layoutCopy.account}
+          className="data-[state=open]:bg-surface-2"
+        >
+          <span
+            aria-hidden
+            className="size-5 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
           />
-        </DialogContent>
-      </Dialog>
-    </>
+          {shortAddress(state.address)}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={10}
+        collisionPadding={12}
+        className="w-[min(380px,calc(100vw-24px))] rounded-[24px] p-0"
+      >
+        <WalletPanel
+          address={state.address}
+          activeWallet={wallet.activeWallet}
+          view={view}
+          onView={setView}
+          power={power}
+          onCopy={() => void copyAddress(state.address)}
+          onSwitchWallet={switchWallet}
+          onDisconnect={disconnect}
+        />
+      </PopoverContent>
+    </Popover>
   );
 }

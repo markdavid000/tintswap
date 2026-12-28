@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { sharedCopy } from "@/components/shared/copy";
 import { useWallet } from "@/hooks/use-wallet";
 import { notify } from "@/lib/notify";
@@ -14,9 +14,25 @@ export function useWalletMenu() {
   const [accountOpen, setAccountOpenState] = useState(false);
   const [view, setView] = useState<WalletView>("home");
 
+  const [powerOpen, setPowerOpen] = useState(false);
+  const powerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   function setAccountOpen(open: boolean) {
     setAccountOpenState(open);
-    if (!open) setView("home");
+    if (!open) {
+      setView("home");
+      setPowerOpen(false);
+    }
+  }
+
+  function holdPower() {
+    if (powerTimer.current) clearTimeout(powerTimer.current);
+    setPowerOpen(true);
+  }
+
+  function releasePower() {
+    if (powerTimer.current) clearTimeout(powerTimer.current);
+    powerTimer.current = setTimeout(() => setPowerOpen(false), 160);
   }
 
   function switchWallet() {
@@ -48,6 +64,7 @@ export function useWalletMenu() {
     setAccountOpen,
     view,
     setView,
+    power: { open: powerOpen, setOpen: setPowerOpen, hold: holdPower, release: releasePower },
     switchWallet,
     disconnect,
     copyAddress,
