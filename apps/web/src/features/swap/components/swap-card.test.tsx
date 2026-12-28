@@ -92,4 +92,12 @@ describe("SwapCard", () => {
     ).toBeInTheDocument();
     expect(within(dialog).getByText(swapCopy.review.directionHidden)).toBeInTheDocument();
   });
+
+  it("picks the token to buy from the floating tokens on the home page", () => {
+    render(<SwapCard stage />);
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.orbLabel("Bitcoin") }));
+    expect(
+      screen.getByRole("button", { name: swapCopy.pickToken(swapCopy.buy) })
+    ).toHaveTextContent("BTC");
+  });
 });

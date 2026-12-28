@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { useId } from "react";
-import { TokenIcon } from "@/components/shared/token-icon";
+import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import { sharedCopy } from "@/components/shared/copy";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import type { SwapSide } from "../hooks/use-swap-card";
@@ -45,11 +45,11 @@ export function AmountPanel({ label, side, filled, onType, onPickToken }: Amount
           className={cn(
             "inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-3 font-semibold transition-colors",
             side.token
-              ? "border border-border bg-surface pl-1.5 shadow-panel hover:bg-surface-2"
+              ? "border border-border bg-surface pl-1 shadow-panel hover:bg-surface-2"
               : "bg-accent pl-4 text-accent-foreground hover:bg-accent-hover"
           )}
         >
-          {side.token && <TokenIcon token={side.token} size={28} />}
+          {side.token && <ChainTokenIcon token={side.token} />}
           <span className="text-lg">{side.token ? side.token.symbol : sharedCopy.selectToken}</span>
           <ChevronDownIcon className="size-4" />
         </button>

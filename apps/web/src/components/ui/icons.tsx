@@ -82,20 +82,6 @@ export function CopyIcon({ className }: IconProps) {
   );
 }
 
-export function LogoutIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
-        <path
-          d="M9.00195 7C9.01406 4.82497 9.11051 3.64706 9.87889 2.87868C10.7576 2 12.1718 2 15.0002 2L16.0002 2C18.8286 2 20.2429 2 21.1215 2.87868C22.0002 3.75736 22.0002 5.17157 22.0002 8L22.0002 16C22.0002 18.8284 22.0002 20.2426 21.1215 21.1213C20.2429 22 18.8286 22 16.0002 22H15.0002C12.1718 22 10.7576 22 9.87889 21.1213C9.11051 20.3529 9.01406 19.175 9.00195 17"
-          className="icon-tone"
-        />
-        <path strokeLinejoin="round" d="M15 12L2 12M5.5 15L2 12L5.5 9" />
-      </g>
-    </svg>
-  );
-}
-
 export function CheckCircleIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
@@ -164,6 +150,157 @@ export function RefreshCircleIcon({ className }: IconProps) {
         fill="currentColor"
         d="M12.0439 6.25C13.6212 6.25007 15.0435 6.92052 16.0331 7.99023C16.3144 8.2943 16.2952 8.7695 15.9911 9.05078C15.6871 9.33171 15.2128 9.31351 14.9315 9.00977C14.2153 8.23556 13.1879 7.75007 12.0439 7.75C10.2064 7.75 8.67087 9.00129 8.24502 10.6836L8.48037 10.459C8.77922 10.1725 9.25421 10.1819 9.54092 10.4805C9.82745 10.7793 9.81801 11.2543 9.51944 11.541L7.89639 13.0967C7.74909 13.2379 7.55047 13.313 7.34659 13.3047C7.14286 13.2963 6.95153 13.2054 6.81631 13.0527L5.43838 11.4971C5.16387 11.187 5.19278 10.7131 5.50283 10.4385C5.81293 10.164 6.28685 10.1929 6.56143 10.5029L6.71377 10.6748C7.16785 8.15565 9.38519 6.25 12.0439 6.25Z"
       />
+    </svg>
+  );
+}
+
+export function PowerIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <path d="M12 2V6" className="icon-tone" />
+        <path d="M8.5 3.70605C5.26806 5.07157 3 8.27099 3 12.0001C3 16.9707 7.02944 21.0001 12 21.0001C16.9706 21.0001 21 16.9707 21 12.0001C21 8.27099 18.7319 5.07157 15.5 3.70605" />
+      </g>
+    </svg>
+  );
+}
+
+export function SwitchIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      >
+        <path d="M20 10L4 10L9.5 4" />
+        <path d="M4 14L20 14L14.5 20" className="icon-tone" />
+      </g>
+    </svg>
+  );
+}
+
+export function ArrowLeftIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      >
+        <path d="M20 12H4" className="icon-tone" />
+        <path d="M10 6L4 12L10 18" />
+      </g>
+    </svg>
+  );
+}
+
+export function SunIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <circle cx="12" cy="12" r="5" />
+        <path d="M12 2V4" />
+        <path d="M12 20V22" />
+        <path d="M4 12L2 12" />
+        <path d="M22 12L20 12" />
+        <path d="M19.7773 4.22217L17.5553 6.25375" className="icon-tone" />
+        <path d="M4.22266 4.22217L6.44467 6.25375" className="icon-tone" />
+        <path d="M6.44531 17.5557L4.22309 19.7779" className="icon-tone" />
+        <path d="M19.7773 19.7778L17.5553 17.5555" className="icon-tone" />
+      </g>
+    </svg>
+  );
+}
+
+export function MoonIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      >
+        <path
+          d="M12 22C17.5228 22 22 17.5228 22 12C22 11.5373 21.3065 11.4608 21.0672 11.8568C19.9289 13.7406 17.8615 15 15.5 15C11.9101 15 9 12.0899 9 8.5C9 6.13845 10.2594 4.07105 12.1432 2.93276C12.5392 2.69347 12.4627 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+          className="icon-tone"
+        />
+        <path d="M8.67887 21.4353C4.78852 20.0659 2 16.3586 2 12C2 6.47715 6.47715 2 12 2C12.4627 2 12.5392 2.69347 12.1432 2.93276C10.2594 4.07105 9 6.13845 9 8.5C9 9.86422 9.42027 11.1303 10.1384 12.1758" />
+      </g>
+    </svg>
+  );
+}
+
+export function TestTubeIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <path d="M21 9.84867L20.2387 9.08398M20.2387 9.08398L14.8635 3.68504M20.2387 9.08398L13 16.3547L9.48838 19.8818C8.00407 21.3727 5.59754 21.3727 4.11323 19.8818C2.62892 18.391 2.62892 15.9738 4.11323 14.4829L14.8635 3.68504M14.8635 3.68504L14.1815 3" />
+        <path
+          d="M6.80078 11.7834L8.075 11.9257C9.0977 12.0398 9.90504 12.8507 10.0187 13.8779C10.1062 14.6689 10.6104 15.3515 11.3386 15.665L13 16.3547"
+          className="icon-tone"
+        />
+      </g>
+    </svg>
+  );
+}
+
+export function SendIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M5.796 18.204L21.512 2.488c-.988-.989-2.86-.364-6.606.884l-9.331 3.11c-2.082.694-3.123 1.041-3.439 1.804q-.112.271-.133.564c-.059.824.717 1.6 2.269 3.151l.283.283c.254.254.382.382.478.523c.19.28.297.607.31.945c.008.171-.019.35-.072.705c-.196 1.304-.294 1.956-.179 2.458c.114.495.362.938.704 1.289"
+        clipRule="evenodd"
+      />
+      <path
+        fill="currentColor"
+        d="m17.498 18.486l3.13-9.392c1.25-3.745 1.873-5.617.885-6.606L5.797 18.204c.348.356.794.617 1.296.74c.5.122 1.153.033 2.46-.144l.071-.01c.369-.05.553-.075.73-.064c.32.02.63.124.898.303c.147.099.278.23.541.493l.251.251c1.51 1.51 2.266 2.265 3.067 2.226c.22-.01.438-.062.64-.151c.734-.323 1.072-1.336 1.747-3.362"
+        className="icon-tone"
+      />
+    </svg>
+  );
+}
+
+export function ReceiveIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <path
+        fill="currentColor"
+        d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+        className="icon-tone"
+      />
+      <path
+        fill="currentColor"
+        d="M8.46967 13.5303C8.17678 13.2374 8.17678 12.7626 8.46967 12.4697C8.76256 12.1768 9.23744 12.1768 9.53033 12.4697L11.25 14.1893L11.25 8C11.25 7.58579 11.5858 7.25 12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V14.1893L14.4697 12.4697C14.7626 12.1768 15.2374 12.1768 15.5303 12.4697C15.8232 12.7626 15.8232 13.2374 15.5303 13.5303L12.5303 16.5303C12.2374 16.8232 11.7626 16.8232 11.4697 16.5303L8.46967 13.5303Z"
+      />
+    </svg>
+  );
+}
+
+export function PaletteIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <path d="M10.8468 21.9863C5.86713 21.413 2 17.1723 2 12.0261C2 6.48884 6.47715 2 12 2C17.5228 2 22 6.48884 22 12.0261C22 20.178 13.8385 14.4192 12.2619 16.9268C11.8674 17.5541 12.2938 18.3364 12.8168 18.8607C13.4703 19.5159 13.4703 20.5781 12.8168 21.2333C12.2938 21.7576 11.5816 22.0709 10.8468 21.9863Z" />
+        <circle cx="17.5" cy="11.5" r="1.5" className="icon-tone" />
+        <circle cx="6.5" cy="11.5" r="1.5" className="icon-tone" />
+        <path
+          d="M11 6.99976C11 7.82818 10.3284 8.49976 9.5 8.49976C8.67157 8.49976 8 7.82818 8 6.99976C8 6.17133 8.67157 5.49976 9.5 5.49976C10.3284 5.49976 11 6.17133 11 6.99976Z"
+          className="icon-tone"
+        />
+        <path
+          d="M16 7C16 7.82843 15.3284 8.5 14.5 8.5C13.6716 8.5 13 7.82843 13 7C13 6.17157 13.6716 5.5 14.5 5.5C15.3284 5.5 16 6.17157 16 7Z"
+          className="icon-tone"
+        />
+      </g>
     </svg>
   );
 }

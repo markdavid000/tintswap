@@ -2,18 +2,24 @@
 
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { Button } from "@/components/ui/button";
-import { CopyIcon, LogoutIcon } from "@/components/ui/icons";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { layoutCopy } from "./copy";
 import { useWalletMenu } from "./use-wallet-menu";
-
-function shortAddress(address: string) {
-  return `${address.slice(0, 6)}…${address.slice(-4)}`;
-}
+import { WalletPanel, shortAddress } from "./wallet-panel";
 
 export function WalletMenu() {
-  const { wallet, connectOpen, setConnectOpen, accountOpen, setAccountOpen, copyAddress } =
-    useWalletMenu();
+  const {
+    wallet,
+    connectOpen,
+    setConnectOpen,
+    accountOpen,
+    setAccountOpen,
+    view,
+    setView,
+    switchWallet,
+    disconnect,
+    copyAddress,
+  } = useWalletMenu();
   const { state } = wallet;
 
   if (state.status === "loading") {
@@ -64,39 +70,16 @@ export function WalletMenu() {
         {shortAddress(state.address)}
       </Button>
       <Dialog open={accountOpen} onOpenChange={setAccountOpen}>
-        <DialogContent className="flex flex-col items-center gap-0 px-6 pt-9 pb-7 sm:max-w-[400px]">
-          <DialogTitle className="sr-only">{layoutCopy.account}</DialogTitle>
-          <DialogDescription className="sr-only">{state.address}</DialogDescription>
-          <span
-            aria-hidden
-            className="size-20 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac shadow-glass"
+        <DialogContent className="overflow-hidden p-0 sm:max-w-[400px]">
+          <WalletPanel
+            address={state.address}
+            activeWallet={wallet.activeWallet}
+            view={view}
+            onView={setView}
+            onCopy={() => void copyAddress(state.address)}
+            onSwitchWallet={switchWallet}
+            onDisconnect={disconnect}
           />
-          <p className="mt-5 font-heading text-2xl font-semibold tracking-tight tabular-nums">
-            {shortAddress(state.address)}
-          </p>
-          <div className="mt-8 flex items-center gap-5">
-            <button
-              type="button"
-              aria-label={layoutCopy.copyAddress}
-              title={layoutCopy.copyAddress}
-              onClick={() => void copyAddress(state.address)}
-              className="inline-flex size-14 cursor-pointer items-center justify-center rounded-2xl bg-accent-soft text-accent transition-[background-color,scale] duration-150 outline-none hover:bg-accent/15 focus-visible:ring-4 focus-visible:ring-accent/25 active:scale-95"
-            >
-              <CopyIcon className="size-6" />
-            </button>
-            <button
-              type="button"
-              aria-label={layoutCopy.disconnect}
-              title={layoutCopy.disconnect}
-              onClick={() => {
-                setAccountOpen(false);
-                wallet.disconnect();
-              }}
-              className="inline-flex size-14 cursor-pointer items-center justify-center rounded-2xl bg-danger-soft text-danger transition-[background-color,scale] duration-150 outline-none hover:bg-danger/20 focus-visible:ring-4 focus-visible:ring-danger/25 active:scale-95"
-            >
-              <LogoutIcon className="size-6" />
-            </button>
-          </div>
         </DialogContent>
       </Dialog>
     </>

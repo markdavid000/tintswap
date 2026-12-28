@@ -285,3 +285,57 @@ h3 {
   color: var(--accent);
   opacity: 0.6;
 }
+
+@keyframes word-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes pill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes orb-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--orb-from-x), var(--orb-from-y)) scale(0.4);
+  }
+}
+
+@keyframes orb-float {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@utility animate-word-rise {
+  animation: word-rise 640ms var(--ease-out-soft) both;
+}
+
+@utility animate-enter-up {
+  animation: enter-up 720ms var(--ease-out-soft) both;
+}
+
+@utility animate-pill-in {
+  transform-origin: left center;
+  animation: pill-in 560ms var(--ease-out-soft) both;
+}
+
+@utility animate-orb-in {
+  animation: orb-in 1100ms var(--ease-out-soft) both;
+}
+
+@utility animate-orb-float {
+  animation: orb-float 6s ease-in-out infinite;
+}

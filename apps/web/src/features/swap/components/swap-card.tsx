@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
@@ -10,6 +11,7 @@ import { swapCopy } from "../copy";
 import { AmountPanel } from "./amount-panel";
 import { ReviewDialog } from "./review-dialog";
 import { SettingsPopover } from "./settings-popover";
+import { TokenOrbs } from "./token-orbs";
 
 function buttonText(button: SwapButton) {
   switch (button.kind) {
@@ -43,7 +45,7 @@ const ACTIVE: ReadonlySet<SwapButton["kind"]> = new Set([
   "prices-failed",
 ]);
 
-export function SwapCard() {
+export function SwapCard({ stage = false }: { stage?: boolean }) {
   const card = useSwapCard();
   const pickingSide = card.picking;
   const address =
@@ -52,77 +54,83 @@ export function SwapCard() {
       : null;
 
   return (
-    <TradeCard
-      title={swapCopy.title}
-      actions={
-        <SettingsPopover
-          slippageBps={card.form.slippageBps}
-          deadlineMinutes={card.form.deadlineMinutes}
-          dispatch={card.dispatch}
-        />
-      }
-    >
-      <div className="relative flex flex-col gap-1">
-        <AmountPanel
-          label={swapCopy.sell}
-          side={card.sell}
-          filled={false}
-          onType={(text) => card.typeAmount("sell", text)}
-          onPickToken={() => card.setPicking("sell")}
-        />
-        <button
-          type="button"
-          aria-label={swapCopy.flip}
-          onClick={() => card.dispatch({ type: "flip" })}
-          className="absolute top-1/2 left-1/2 z-10 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-2xl border-4 border-surface bg-surface-3 text-foreground transition-[rotate,background-color] duration-300 ease-(--ease-out-soft) hover:rotate-180 hover:bg-border"
-        >
-          <ArrowDownIcon className="icon-tinted" />
-        </button>
-        <AmountPanel
-          label={swapCopy.buy}
-          side={card.buy}
-          filled
-          onType={(text) => card.typeAmount("buy", text)}
-          onPickToken={() => card.setPicking("buy")}
-        />
-      </div>
-      {card.rate && (
-        <p className="px-2 pt-2 text-sm text-muted-foreground">
-          {swapCopy.rate(card.rate.base, card.rate.amount, card.rate.quote)}
-        </p>
+    <>
+      {stage && (
+        <TokenOrbs onPick={(token) => card.dispatch({ type: "pick", side: "buy", token })} />
       )}
-      <Button
-        size="main"
-        className="mt-2"
-        disabled={!ACTIVE.has(card.button.kind)}
-        onClick={card.press}
-      >
-        {buttonText(card.button)}
-      </Button>
-      <TokenPicker
-        open={pickingSide !== null}
-        onOpenChange={(open) => !open && card.setPicking(null)}
-        selected={pickingSide === "sell" ? card.form.sell : card.form.buy}
-        onPick={(token) =>
-          pickingSide && card.dispatch({ type: "pick", side: pickingSide, token: token.key })
+      <TradeCard
+        title={swapCopy.title}
+        className={cn(stage && "pointer-events-auto animate-enter-up [animation-delay:420ms]")}
+        actions={
+          <SettingsPopover
+            slippageBps={card.form.slippageBps}
+            deadlineMinutes={card.form.deadlineMinutes}
+            dispatch={card.dispatch}
+          />
         }
-      />
-      <ConnectWalletDialog
-        open={card.connectOpen}
-        onOpenChange={card.setConnectOpen}
-        wallets={card.wallet.wallets}
-        connecting={card.wallet.connecting}
-        onConnect={card.wallet.connect}
-      />
-      <ReviewDialog
-        open={card.reviewOpen}
-        onOpenChange={card.setReviewOpen}
-        sell={card.sell}
-        buy={card.buy}
-        minimum={card.minimum}
-        rate={card.rate}
-        address={address}
-      />
-    </TradeCard>
+      >
+        <div className="relative flex flex-col gap-1">
+          <AmountPanel
+            label={swapCopy.sell}
+            side={card.sell}
+            filled={false}
+            onType={(text) => card.typeAmount("sell", text)}
+            onPickToken={() => card.setPicking("sell")}
+          />
+          <button
+            type="button"
+            aria-label={swapCopy.flip}
+            onClick={() => card.dispatch({ type: "flip" })}
+            className="absolute top-1/2 left-1/2 z-10 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-2xl border-4 border-surface bg-surface-3 text-foreground transition-[rotate,background-color] duration-300 ease-(--ease-out-soft) hover:rotate-180 hover:bg-border"
+          >
+            <ArrowDownIcon className="icon-tinted" />
+          </button>
+          <AmountPanel
+            label={swapCopy.buy}
+            side={card.buy}
+            filled
+            onType={(text) => card.typeAmount("buy", text)}
+            onPickToken={() => card.setPicking("buy")}
+          />
+        </div>
+        {card.rate && (
+          <p className="px-2 pt-2 text-sm text-muted-foreground">
+            {swapCopy.rate(card.rate.base, card.rate.amount, card.rate.quote)}
+          </p>
+        )}
+        <Button
+          size="main"
+          className="mt-2"
+          disabled={!ACTIVE.has(card.button.kind)}
+          onClick={card.press}
+        >
+          {buttonText(card.button)}
+        </Button>
+        <TokenPicker
+          open={pickingSide !== null}
+          onOpenChange={(open) => !open && card.setPicking(null)}
+          selected={pickingSide === "sell" ? card.form.sell : card.form.buy}
+          onPick={(token) =>
+            pickingSide && card.dispatch({ type: "pick", side: pickingSide, token: token.key })
+          }
+        />
+        <ConnectWalletDialog
+          open={card.connectOpen}
+          onOpenChange={card.setConnectOpen}
+          wallets={card.wallet.wallets}
+          connecting={card.wallet.connecting}
+          onConnect={card.wallet.connect}
+        />
+        <ReviewDialog
+          open={card.reviewOpen}
+          onOpenChange={card.setReviewOpen}
+          sell={card.sell}
+          buy={card.buy}
+          minimum={card.minimum}
+          rate={card.rate}
+          address={address}
+        />
+      </TradeCard>
+    </>
   );
 }

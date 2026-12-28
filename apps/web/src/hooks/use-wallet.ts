@@ -91,8 +91,13 @@ export function useWallet(copy: WalletCopy) {
     state = { status: "disconnected" };
   }
 
+  const activeWallet = connection.connector
+    ? { name: connection.connector.name, icon: connection.connector.icon ?? null }
+    : null;
+
   return {
     state,
+    activeWallet,
     wallets,
     connecting: connect.working,
     connect: connect.start,
