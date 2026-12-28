@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrandSymbol, BrandWordmark } from "./brand-mark";
+import { BrandWordmark } from "./brand-mark";
 import { layoutCopy } from "./copy";
 import { WalletMenu } from "./wallet-menu";
 
@@ -10,9 +10,8 @@ export function AppHeader() {
         <Link
           href="/"
           aria-label={layoutCopy.home}
-          className="group flex items-center gap-1.5 text-[23px] leading-none"
+          className="group flex items-center text-[26px] leading-none"
         >
-          <BrandSymbol className="h-[1.05em] w-auto transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-105" />
           <BrandWordmark {...layoutCopy.brand} />
         </Link>
         <nav aria-label={layoutCopy.nav} className="hidden items-center gap-5 sm:flex">

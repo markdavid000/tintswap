@@ -13,6 +13,12 @@ const ICONS: Record<string, string> = {
   SOL: "/tokens/sol.svg",
   XRP: "/tokens/xrp.svg",
   DOGE: "/tokens/doge.svg",
+  XAU: "/tokens/xau.svg",
+  XAG: "/tokens/xag.svg",
+  EUR: "/tokens/eur.svg",
+  TSLA: "/tokens/tsla.svg",
+  VOO: "/tokens/voo.svg",
+  QQQ: "/tokens/qqq.svg",
 };
 
 export type TokenGroup = "dollars" | "crypto" | "metals" | "currencies" | "stocks";

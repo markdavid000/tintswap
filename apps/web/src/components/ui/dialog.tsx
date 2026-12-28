@@ -19,7 +19,7 @@ export function DialogContent({
       <DialogPrimitive.Content
         className={cn(
           "tint-reveal fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] motion-dialog overflow-y-auto rounded-t-[24px] border border-border bg-surface p-4 shadow-float outline-none",
-          "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-[420px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[24px]",
+          "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[24px]",
           className
         )}
         {...props}

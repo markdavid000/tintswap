@@ -53,20 +53,41 @@ export function WalletMenu() {
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" aria-label={layoutCopy.account}>
-          <span aria-hidden className="size-5 rounded-full bg-gradient-to-br from-accent to-tint" />
+          <span
+            aria-hidden
+            className="size-5 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
+          />
           {shortAddress(state.address)}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="flex flex-col gap-2">
-        <p className="font-semibold">{shortAddress(state.address)}</p>
-        <Button variant="outline" onClick={() => copyAddress(state.address)}>
-          <CopyIcon className="icon-tinted" />
-          {layoutCopy.copyAddress}
-        </Button>
-        <Button variant="ghost" onClick={wallet.disconnect}>
-          <LogoutIcon />
-          {layoutCopy.disconnect}
-        </Button>
+      <PopoverContent className="w-auto min-w-72 p-3">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="size-9 shrink-0 rounded-full bg-linear-to-br from-accent-bright via-accent to-lilac"
+          />
+          <p className="flex-1 font-semibold tabular-nums">{shortAddress(state.address)}</p>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={layoutCopy.copyAddress}
+              title={layoutCopy.copyAddress}
+              onClick={() => void copyAddress(state.address)}
+            >
+              <CopyIcon className="icon-tinted" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={layoutCopy.disconnect}
+              title={layoutCopy.disconnect}
+              onClick={wallet.disconnect}
+            >
+              <LogoutIcon className="icon-tinted" />
+            </Button>
+          </div>
+        </div>
       </PopoverContent>
     </Popover>
   );

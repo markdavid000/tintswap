@@ -11,7 +11,12 @@ export function useWalletMenu() {
   const [connectOpen, setConnectOpen] = useState(false);
 
   async function copyAddress(address: string) {
-    await navigator.clipboard.writeText(address);
+    try {
+      await navigator.clipboard.writeText(address);
+    } catch {
+      notify.error(layoutCopy.copyFailed, { id: "address-copied" });
+      return;
+    }
     notify.success(layoutCopy.copied, { id: "address-copied" });
   }
 
@@ -19,6 +24,6 @@ export function useWalletMenu() {
     wallet,
     connectOpen,
     setConnectOpen,
-    copyAddress: (address: string) => void copyAddress(address),
+    copyAddress,
   };
 }

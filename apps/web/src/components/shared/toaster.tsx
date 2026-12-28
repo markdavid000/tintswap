@@ -57,10 +57,11 @@ function ToastGlyph({ kind }: { kind: ToastKind }) {
 export function Toaster() {
   return (
     <Sonner
-      position="bottom-right"
+      position="top-left"
       visibleToasts={3}
       gap={10}
-      offset={20}
+      offset={{ top: 84, left: 20 }}
+      mobileOffset={{ top: 80, left: 12, right: 12 }}
       icons={{
         success: <ToastGlyph kind="success" />,
         info: <ToastGlyph kind="info" />,
