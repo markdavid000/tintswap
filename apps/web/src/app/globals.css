@@ -377,6 +377,16 @@ h3 {
   }
 }
 
+@utility chart-dots {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 16%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 28px 28px;
+  background-position: center;
+}
+
 @utility toast-glyph {
   & .icon-tone {
     transform-box: fill-box;

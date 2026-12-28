@@ -59,6 +59,10 @@ No animation library: the tint roll and number roll are CSS transforms and opaci
 5. Swap: encrypt both amounts and both minimums in one input, call `swap`, attach Pyth updates for stock tokens.
 6. Result revealed for the user; a pool that could not fill it returns the input, and the screen says so after revealing.
 
+## Price chart
+
+Per ADR-2026-12-28-price-chart: `config/chart.ts` (ranges), `chartSymbol` per token in `config/tokens.ts`, `lib/pyth-history.server.ts` and `app/api/history/route.ts` on the server, `lib/price-history.ts` (point reader), and in `features/swap`: `lib/chart.ts` (token choice, shape, formatting), `hooks/use-price-chart.ts` (query, range, pointer, currency) and `components/price-chart.tsx`. The `/swap` page only, from the `xl` width.
+
 ## Testing
 
 Vitest and Testing Library for every component and hook with loading, empty, error and success states; exact `bigint` tests for quotes, minimums and formatting. Then a manual end-to-end pass on BSC testnet with an own wallet: claim, shield, swap both ways, send, reveal, unshield.

@@ -21,6 +21,23 @@ const ICONS: Record<string, string> = {
   QQQ: "/tokens/qqq.png",
 };
 
+const CHART_SYMBOLS: Record<string, string> = {
+  USDT: "Crypto.USDT/USD",
+  USDC: "Crypto.USDC/USD",
+  BTC: "Crypto.BTC/USD",
+  ETH: "Crypto.ETH/USD",
+  BNB: "Crypto.BNB/USD",
+  SOL: "Crypto.SOL/USD",
+  XRP: "Crypto.XRP/USD",
+  DOGE: "Crypto.DOGE/USD",
+  XAU: "Metal.XAU/USD",
+  XAG: "Metal.XAG/USD",
+  EUR: "FX.EUR/USD",
+  TSLA: "Equity.US.TSLA/USD",
+  VOO: "Equity.US.VOO/USD",
+  QQQ: "Equity.US.QQQ/USD",
+};
+
 export type TokenGroup = "dollars" | "crypto" | "metals" | "currencies" | "stocks";
 
 const GROUPS: Record<string, TokenGroup> = {
@@ -43,6 +60,7 @@ export interface AppToken {
   publicDecimals: number;
   icon: string | null;
   group: TokenGroup;
+  chartSymbol: string | null;
   price: TokenConfig["price"];
 }
 
@@ -56,6 +74,7 @@ function toAppToken(token: TokenConfig): AppToken {
     publicDecimals: token.decimals,
     icon: ICONS[token.key] ?? null,
     group: GROUPS[token.key] ?? "crypto",
+    chartSymbol: CHART_SYMBOLS[token.key] ?? null,
     price: token.price,
   };
 }

@@ -9,6 +9,28 @@ export const swapCopy = {
   buy: "Buy",
   flip: "Switch tokens",
   settings: "Swap settings",
+  chart: {
+    show: "Show price chart",
+    hide: "Hide price chart",
+    label: (name: string) => `${name} price chart`,
+    ranges: "Chart range",
+    rangeNames: {
+      "1H": "last hour",
+      "1D": "last day",
+      "1W": "last week",
+      "1M": "last month",
+      "1Y": "last year",
+    },
+    summary: (name: string, up: boolean, percent: string, range: string) =>
+      `${name} is ${up ? "up" : "down"} ${percent} over the ${range}.`,
+    change: (amount: string, percent: string) => `${amount} (${percent})`,
+    explore: "Price over time. Use the arrow keys to move along it.",
+    pointAt: (price: string, time: string) => `${price} at ${time}`,
+    now: "now",
+    failed: "The chart didn't load.",
+    retry: "Try again",
+    empty: "No prices in this range yet.",
+  },
   maxSlippage: "Max slippage",
   maxSlippageHelp:
     "If the price moves more than this before your swap goes through, it does not fill and you keep your tokens. Nobody else can see this limit.",

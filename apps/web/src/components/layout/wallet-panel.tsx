@@ -18,6 +18,7 @@ import {
   WrenchIcon,
 } from "@/components/ui/icons";
 import { AddressAvatar } from "@/components/shared/address-avatar";
+import { Segmented } from "@/components/shared/segmented";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { LocalCurrency } from "@/config/currency";
 import type { ThemeChoice } from "@/config/theme";
@@ -85,45 +86,6 @@ function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
         <ArrowLeftIcon className="size-6" />
       </button>
       <h2 className="text-lg font-semibold">{title}</h2>
-    </div>
-  );
-}
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string; icon?: ReactNode }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex rounded-full border border-border p-1"
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          aria-label={option.label}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "inline-flex h-8 min-w-11 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors",
-            value === option.value
-              ? "bg-surface-3 text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {option.icon ?? option.value}
-        </button>
-      ))}
     </div>
   );
 }
