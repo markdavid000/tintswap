@@ -215,3 +215,27 @@ One two-sided swap measured 7,636,512 HCU in total with a depth of 2,957,032, ag
 - Observers see who used which pair and when, never the direction, size, slippage limit or result.
 - A swap does roughly twice the encrypted work of version one.
 - Prices still come from public oracles, so the pool carries the usual oracle risk: trades against a price that has not caught up with the market. The per-source freshness limits, the 0.3% fee and pausing limit it.
+
+## Amendment, 2026-12-28: every price comes from Pyth, at most a minute old
+
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2026-12-28, in chat ("Yes I approve Pyth")
+
+The previous amendment left the pool exposed to stale prices. Bitcoin and Ether read Chainlink with a two-day freshness limit, BNB and gold two hours, and stocks four days. Chainlink on BSC testnet updates only on deviation (the BTC/USD round was 298 seconds old when checked), so a trader who knows the market price could trade against an older one. Pyth's price service, checked on 2026-12-28 at 13:55 UTC with TintSwap's key, returned BTC, ETH, BNB, XAU and TSLA prices published within the last second, with confidence intervals between 0.004% and 0.07% of the price.
+
+### Decision
+
+- Every non-dollar token prices from Pyth: BTC, ETH, BNB, gold and every stock. USDT and USDC keep their fixed $1.
+- Each swap carries the latest signed Pyth update, fetched by the app and applied in the same transaction. Pyth stores an update only when it is newer than the stored one, so nobody can roll a price back.
+- A Pyth price is used only when it is at most `maxAge` seconds old, and `maxAge` is capped at `MAX_PRICE_AGE` (120 seconds). Every Pyth token is configured at 60 seconds.
+- A Pyth price is used only when its confidence interval is at most 1% of the price (was 5%).
+- When no usable price exists, the price read reverts with `PriceUnavailable` and the swap does not happen. The owner-published fallback price is removed: a manual price is a stale price by another name.
+- Chainlink is removed: `setChainlinkSource`, `IAggregatorV3`, `MockChainlinkFeed`, the `Chainlink` source kind, the `ChainlinkSourceSet` event, `setPublishedPrice`, `PricePublished` and `NotPythSource` all go.
+- `setPythSource` rejects a `maxAge` of zero or above `MAX_PRICE_AGE` with `InvalidMaxAge`.
+
+### Consequences
+
+- A trader can still pick any published price inside the last minute, never an older one than the newest anyone has applied. Against a 0.3% fee, one minute of movement rarely pays.
+- Stock and gold swaps pause when their markets stop publishing, such as at weekends. The app shows when they will trade again. Crypto pairs trade at all times.
+- Every swap touching a Pyth token pays Pyth's update fee in test BNB; the app quotes it with `pythUpdateFee` and the pool refunds any excess.
+- The demo video and judging walkthroughs should use crypto pairs, or stocks during market hours.

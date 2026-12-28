@@ -1,14 +1,4 @@
-type PriceSource =
-  | { kind: "fixed"; usd: string }
-  | { kind: "chainlink"; feed: keyof ChainlinkFeeds; maxAge: bigint }
-  | { kind: "pyth"; priceId: `0x${string}`; maxAge: bigint; fallbackUsd: string };
-
-export type ChainlinkFeeds = {
-  BNB: `0x${string}`;
-  BTC: `0x${string}`;
-  ETH: `0x${string}`;
-  XAU: `0x${string}`;
-};
+type PriceSource = { kind: "fixed"; usd: string } | { kind: "pyth"; priceId: `0x${string}` };
 
 export type TokenConfig = {
   key: string;
@@ -24,29 +14,27 @@ export type TokenConfig = {
   price: PriceSource;
 };
 
-const HOUR = 3600n;
-const STOCK_MAX_AGE = 4n * 24n * HOUR;
+export const PYTH_MAX_AGE = 60n;
 
 function stock(
   key: string,
   display: string,
   company: string,
   priceId: `0x${string}`,
-  fallbackUsd: string,
   kind = "Stock"
 ): TokenConfig {
   return {
     key,
     display,
     origin: "test",
-    name: `Test ${company} ${kind}`,
+    name: `TintSwap ${company} ${kind}`,
     symbol: `t${key}`,
     decimals: 18,
-    confidentialName: `Confidential Test ${company} ${kind}`,
+    confidentialName: `Confidential TintSwap ${company} ${kind}`,
     confidentialSymbol: `ct${key}`,
     drop: "10",
     seed: "20000",
-    price: { kind: "pyth", priceId, maxAge: STOCK_MAX_AGE, fallbackUsd },
+    price: { kind: "pyth", priceId },
   };
 }
 
@@ -55,10 +43,10 @@ export const TOKENS: TokenConfig[] = [
     key: "USDT",
     display: "USDT",
     origin: "test",
-    name: "Test Tether USD",
+    name: "TintSwap Tether USD",
     symbol: "tUSDT",
     decimals: 6,
-    confidentialName: "Confidential Test USDT",
+    confidentialName: "Confidential TintSwap USDT",
     confidentialSymbol: "ctUSDT",
     drop: "1000",
     seed: "10000000",
@@ -81,27 +69,33 @@ export const TOKENS: TokenConfig[] = [
     key: "BTC",
     display: "Bitcoin",
     origin: "test",
-    name: "Test Bitcoin",
+    name: "TintSwap Bitcoin",
     symbol: "tBTC",
     decimals: 8,
-    confidentialName: "Confidential Test BTC",
+    confidentialName: "Confidential TintSwap BTC",
     confidentialSymbol: "ctBTC",
     drop: "0.05",
     seed: "200",
-    price: { kind: "chainlink", feed: "BTC", maxAge: 2n * 24n * HOUR },
+    price: {
+      kind: "pyth",
+      priceId: "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+    },
   },
   {
     key: "ETH",
     display: "Ether",
     origin: "test",
-    name: "Test Ether",
+    name: "TintSwap Ether",
     symbol: "tETH",
     decimals: 18,
-    confidentialName: "Confidential Test ETH",
+    confidentialName: "Confidential TintSwap ETH",
     confidentialSymbol: "ctETH",
     drop: "1",
     seed: "5000",
-    price: { kind: "chainlink", feed: "ETH", maxAge: 2n * 24n * HOUR },
+    price: {
+      kind: "pyth",
+      priceId: "0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+    },
   },
   {
     key: "BNB",
@@ -114,90 +108,118 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "cWBNB",
     drop: null,
     seed: "0",
-    price: { kind: "chainlink", feed: "BNB", maxAge: 2n * HOUR },
+    price: {
+      kind: "pyth",
+      priceId: "0x2f95862b045670cd22bee3114c39763a4a08beeb663b145d283c31d7d1101c4f",
+    },
   },
   {
     key: "XAU",
     display: "Gold",
     origin: "test",
-    name: "Test Gold",
+    name: "TintSwap Gold",
     symbol: "tXAU",
     decimals: 18,
-    confidentialName: "Confidential Test Gold",
+    confidentialName: "Confidential TintSwap Gold",
     confidentialSymbol: "ctXAU",
     drop: "1",
     seed: "3000",
-    price: { kind: "chainlink", feed: "XAU", maxAge: 2n * HOUR },
+    price: {
+      kind: "pyth",
+      priceId: "0x765d2ba906dbc32ca17cc11f5310a89e9ee1f6420508c63861f2f8ba4ee34bb2",
+    },
   },
-  stock(
-    "AAPL",
-    "Apple",
-    "Apple",
-    "0x49f6b65cb1de6b10eaf75e7c03ca029c306d0357e91b5311b175084a5ad55688",
-    "250"
-  ),
+  {
+    key: "SOL",
+    display: "Solana",
+    origin: "test",
+    name: "TintSwap Solana",
+    symbol: "tSOL",
+    decimals: 18,
+    confidentialName: "Confidential TintSwap SOL",
+    confidentialSymbol: "ctSOL",
+    drop: "5",
+    seed: "50000",
+    price: {
+      kind: "pyth",
+      priceId: "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    },
+  },
+  {
+    key: "XRP",
+    display: "XRP",
+    origin: "test",
+    name: "TintSwap XRP",
+    symbol: "tXRP",
+    decimals: 18,
+    confidentialName: "Confidential TintSwap XRP",
+    confidentialSymbol: "ctXRP",
+    drop: "500",
+    seed: "2000000",
+    price: {
+      kind: "pyth",
+      priceId: "0xec5d399846a9209f3fe5881d70aae9268c94339ff9817e8d18ff19fa05eea1c8",
+    },
+  },
+  {
+    key: "DOGE",
+    display: "Dogecoin",
+    origin: "test",
+    name: "TintSwap Dogecoin",
+    symbol: "tDOGE",
+    decimals: 18,
+    confidentialName: "Confidential TintSwap DOGE",
+    confidentialSymbol: "ctDOGE",
+    drop: "2000",
+    seed: "10000000",
+    price: {
+      kind: "pyth",
+      priceId: "0xdcef50dd0a4cd2dcc17e45df1676dcb336a11a61c69df7a0299b0150c672d25c",
+    },
+  },
+  {
+    key: "XAG",
+    display: "Silver",
+    origin: "test",
+    name: "TintSwap Silver",
+    symbol: "tXAG",
+    decimals: 18,
+    confidentialName: "Confidential TintSwap XAG",
+    confidentialSymbol: "ctXAG",
+    drop: "20",
+    seed: "200000",
+    price: {
+      kind: "pyth",
+      priceId: "0xf2fb02c32b055c805e7238d628e5e9dadef274376114eb1f012337cabe93871e",
+    },
+  },
+  {
+    key: "EUR",
+    display: "Euro",
+    origin: "test",
+    name: "TintSwap Euro",
+    symbol: "tEUR",
+    decimals: 18,
+    confidentialName: "Confidential TintSwap EUR",
+    confidentialSymbol: "ctEUR",
+    drop: "1000",
+    seed: "5000000",
+    price: {
+      kind: "pyth",
+      priceId: "0xa995d00bb36a63cef7fd2c287dc105fc8f3d93779f062f09551b0af3e81ec30b",
+    },
+  },
   stock(
     "TSLA",
     "Tesla",
     "Tesla",
-    "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1",
-    "400"
+    "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1"
   ),
   stock(
-    "NVDA",
-    "Nvidia",
-    "Nvidia",
-    "0xb1073854ed24cbc755dc527418f52b7d271f6cc967bbf8d8129112b18860a593",
-    "180"
-  ),
-  stock(
-    "MSFT",
-    "Microsoft",
-    "Microsoft",
-    "0xd0ca23c1cc005e004ccf1db5bf76aeb6a49218f43dac3d4b275e92de12ded4d1",
-    "480"
-  ),
-  stock(
-    "AMZN",
-    "Amazon",
-    "Amazon",
-    "0xb5d0e0fa58a1f8b81498ae670ce93c872d14434b72c364885d4fa1b257cbb07a",
-    "230"
-  ),
-  stock(
-    "GOOGL",
-    "Alphabet",
-    "Alphabet",
-    "0x5a48c03e9b9cb337801073ed9d166817473697efff0d138874e0f6a33d6d5aa6",
-    "300"
-  ),
-  stock(
-    "META",
-    "Meta",
-    "Meta",
-    "0x78a3e3b8e676a8f73c439f5d749737034b139bbbe899ba5775216fba596607fe",
-    "650"
-  ),
-  stock(
-    "COIN",
-    "Coinbase",
-    "Coinbase",
-    "0xfee33f2a978bf32dd6b662b65ba8083c6773b494f8401194ec1870c640860245",
-    "260"
-  ),
-  stock(
-    "NFLX",
-    "Netflix",
-    "Netflix",
-    "0x8376cfd7ca8bcdf372ced05307b24dced1f15b1afafdeff715664598f15a3dd2",
-    "95"
-  ),
-  stock(
-    "SPY",
+    "VOO",
     "S&P 500 fund",
     "S&P 500",
-    "0x19e09bb805456ada3979a7d1cbb4b6d63babc3a0f8e8a9509f68afa5c4c11cd5",
-    "680",
+    "0x236b30dd09a9c00dfeec156c7b1efd646c0f01825a1758e3e4a0679e3bdff179",
     "Fund"
   ),
   stock(
@@ -205,13 +227,12 @@ export const TOKENS: TokenConfig[] = [
     "Nasdaq 100 fund",
     "Nasdaq 100",
     "0x9695e2b96ea7b3859da9ed25b7a46a920a776e2fdae19a7bcfdf2b219230452d",
-    "610",
     "Fund"
   ),
 ];
 
 export const FAUCET = {
-  cooldown: 24n * HOUR,
+  cooldown: 86_400n,
   feeDrip: { amount: "0.005", dailyCap: "0.25", maxRecipientBalance: "0.002" },
 };
 

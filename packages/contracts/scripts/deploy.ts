@@ -3,7 +3,7 @@ import { upgrades } from "@openzeppelin/hardhat-upgrades/viem";
 import hre from "hardhat";
 import { keccak256, parseEther, parseUnits, toHex } from "viem";
 import { BSC_TESTNET, type ExternalContracts } from "../config/networks.js";
-import { FAUCET, POOL_FEE_BPS, TOKENS, type TokenConfig } from "../config/tokens.js";
+import { FAUCET, POOL_FEE_BPS, PYTH_MAX_AGE, TOKENS, type TokenConfig } from "../config/tokens.js";
 
 type Address = `0x${string}`;
 type TokenRecord = { underlying: Address; confidential: Address };
@@ -78,19 +78,11 @@ async function externals(): Promise<ExternalContracts> {
   ]);
   const wbnb = await viem.deployContract("MockWBNB");
   const pyth = await viem.deployContract("PythMock", [60n, 1n]);
-  const feed = async (usd: string, decimals: number) =>
-    (await viem.deployContract("MockChainlinkFeed", [decimals, parseUnits(usd, decimals)])).address;
   return {
     usdcMock: usdc.address,
     confidentialUsdcMock: cusdc.address,
     wbnb: wbnb.address,
     pyth: pyth.address,
-    chainlink: {
-      BNB: await feed("600", 8),
-      BTC: await feed("90000", 8),
-      ETH: await feed("3000", 8),
-      XAU: await feed("3600", 18),
-    },
   };
 }
 
@@ -162,21 +154,8 @@ for (const token of TOKENS) {
   await step(`price:${token.key}`, async () => {
     if (source.kind === "fixed")
       await wait(await prices.write.setFixedSource([confidential, parseUnits(source.usd, 8)]));
-    if (source.kind === "chainlink") {
-      await wait(
-        await prices.write.setChainlinkSource([
-          confidential,
-          ext.chainlink[source.feed],
-          source.maxAge,
-        ])
-      );
-    }
-    if (source.kind === "pyth") {
-      await wait(await prices.write.setPythSource([confidential, source.priceId, source.maxAge]));
-      await wait(
-        await prices.write.setPublishedPrice([confidential, parseUnits(source.fallbackUsd, 8)])
-      );
-    }
+    if (source.kind === "pyth")
+      await wait(await prices.write.setPythSource([confidential, source.priceId, PYTH_MAX_AGE]));
   });
   const drop = token.drop;
   if (drop) {

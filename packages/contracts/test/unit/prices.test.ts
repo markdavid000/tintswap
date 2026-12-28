@@ -20,66 +20,14 @@ void describe("TintPrices", async () => {
     assert.equal(updatedAt, await now(env));
   });
 
-  void it("normalises Chainlink feeds to 8 decimals and checks freshness and sign", async () => {
-    const feed8 = await env.viem.deployContract("MockChainlinkFeed", [8, PRICE("49781.77")]);
-    const feed18 = await env.viem.deployContract("MockChainlinkFeed", [
-      18,
-      1581_590000000000000000n,
-    ]);
-    await prices.write.setChainlinkSource([TOKEN_A, feed8.address, 3600n]);
-    await prices.write.setChainlinkSource([TOKEN_B, feed18.address, 3600n]);
-    assert.equal((await prices.read.priceOf([TOKEN_A]))[0], PRICE("49781.77"));
-    assert.equal((await prices.read.priceOf([TOKEN_B]))[0], PRICE("1581.59"));
-    assert.equal(await prices.read.currentPrice([TOKEN_B]), PRICE("1581.59"));
-    await feed8.write.set([PRICE("1"), (await now(env)) - 3601n]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_A]),
-      prices,
-      "PriceUnavailable",
-      [TOKEN_A]
-    );
-    await feed8.write.set([PRICE("1"), await now(env)]);
-    await feed8.write.setRound([2n, 1n, false]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_A]),
-      prices,
-      "PriceUnavailable",
-      [TOKEN_A]
-    );
-    await feed8.write.setRound([2n, 2n, true]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_A]),
-      prices,
-      "PriceUnavailable",
-      [TOKEN_A]
-    );
-    await feed8.write.setRound([2n, 2n, false]);
-    await feed8.write.set([0n, await now(env)]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_A]),
-      prices,
-      "InvalidPrice",
-      [TOKEN_A]
-    );
-    await feed8.write.set([-5n, await now(env)]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_A]),
-      prices,
-      "InvalidPrice",
-      [TOKEN_A]
-    );
-  });
-
-  void it("uses Pyth when fresh, the published price when Pyth is stale or missing, and fails when neither is usable", async () => {
-    await prices.write.setPythSource([TOKEN_C, TSLA, 3600n]);
+  void it("uses a fresh, confident Pyth price and refuses one that is stale, unsure or missing", async () => {
+    await prices.write.setPythSource([TOKEN_C, TSLA, 60n]);
     await assertions.revertWithCustomErrorWithArgs(
       prices.read.priceOf([TOKEN_C]),
       prices,
       "PriceUnavailable",
       [TOKEN_C]
     );
-    await prices.write.setPublishedPrice([TOKEN_C, PRICE("250")]);
-    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("250"));
 
     const t = await now(env);
     const update = await pythUpdate(pyth, TSLA, 41_234_000n, -5, t);
@@ -94,24 +42,36 @@ void describe("TintPrices", async () => {
     const [price, updatedAt] = await prices.read.priceOf([TOKEN_C]);
     assert.equal(price, PRICE("412.34"));
     assert.equal(updatedAt, t);
+    assert.equal(await prices.read.currentPrice([TOKEN_C]), PRICE("412.34"));
 
-    const wide = await pythUpdate(pyth, TSLA, 41_234_000n, -5, t + 1n, 2_100_000n);
-    await prices.write.updatePyth([[wide]], { value: fee });
-    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("250"));
-    const narrow = await pythUpdate(pyth, TSLA, 41_234_000n, -5, t + 2n, 2_000_000n);
-    await prices.write.updatePyth([[narrow]], { value: fee });
-    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("412.34"));
-
-    await env.networkHelpers.time.increase(3601);
+    const unsure = await pythUpdate(pyth, TSLA, 41_234_000n, -5, t + 1n, 412_341n);
+    await prices.write.updatePyth([[unsure]], { value: fee });
     await assertions.revertWithCustomErrorWithArgs(
       prices.read.priceOf([TOKEN_C]),
       prices,
       "PriceUnavailable",
       [TOKEN_C]
     );
-    await prices.write.setPublishedPrice([TOKEN_C, PRICE("260")]);
-    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("260"));
-    await env.networkHelpers.time.increase(3601);
+    const sure = await pythUpdate(pyth, TSLA, 41_234_000n, -5, t + 2n, 412_340n);
+    await prices.write.updatePyth([[sure]], { value: fee });
+    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("412.34"));
+
+    const older = await pythUpdate(pyth, TSLA, 30_000_000n, -5, t);
+    await prices.write.updatePyth([[older]], { value: fee });
+    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("412.34"));
+
+    await env.networkHelpers.time.increaseTo(t + 2n + 60n);
+    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("412.34"));
+    await env.networkHelpers.time.increaseTo(t + 2n + 61n);
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.read.priceOf([TOKEN_C]),
+      prices,
+      "PriceUnavailable",
+      [TOKEN_C]
+    );
+
+    const negative = await pythUpdate(pyth, TSLA, -1n, -5, await now(env));
+    await prices.write.updatePyth([[negative]], { value: fee });
     await assertions.revertWithCustomErrorWithArgs(
       prices.read.priceOf([TOKEN_C]),
       prices,
@@ -122,7 +82,7 @@ void describe("TintPrices", async () => {
 
   void it("scales Pyth prices with large exponents", async () => {
     const id = "0x00000000000000000000000000000000000000000000000000000000000000aa" as const;
-    await prices.write.setPythSource([TOKEN_A, id, 3600n]);
+    await prices.write.setPythSource([TOKEN_A, id, 60n]);
     const update = await pythUpdate(pyth, id, 2n, 2, await now(env));
     await prices.write.updatePyth([[update]], {
       value: await prices.read.pythUpdateFee([[update]]),
@@ -172,29 +132,25 @@ void describe("TintPrices", async () => {
       [TOKEN_A]
     );
     await assertions.revertWithCustomError(
-      prices.write.setChainlinkSource([TOKEN_A, ZERO, 1n]),
-      prices,
-      "ZeroAddress"
-    );
-    await assertions.revertWithCustomError(
       prices.write.setPythSource([ZERO, TSLA, 1n]),
       prices,
       "ZeroAddress"
     );
-    await prices.write.setFixedSource([TOKEN_B, PRICE("1")]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.write.setPublishedPrice([TOKEN_B, 1n]),
+    for (const maxAge of [0n, 121n]) {
+      await assertions.revertWithCustomErrorWithArgs(
+        prices.write.setPythSource([TOKEN_B, TSLA, maxAge]),
+        prices,
+        "InvalidMaxAge",
+        [maxAge]
+      );
+    }
+    await assertions.emitWithArgs(
+      prices.write.setPythSource([TOKEN_B, TSLA, 120n]),
       prices,
-      "NotPythSource",
-      [TOKEN_B]
+      "PythSourceSet",
+      [TOKEN_B, TSLA, 120n]
     );
-    await prices.write.setPythSource([TOKEN_B, TSLA, 1n]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.write.setPublishedPrice([TOKEN_B, 0n]),
-      prices,
-      "InvalidPrice",
-      [TOKEN_B]
-    );
+    assert.equal(await prices.read.MAX_PRICE_AGE(), 120n);
     await assertions.revertWithCustomErrorWithArgs(
       prices.write.setFixedSource([TOKEN_A, 1n], { account: env.alice.account }),
       prices,
@@ -231,7 +187,7 @@ void describe("TintPrices", async () => {
       "ZeroAddress"
     );
     await prices.write.upgradeToAndCall([next.address, "0x"]);
-    assert.equal((await prices.read.sourceOf([TOKEN_B])).kind, 3);
+    assert.equal((await prices.read.sourceOf([TOKEN_B])).kind, 2);
   });
 
   void it("refuses a zero Pyth address", async () => {

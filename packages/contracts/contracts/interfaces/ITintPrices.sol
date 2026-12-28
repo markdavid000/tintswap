@@ -4,30 +4,24 @@ pragma solidity ^0.8.27;
 interface ITintPrices {
     enum SourceKind {
         None,
-        Chainlink,
         Fixed,
         Pyth
     }
 
     struct Source {
         SourceKind kind;
-        address feed;
-        bytes32 pythId;
         uint64 maxAge;
         uint64 fixedPrice;
-        uint64 publishedPrice;
-        uint64 publishedAt;
+        bytes32 pythId;
     }
 
-    event ChainlinkSourceSet(address indexed token, address feed, uint64 maxAge);
     event FixedSourceSet(address indexed token, uint64 price);
     event PythSourceSet(address indexed token, bytes32 priceId, uint64 maxAge);
-    event PricePublished(address indexed token, uint64 price);
     event SourceRemoved(address indexed token);
 
     error ZeroAddress();
     error NoSource(address token);
-    error NotPythSource(address token);
+    error InvalidMaxAge(uint64 maxAge);
     error PriceUnavailable(address token);
     error InvalidPrice(address token);
     error WrongUpdateFee(uint256 sent, uint256 required);
