@@ -10,6 +10,9 @@ const ICONS: Record<string, string> = {
   BTC: "/tokens/btc.svg",
   ETH: "/tokens/eth.svg",
   BNB: "/tokens/bnb.svg",
+  SOL: "/tokens/sol.svg",
+  XRP: "/tokens/xrp.svg",
+  DOGE: "/tokens/doge.svg",
 };
 
 export type TokenGroup = "dollars" | "crypto" | "metals" | "currencies" | "stocks";
