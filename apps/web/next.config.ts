@@ -3,6 +3,7 @@ import { SECURITY_HEADERS } from "./src/config/security-headers";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  transpilePackages: ["@tintswap/contracts"],
   agentRules: false,
   async headers() {
     return [{ source: "/(.*)", headers: SECURITY_HEADERS }];

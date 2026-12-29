@@ -73,13 +73,27 @@ Run from the repository root.
 | `pnpm format:check`   | Check formatting only                                         |
 | `pnpm lint`           | ESLint with the architecture boundaries, zero warnings        |
 | `pnpm typecheck`      | Type-check every package                                      |
-| `pnpm test`           | Vitest for the web app                                        |
+| `pnpm test`           | Vitest for the web app and Hardhat tests for the contracts    |
 | `pnpm knip`           | Unused files, exports and dependencies in every package       |
 | `pnpm comments:check` | The no-comments rule                                          |
 | `pnpm copy:check`     | The plain-language rule for user-facing text                  |
 | `pnpm preflight`      | All of the above plus the production build and the smoke test |
 
-The contracts package arrives with the first contract change and adds `compile`, Hardhat tests, coverage, Slither and the deploy tasks to this table and to CI.
+Contract commands run with `pnpm --filter @tintswap/contracts <command>`:
+
+| Command                                   | What it does                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `compile`                                 | Compile the contracts and generate their types                                                   |
+| `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate                                  |
+| `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`)                      |
+| `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                                     |
+| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once                              |
+| `deploy:local`                            | Deploy everything to an in-memory chain                                                          |
+| `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pool (owner only)                                        |
+| `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only) |
+| `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                       |
+
+CI runs coverage, Slither and the upgrade checks on every pull request.
 
 ## Where code goes
 
@@ -97,10 +111,12 @@ apps/web/src/
 ├── lib/                framework-free code shared by two or more features
 └── config/             static configuration
 
-packages/contracts/     (with the first contract change)
-├── contracts/          test tokens, confidential wrappers, prices, the swap pool
-├── tasks/              Hardhat tasks
-└── test/               unit tests (FHEVM mock) and BSC testnet tests
+packages/contracts/
+├── contracts/          test tokens, confidential wrappers, prices, faucet, shield, the swap pool
+├── config/             the token table and BSC testnet addresses
+├── scripts/            deploy, seed, token list, upgrade checks, coverage, Slither
+├── deployments/        deployed addresses per network
+└── test/               unit tests on the FHEVM mock
 ```
 
 - Code used by one feature lives in that feature. Code two features need moves to `shared`, `hooks` or `lib`.
@@ -242,13 +258,17 @@ TintSwap is for crypto-native users, including people who have never used a conf
 - Never commit secrets. `.env*` files are ignored; CI scans every PR with gitleaks.
 - Local variables go in `.env.local`, copied from the `.env.example` beside it, which lists every setting by name. A change that adds a setting adds its name to that `.env.example` in the same change, and the pull request says so.
 - Deployed values are Vercel environment variables, set per environment (Production, Preview).
-- The contract deployer's mnemonic and RPC keys go in Hardhat's variable store, never in a file.
+- Wallet seed phrases (create one with `pnpm --filter @tintswap/contracts wallet:new`) and the RPC address go in Hardhat's keystore, never in a file:
+  - `BSC_TESTNET_OWNER_MNEMONIC`: the owner wallet. It owns every contract and runs `deploy:bsc-testnet` and `seed:bsc-testnet`.
+  - `BSC_TESTNET_MNEMONIC`: the funding wallet, which deployed the contracts. After the hand-over it owns nothing and only pays for top-ups.
+  - `BSC_TESTNET_RPC_URL`: the RPC address.
+- The hourly `Top up` workflow needs two repository secrets: `TOP_UP_MNEMONIC` (the funding wallet's seed phrase, never the owner's; the script refuses it) and `BSC_TESTNET_RPC_URL`. Scheduled workflows run only from `main`.
 - A secret never gets a `NEXT_PUBLIC_` prefix.
 
 ## Deployment
 
 - **Web app:** Vercel deploys from GitHub. A merge to `main` deploys production; `staging` deploys to the staging URL; every pull request gets its own preview link. The Vercel project uses `apps/web` as its root directory.
-- **Contracts:** deployed to BSC testnet by the repository owner. Other teams build on our addresses, so contracts are upgradeable proxies whose addresses never change; the details arrive with the contracts ADR.
+- **Contracts:** deployed to BSC testnet by the repository owner. Other teams build on our addresses, so every contract we write sits behind an upgradeable proxy (UUPS, or a beacon for the test tokens) whose address never changes. The confidential tokens are OpenZeppelin's audited wrapper, used as published. See the contracts ADR.
 
 ## Working with AI agents
 

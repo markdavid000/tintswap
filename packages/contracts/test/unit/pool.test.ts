@@ -1,0 +1,488 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { encodeFunctionData, keccak256, parseEventLogs, parseUnits, toHex } from "viem";
+import {
+  connect,
+  decrypt,
+  deployTestTokens,
+  deployWrapper,
+  encrypt,
+  encryptMany,
+  PRICE,
+  type Env,
+} from "../fixtures.js";
+import { deployPrices, now, pythUpdate, ZERO } from "../helpers.js";
+
+const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
+const TSLA = "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1" as const;
+const BTC = "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43" as const;
+const FAR_FUTURE = 2n ** 47n;
+const MAX_HCU_PER_TX = 20_000_000;
+const MAX_HCU_DEPTH_PER_TX = 5_000_000;
+
+async function setup() {
+  const env = await connect();
+  const { make } = await deployTestTokens(env);
+  const usdt = await make("Test Tether USD", "tUSDT", 6);
+  const btc = await make("Test Bitcoin", "tBTC", 8);
+  const tsla = await make("Test Tesla Stock", "tTSLA", 18);
+  for (const token of [usdt, btc, tsla])
+    await token.write.grantRole([MINTER_ROLE, env.owner.account.address]);
+  const cusdt = await deployWrapper(env, usdt.address, "Confidential Test USDT", "ctUSDT");
+  const cbtc = await deployWrapper(env, btc.address, "Confidential Test BTC", "ctBTC");
+  const ctsla = await deployWrapper(env, tsla.address, "Confidential Test Tesla", "ctTSLA");
+  const { pyth, prices } = await deployPrices(env, 3n);
+  await prices.write.setFixedSource([cusdt.address, PRICE("1")]);
+  await prices.write.setPythSource([cbtc.address, BTC, 60n]);
+  await prices.write.setPythSource([ctsla.address, TSLA, 60n]);
+  const proxy = await env.api.deployProxy(
+    "TintSwapPool",
+    [env.owner.account.address, prices.address, 30],
+    {
+      kind: "uups",
+    }
+  );
+  const pool = await env.viem.getContractAt("TintSwapPool", proxy.address);
+  for (const token of [cusdt, cbtc, ctsla]) await pool.write.listToken([token.address]);
+  return { env, usdt, btc, tsla, cusdt, cbtc, ctsla, pyth, prices, pool };
+}
+
+type Setup = Awaited<ReturnType<typeof setup>>;
+type Underlying = Setup["usdt"];
+type Wrapper = Setup["cusdt"];
+
+async function give(
+  env: Env,
+  token: Underlying,
+  wrapper: Wrapper,
+  to: `0x${string}`,
+  amount: bigint
+) {
+  await token.write.mint([env.owner.account.address, amount]);
+  await token.write.approve([wrapper.address, amount]);
+  await wrapper.write.wrap([to, amount]);
+}
+
+async function reserve(s: Setup, wrapper: Wrapper) {
+  await s.pool.write.shareReserve([wrapper.address]);
+  return decrypt(
+    s.env,
+    await s.pool.read.reserveOf([wrapper.address]),
+    wrapper.address,
+    s.env.owner.account.address
+  );
+}
+
+async function balance(s: Setup, wrapper: Wrapper, who: `0x${string}`) {
+  const handle = await wrapper.read.confidentialBalanceOf([who]);
+  if (BigInt(handle) === 0n) return 0n;
+  return decrypt(s.env, handle, wrapper.address, who);
+}
+
+type SwapOptions = {
+  minOut?: bigint;
+  account?: Setup["env"]["alice"]["account"];
+  deadline?: bigint;
+  value?: bigint;
+  updates?: `0x${string}`[];
+  reverse?: { amount: bigint; minOut?: bigint };
+};
+
+async function request(
+  s: Setup,
+  from: Wrapper,
+  to: Wrapper,
+  amount: bigint,
+  options: SwapOptions = {}
+) {
+  const account = options.account ?? s.env.alice.account;
+  const fromFirst = BigInt(from.address) < BigInt(to.address);
+  const [tokenA, tokenB] = fromFirst ? [from, to] : [to, from];
+  const back = options.reverse ?? { amount: 0n };
+  const amounts = fromFirst ? [amount, back.amount] : [back.amount, amount];
+  const minOuts = fromFirst
+    ? [back.minOut ?? 0n, options.minOut ?? 0n]
+    : [options.minOut ?? 0n, back.minOut ?? 0n];
+  const input = await encryptMany(s.env, [...amounts, ...minOuts], s.pool.address, account.address);
+  const [amountA, amountB, minOutA, minOutB] = input.handles;
+  return {
+    args: [
+      {
+        tokenA: tokenA.address,
+        tokenB: tokenB.address,
+        amountA,
+        amountB,
+        minOutA,
+        minOutB,
+        deadline: options.deadline ?? FAR_FUTURE,
+      },
+      input.inputProof,
+      options.updates ?? [],
+    ] as const,
+    account,
+  };
+}
+
+async function refreshBitcoin(s: Setup) {
+  const update = await pythUpdate(s.pyth, BTC, PRICE("50000"), -8, await now(s.env));
+  await s.prices.write.updatePyth([[update]], {
+    value: await s.prices.read.pythUpdateFee([[update]]),
+  });
+}
+
+async function swap(
+  s: Setup,
+  from: Wrapper,
+  to: Wrapper,
+  amount: bigint,
+  options: SwapOptions = {}
+) {
+  const { args, account } = await request(s, from, to, amount, options);
+  if (options.updates === undefined) await refreshBitcoin(s);
+  return s.pool.write.swap(args, { account, value: options.value ?? 0n });
+}
+
+async function transfersTo(s: Setup, hash: `0x${string}`, who: `0x${string}`) {
+  const receipt = await (await s.env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
+  const logs = parseEventLogs({
+    abi: s.cusdt.abi,
+    logs: receipt.logs,
+    eventName: "ConfidentialTransfer",
+  });
+  return logs
+    .filter((log) => log.args.to.toLowerCase() === who.toLowerCase())
+    .map((log) => log.address.toLowerCase())
+    .sort();
+}
+
+void describe("TintSwapPool", async () => {
+  const s = await setup();
+  const { env, pool, cusdt, cbtc, usdt, btc } = s;
+  const { assertions } = env.viem;
+  const alice = env.alice.account;
+  const bob = env.bob.account;
+  await give(env, btc, cbtc, pool.address, parseUnits("1", 8));
+  await give(env, usdt, cusdt, pool.address, parseUnits("100000", 6));
+  await give(env, usdt, cusdt, alice.address, parseUnits("5000", 6));
+  for (const token of [cusdt, cbtc, s.ctsla])
+    await token.write.setOperator([pool.address, Number(FAR_FUTURE)], { account: alice });
+
+  void it("swaps at the listed prices minus the fee, and only the swapper can read the result", async () => {
+    await swap(s, cusdt, cbtc, parseUnits("1000", 6));
+    assert.equal(await balance(s, cbtc, alice.address), 19_940n);
+    assert.equal(await balance(s, cusdt, alice.address), parseUnits("4000", 6));
+    const handle = await cbtc.read.confidentialBalanceOf([alice.address]);
+    await assert.rejects(decrypt(env, handle, cbtc.address, bob.address));
+    await assert.rejects(decrypt(env, handle, cbtc.address, env.owner.account.address));
+  });
+
+  void it("looks the same on chain whichever way the swap goes", async () => {
+    const buy = await swap(s, cusdt, cbtc, parseUnits("10", 6));
+    const sell = await swap(s, cbtc, cusdt, 100n);
+    const client = await env.viem.getPublicClient();
+    const events = [];
+    for (const hash of [buy, sell]) {
+      const receipt = await client.waitForTransactionReceipt({ hash });
+      const [event] = parseEventLogs({ abi: pool.abi, logs: receipt.logs, eventName: "Swapped" });
+      events.push(event.args);
+    }
+    assert.deepEqual(events[0], events[1]);
+    assert.deepEqual(Object.keys(events[0]).sort(), ["tokenA", "tokenB", "user"]);
+    assert.deepEqual(
+      await transfersTo(s, buy, alice.address),
+      await transfersTo(s, sell, alice.address)
+    );
+    assert.equal((await transfersTo(s, buy, alice.address)).length, 2);
+    assert.equal(await balance(s, cbtc, alice.address), 19_940n + 199n - 100n);
+    assert.equal(await balance(s, cusdt, alice.address), parseUnits("3990", 6) + 4_985_000n);
+  });
+
+  void it("moves the reserves by exactly the swapped amounts", async () => {
+    assert.equal(await reserve(s, cusdt), parseUnits("101010", 6) - 4_985_000n);
+    assert.equal(await reserve(s, cbtc), 1_000_000n - 19_940n - 199n + 100n);
+  });
+
+  void it("swaps nothing when the amount is more than the swapper holds", async () => {
+    const usdtBefore = await balance(s, cusdt, alice.address);
+    const btcBefore = await balance(s, cbtc, alice.address);
+    await swap(s, cusdt, cbtc, parseUnits("999999", 6));
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore);
+  });
+
+  void it("returns the input and pays nothing when the result is below the swapper's minimum", async () => {
+    const usdtBefore = await balance(s, cusdt, alice.address);
+    const btcBefore = await balance(s, cbtc, alice.address);
+    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { minOut: 19_941n });
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore);
+    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { minOut: 19_940n });
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_940n);
+  });
+
+  void it("returns the input and pays nothing when the pool cannot cover the swap", async () => {
+    await give(env, usdt, cusdt, alice.address, parseUnits("100000", 6));
+    const usdtBefore = await balance(s, cusdt, alice.address);
+    const btcBefore = await balance(s, cbtc, alice.address);
+    await swap(s, cusdt, cbtc, parseUnits("100000", 6));
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore);
+  });
+
+  void it("fills both directions in one swap", async () => {
+    const usdtBefore = await balance(s, cusdt, alice.address);
+    const btcBefore = await balance(s, cbtc, alice.address);
+    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { reverse: { amount: 1000n } });
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_940n - 1000n);
+    assert.equal(
+      await balance(s, cusdt, alice.address),
+      usdtBefore - parseUnits("1000", 6) + 49_850_000n
+    );
+  });
+
+  void it("refuses expired swaps, pairs out of order and unlisted tokens", async () => {
+    const t = await now(env);
+    await assertions.revertWithCustomErrorWithArgs(
+      swap(s, cusdt, cbtc, 1n, { deadline: t - 1n }),
+      pool,
+      "Expired",
+      [t - 1n]
+    );
+    const { args } = await request(s, cusdt, cbtc, 1n);
+    const flipped = { ...args[0], tokenA: args[0].tokenB, tokenB: args[0].tokenA };
+    await assertions.revertWithCustomErrorWithArgs(
+      pool.write.swap([flipped, args[1], args[2]], { account: alice }),
+      pool,
+      "UnorderedPair",
+      [flipped.tokenA, flipped.tokenB]
+    );
+    const same = { ...args[0], tokenB: args[0].tokenA };
+    await assertions.revertWithCustomError(
+      pool.write.swap([same, args[1], args[2]], { account: alice }),
+      pool,
+      "UnorderedPair"
+    );
+    const lowest = "0x0000000000000000000000000000000000000001" as const;
+    await assertions.revertWithCustomErrorWithArgs(
+      pool.write.swap([{ ...args[0], tokenA: lowest, tokenB: cbtc.address }, args[1], args[2]], {
+        account: alice,
+      }),
+      pool,
+      "TokenNotListed",
+      [lowest]
+    );
+    for (const [x, y] of [cusdt, cbtc, s.ctsla].map(
+      (listed) => [usdt.address, listed.address] as const
+    )) {
+      const [tokenA, tokenB] = BigInt(x) < BigInt(y) ? [x, y] : [y, x];
+      await assertions.revertWithCustomErrorWithArgs(
+        pool.write.swap([{ ...args[0], tokenA, tokenB }, args[1], args[2]], { account: alice }),
+        pool,
+        "TokenNotListed",
+        [usdt.address]
+      );
+    }
+  });
+
+  void it("refuses a price more than a minute old", async () => {
+    await refreshBitcoin(s);
+    await env.networkHelpers.time.increase(61);
+    const { args } = await request(s, cusdt, cbtc, 1n, { updates: [] });
+    await assertions.revertWithCustomErrorWithArgs(
+      pool.write.swap(args, { account: alice }),
+      s.prices,
+      "PriceUnavailable",
+      [cbtc.address]
+    );
+  });
+
+  void it("refreshes a stock price in the same swap, charges Pyth's fee and refunds the rest", async () => {
+    await give(env, s.tsla, s.ctsla, pool.address, parseUnits("100", 18));
+    const update = await pythUpdate(s.pyth, TSLA, 41_234_000n, -5, await now(env));
+    const fee = await s.prices.read.pythUpdateFee([[update]]);
+    const tslaBefore = await balance(s, s.ctsla, alice.address);
+    await assertions.revertWithCustomErrorWithArgs(
+      swap(s, cusdt, s.ctsla, parseUnits("412.34", 6), { updates: [update], value: fee - 1n }),
+      pool,
+      "UpdateFeeTooLow",
+      [fee - 1n, fee]
+    );
+    const client = await env.viem.getPublicClient();
+    const before = await client.getBalance({ address: alice.address });
+    const hash = await swap(s, cusdt, s.ctsla, parseUnits("412.34", 6), {
+      updates: [update],
+      value: fee + 1000n,
+    });
+    const receipt = await client.waitForTransactionReceipt({ hash });
+    const after = await client.getBalance({ address: alice.address });
+    assert.equal(before - after - receipt.gasUsed * receipt.effectiveGasPrice, fee);
+    assert.equal(await balance(s, s.ctsla, alice.address), tslaBefore + 997_000n);
+  });
+
+  void it("refunds BNB sent without price updates", async () => {
+    const client = await env.viem.getPublicClient();
+    const before = await client.getBalance({ address: alice.address });
+    const hash = await swap(s, cusdt, cbtc, 1_000_000n, { value: 5000n });
+    const receipt = await client.waitForTransactionReceipt({ hash });
+    const after = await client.getBalance({ address: alice.address });
+    assert.equal(before - after, receipt.gasUsed * receipt.effectiveGasPrice);
+  });
+
+  void it("stays inside the protocol's encrypted computation limits", async () => {
+    const hash = await swap(s, cusdt, cbtc, 1_000_000n, { reverse: { amount: 10n } });
+    const { globalHCU, maxHCUDepth } = await env.fhevm.computeTransactionHCU(hash);
+    assert.ok(globalHCU <= MAX_HCU_PER_TX, `swap used ${globalHCU} HCU`);
+    assert.ok(maxHCUDepth <= MAX_HCU_DEPTH_PER_TX, `swap reached depth ${maxHCUDepth}`);
+  });
+
+  void it("reverts the whole swap when change cannot be returned", async () => {
+    const caller = await env.viem.deployContract("RejectingCaller");
+    await give(env, usdt, cusdt, caller.address, 1_000_000n);
+    for (const token of [cusdt, cbtc])
+      await caller.write.forward([
+        token.address,
+        encodeFunctionData({
+          abi: cusdt.abi,
+          functionName: "setOperator",
+          args: [pool.address, Number(FAR_FUTURE)],
+        }),
+      ]);
+    const input = await encryptMany(env, [1_000_000n, 0n, 0n, 0n], pool.address, caller.address);
+    const [x, y] = BigInt(cusdt.address) < BigInt(cbtc.address) ? [cusdt, cbtc] : [cbtc, cusdt];
+    const amounts =
+      x.address === cusdt.address ? input.handles : [input.handles[1], input.handles[0]];
+    const data = encodeFunctionData({
+      abi: pool.abi,
+      functionName: "swap",
+      args: [
+        {
+          tokenA: x.address,
+          tokenB: y.address,
+          amountA: amounts[0],
+          amountB: amounts[1],
+          minOutA: input.handles[2],
+          minOutB: input.handles[3],
+          deadline: FAR_FUTURE,
+        },
+        input.inputProof,
+        [],
+      ],
+    });
+    await assertions.revertWithCustomError(
+      caller.write.forward([pool.address, data], { value: 1n }),
+      caller,
+      "CallFailed"
+    );
+    await caller.write.forward([pool.address, data]);
+  });
+});
+
+void describe("TintSwapPool administration", async () => {
+  const s = await setup();
+  const { env, pool, cusdt, cbtc, btc } = s;
+  const { assertions } = env.viem;
+  const alice = env.alice.account;
+
+  void it("lists only 6-decimal confidential tokens, once, and delists", async () => {
+    await assertions.revertWithCustomErrorWithArgs(
+      pool.write.listToken([btc.address]),
+      pool,
+      "UnsupportedDecimals",
+      [btc.address, 8]
+    );
+    await assertions.revertWithCustomErrorWithArgs(
+      pool.write.listToken([cbtc.address]),
+      pool,
+      "TokenAlreadyListed",
+      [cbtc.address]
+    );
+    await assertions.revertWithCustomError(pool.write.listToken([ZERO]), pool, "ZeroAddress");
+    await assertions.emitWithArgs(pool.write.delistToken([cbtc.address]), pool, "TokenDelisted", [
+      cbtc.address,
+    ]);
+    assert.equal(await pool.read.isListed([cbtc.address]), false);
+    await assertions.revertWithCustomErrorWithArgs(
+      pool.write.delistToken([cbtc.address]),
+      pool,
+      "TokenNotListed",
+      [cbtc.address]
+    );
+    await pool.write.listToken([cbtc.address]);
+    assert.equal((await pool.read.listedTokens()).length, 3);
+  });
+
+  void it("caps the fee", async () => {
+    await assertions.revertWithCustomErrorWithArgs(
+      pool.write.setFeeBps([101]),
+      pool,
+      "FeeTooHigh",
+      [101]
+    );
+    await assertions.emitWithArgs(pool.write.setFeeBps([50]), pool, "FeeSet", [50]);
+    assert.equal(await pool.read.feeBps(), 50);
+    await assert.rejects(
+      env.api.deployProxy("TintSwapPool", [env.owner.account.address, s.prices.address, 101], {
+        kind: "uups",
+      })
+    );
+    await assert.rejects(
+      env.api.deployProxy("TintSwapPool", [env.owner.account.address, ZERO, 30], { kind: "uups" })
+    );
+  });
+
+  void it("lets the owner withdraw from a reserve", async () => {
+    await give(env, s.usdt, cusdt, pool.address, 1_000_000n);
+    const owner = env.owner.account.address;
+    const input = await encrypt(env, 400_000n, pool.address, owner);
+    await assertions.revertWithCustomError(
+      pool.write.withdraw([cusdt.address, input.externalEuint64, input.inputProof, ZERO]),
+      pool,
+      "ZeroAddress"
+    );
+    await pool.write.withdraw([
+      cusdt.address,
+      input.externalEuint64,
+      input.inputProof,
+      alice.address,
+    ]);
+    assert.equal(await balance(s, cusdt, alice.address), 400_000n);
+    assert.equal(await reserve(s, cusdt), 600_000n);
+  });
+
+  void it("keeps everything else owner-only, and pauses swaps", async () => {
+    const asAlice = { account: alice };
+    for (const call of [
+      pool.write.listToken([cusdt.address], asAlice),
+      pool.write.delistToken([cusdt.address], asAlice),
+      pool.write.setFeeBps([1], asAlice),
+      pool.write.shareReserve([cusdt.address], asAlice),
+      pool.write.pause(asAlice),
+    ]) {
+      await assertions.revertWithCustomError(call, pool, "OwnableUnauthorizedAccount");
+    }
+    await pool.write.pause();
+    await assertions.revertWithCustomError(swap(s, cusdt, cbtc, 1n), pool, "EnforcedPause");
+    await pool.write.unpause();
+  });
+
+  void it("upgrades in place, keeps its state and refuses anyone but the owner", async () => {
+    const v2 = await env.viem.deployContract("TintSwapPoolV2Mock");
+    await assertions.revertWithCustomError(
+      pool.write.upgradeToAndCall([v2.address, "0x"], { account: alice }),
+      pool,
+      "OwnableUnauthorizedAccount"
+    );
+    await assertions.revertWithCustomError(
+      pool.write.upgradeToAndCall([ZERO, "0x"]),
+      pool,
+      "ZeroAddress"
+    );
+    await pool.write.upgradeToAndCall([v2.address, "0x"]);
+    const upgraded = await env.viem.getContractAt("TintSwapPoolV2Mock", pool.address);
+    assert.equal(await upgraded.read.newFeature(), "v2");
+    assert.equal(await upgraded.read.feeBps(), 50);
+    assert.equal((await upgraded.read.prices()).toLowerCase(), s.prices.address.toLowerCase());
+    assert.equal(await reserve(s, cusdt), 600_000n);
+    assert.equal(await upgraded.read.version(), "1.0.0");
+  });
+});

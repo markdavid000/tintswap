@@ -14,9 +14,17 @@
     "smoke": "./scripts/smoke.sh"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.7",
+    "@tintswap/contracts": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
     "next": "16.5.1",
+    "radix-ui": "1.10.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sonner": "2.0.8",
+    "viem": "2.58.15",
+    "wagmi": "3.7.12"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.5",

@@ -3,4 +3,11 @@ packages:
   - packages/*
 
 allowBuilds:
+  esbuild: false
+  keccak: false
   lefthook: false
+  secp256k1: false
+
+peerDependencyRules:
+  allowedVersions:
+    "@openzeppelin/confidential-contracts>@fhevm/solidity": "0.14.9"

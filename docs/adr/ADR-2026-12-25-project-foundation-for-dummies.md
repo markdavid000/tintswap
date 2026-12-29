@@ -1,6 +1,6 @@
 # Setting up the TintSwap project, in plain English
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Technical version:** [ADR-2026-12-25-project-foundation.md](ADR-2026-12-25-project-foundation.md)
 
 ## What is the problem?
