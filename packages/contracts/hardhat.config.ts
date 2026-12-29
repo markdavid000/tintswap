@@ -41,5 +41,16 @@ export default defineConfig({
         count: 1,
       },
     },
+    bscTestnetOwner: {
+      type: "http",
+      chainType: "l1",
+      chainId: 97,
+      url: configVariable("BSC_TESTNET_RPC_URL"),
+      accounts: {
+        mnemonic: configVariable("BSC_TESTNET_OWNER_MNEMONIC"),
+        path: "m/44'/60'/0'/0",
+        count: 1,
+      },
+    },
   },
 });

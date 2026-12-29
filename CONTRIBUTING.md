@@ -81,16 +81,17 @@ Run from the repository root.
 
 Contract commands run with `pnpm --filter @tintswap/contracts <command>`:
 
-| Command                                   | What it does                                                                |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| `compile`                                 | Compile the contracts and generate their types                              |
-| `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate             |
-| `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`) |
-| `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                |
-| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once         |
-| `deploy:local`                            | Deploy everything to an in-memory chain                                     |
-| `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pool (owner only)                   |
-| `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                  |
+| Command                                   | What it does                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `compile`                                 | Compile the contracts and generate their types                                                   |
+| `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate                                  |
+| `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`)                      |
+| `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                                     |
+| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once                              |
+| `deploy:local`                            | Deploy everything to an in-memory chain                                                          |
+| `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pool (owner only)                                        |
+| `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only) |
+| `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                       |
 
 CI runs coverage, Slither and the upgrade checks on every pull request.
 
@@ -257,7 +258,11 @@ TintSwap is for crypto-native users, including people who have never used a conf
 - Never commit secrets. `.env*` files are ignored; CI scans every PR with gitleaks.
 - Local variables go in `.env.local`, copied from the `.env.example` beside it, which lists every setting by name. A change that adds a setting adds its name to that `.env.example` in the same change, and the pull request says so.
 - Deployed values are Vercel environment variables, set per environment (Production, Preview).
-- The contract deployer's seed phrase (create one with `pnpm --filter @tintswap/contracts wallet:new`) and RPC address go in Hardhat's keystore (`pnpm --filter @tintswap/contracts exec hardhat keystore set BSC_TESTNET_MNEMONIC`), never in a file.
+- Wallet seed phrases (create one with `pnpm --filter @tintswap/contracts wallet:new`) and the RPC address go in Hardhat's keystore, never in a file:
+  - `BSC_TESTNET_OWNER_MNEMONIC`: the owner wallet. It owns every contract and runs `deploy:bsc-testnet` and `seed:bsc-testnet`.
+  - `BSC_TESTNET_MNEMONIC`: the funding wallet, which deployed the contracts. After the hand-over it owns nothing and only pays for top-ups.
+  - `BSC_TESTNET_RPC_URL`: the RPC address.
+- The hourly `Top up` workflow needs two repository secrets: `TOP_UP_MNEMONIC` (the funding wallet's seed phrase, never the owner's; the script refuses it) and `BSC_TESTNET_RPC_URL`. Scheduled workflows run only from `main`.
 - A secret never gets a `NEXT_PUBLIC_` prefix.
 
 ## Deployment

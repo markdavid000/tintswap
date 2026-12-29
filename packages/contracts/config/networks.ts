@@ -13,3 +13,9 @@ export const BSC_TESTNET: ExternalContracts = {
   wbnb: "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
   pyth: "0x5744Cbf430D99456a0A8771208b674F27f8EF0Fb",
 };
+
+const RECORD_NAMES: Record<string, string> = { bscTestnetOwner: "bscTestnet" };
+
+export function deploymentFile(networkName: string): string {
+  return `deployments/${RECORD_NAMES[networkName] ?? networkName}.json`;
+}
