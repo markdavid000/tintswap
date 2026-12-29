@@ -20,6 +20,7 @@ Every TintSwap contract is deployed on BSC testnet (chain 97). The swap pool hol
   - The limit is `USDC_MOCK_MAX_MINT` in `config/networks.ts`.
   - The splitting is `scripts/mint-chunks.ts`.
 - **The seed is resumable.** It records each finished token under `seeded` in the deployment file and skips it on later runs. USDT, seeded by the first run, was marked by hand after its 10,000,000 was confirmed on chain.
+- **Secret scan:** gitleaks' generic rule flagged the beacon's public address, because its field name contains "token". New `.gitleaks.toml` keeps the default rules. It allows only values that are exactly an EVM address, and only in `packages/contracts/deployments/*.json`, for that one rule. A real key in those files is still caught.
 - The local `MockOpenMintToken` now enforces the same 1,000,000 limit, with the same error, so local tests match the real token.
 - **Deployment cost:** about 0.004 test BNB.
 - **Seed:**
