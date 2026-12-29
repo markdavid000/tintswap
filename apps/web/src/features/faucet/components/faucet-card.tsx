@@ -69,7 +69,7 @@ export function FaucetCard() {
       )}
       <ul
         aria-label={faucetCopy.tokens}
-        className="-mx-1 flex min-h-40 flex-1 [scrollbar-width:thin] flex-col gap-2 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-20px),transparent)] px-1 py-2"
+        className="relative -mx-1 flex min-h-40 flex-1 [scrollbar-width:thin] flex-col gap-2 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-20px),transparent)] px-1 py-2"
       >
         {faucet.rows.map((row) => (
           <FaucetRow
