@@ -26,7 +26,7 @@ The owner does not want to watch these balances. They will keep claiming test BN
 - **The deployer currently has total control:**
   - it owns all four UUPS proxies (`TintPrices`, `TintFaucet`, `BnbShield`, `TintSwapPool`), which use `Ownable2StepUpgradeable` and authorise upgrades through `onlyOwner`;
   - it owns the test-token `UpgradeableBeacon`, which uses `Ownable`, a single-step transfer;
-  - it holds `DEFAULT_ADMIN_ROLE` on the 11 `TestToken` proxies, and after seeding also `MINTER_ROLE`.
+  - it holds `DEFAULT_ADMIN_ROLE` on the 12 `TestToken` proxies, and after seeding also `MINTER_ROLE`.
 
   A key stored for automation must not have these powers. A leak would let someone upgrade or pause TintSwap during judging.
 
@@ -69,7 +69,7 @@ Option A, in three parts.
   - **Deployer steps (`--network bscTestnet`):**
     - `transferOwnership(owner)` on the four proxies; these are two-step.
     - `transferOwnership(owner)` on the beacon.
-    - Grant `DEFAULT_ADMIN_ROLE` on the 11 test tokens.
+    - Grant `DEFAULT_ADMIN_ROLE` on the 12 test tokens.
     - Send 0.01 test BNB to the owner wallet for its gas.
   - **Owner steps (`--network bscTestnetOwner`):**
     - `acceptOwnership()` on the four proxies.
