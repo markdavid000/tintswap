@@ -262,6 +262,7 @@ TintSwap is for crypto-native users, including people who have never used a conf
   - `BSC_TESTNET_OWNER_MNEMONIC`: the owner wallet. It owns every contract and runs `deploy:bsc-testnet` and `seed:bsc-testnet`.
   - `BSC_TESTNET_MNEMONIC`: the funding wallet, which deployed the contracts. After the hand-over it owns nothing and only pays for top-ups.
   - `BSC_TESTNET_RPC_URL`: the RPC address.
+- The hourly `Top up` workflow needs two repository secrets: `TOP_UP_MNEMONIC` (the funding wallet's seed phrase, never the owner's; the script refuses it) and `BSC_TESTNET_RPC_URL`. Scheduled workflows run only from `main`.
 - A secret never gets a `NEXT_PUBLIC_` prefix.
 
 ## Deployment
