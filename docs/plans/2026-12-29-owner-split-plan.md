@@ -28,7 +28,7 @@ All under `packages/contracts/` unless stated.
 | ------------------------------------------------------- | -------------------- | -------------------------- | --------------------------------------------- |
 | `TintPrices`, `TintFaucet`, `BnbShield`, `TintSwapPool` | UUPS, `Ownable2Step` | `transferOwnership(owner)` | `acceptOwnership()`                           |
 | Test-token beacon                                       | `UpgradeableBeacon`  | `transferOwnership(owner)` | none (single step)                            |
-| 11 test tokens                                          | `AccessControl`      | grant `DEFAULT_ADMIN_ROLE` | revoke the deployer's `MINTER_ROLE` and admin |
+| 12 test tokens                                          | `AccessControl`      | grant `DEFAULT_ADMIN_ROLE` | revoke the deployer's `MINTER_ROLE` and admin |
 
 Zama's USDC, its confidential USDC and WBNB are not ours and are untouched. Our confidential tokens have no owner. The faucet keeps its `MINTER_ROLE` on every test token.
 

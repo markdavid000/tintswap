@@ -13,7 +13,7 @@ A new command hands every TintSwap contract from the wallet that deployed them t
 
 - `transfer-ownership:bsc-testnet` (`scripts/transfer-ownership.ts`, `scripts/hand-over.ts`):
   - moves the four upgradeable contracts in two steps and the test-token beacon;
-  - makes the owner admin of the 11 test tokens, then removes the deployer's admin and mint rights;
+  - makes the owner admin of the 12 test tokens, then removes the deployer's admin and mint rights;
   - gives the owner 0.01 test BNB for gas;
   - checks everything on chain and records `owner` in the deployment file.
 - New `bscTestnetOwner` network, signing with `BSC_TESTNET_OWNER_MNEMONIC`. `deploy:bsc-testnet` and `seed:bsc-testnet` now run as the owner. `deploymentFile` keeps both networks on the same deployment record.
@@ -31,4 +31,4 @@ A new command hands every TintSwap contract from the wallet that deployed them t
   - a second run sends nothing;
   - handing over to the deployer itself is refused.
 - All contract tests and `pnpm preflight` pass.
-- The BSC testnet hand-over is run by the owner, then read back on chain.
+- Run on BSC testnet on 2026-12-29, then read back on chain: the four contracts and the beacon belong to `0x8B42…57f2` with nothing pending; on all 12 test tokens the owner is admin, the deployer holds no role, and the faucet can still mint. The owner kept about 0.0098 of its 0.01 test BNB.
