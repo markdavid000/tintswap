@@ -11,7 +11,7 @@ tintswap/
 ├── apps/
 │   └── web/                Next.js app users and builders open
 ├── packages/
-│   └── contracts/          Solidity contracts, tests and deploy tasks (with the first contract change)
+│   └── contracts/          Solidity contracts, tests and deploy scripts
 ├── docs/                   architecture, standards, ADRs, plans, release notes
 ├── scripts/                repository checks: comments, copy, preflight
 └── .github/                CI, Dependabot, issue and pull request templates
@@ -176,4 +176,4 @@ Contract data does not use server caching: it is read in the browser and cached 
 ## Deployment
 
 - **Web app:** [Vercel](https://vercel.com), with `apps/web` as the project root. `main` deploys production, `staging` deploys to the staging URL, and every pull request gets a preview link.
-- **Contracts:** BNB Smart Chain testnet (chain id 97). Other teams build on TintSwap's addresses, so the addresses must never change; the contracts ADR decides how.
+- **Contracts:** BNB Smart Chain testnet (chain id 97). Other teams build on TintSwap's addresses, so the addresses must never change: every contract we write is upgradeable in place, and the confidential tokens are OpenZeppelin's audited wrapper used as published. Addresses live in `packages/contracts/deployments/bscTestnet.json`.

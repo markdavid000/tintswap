@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"]
+  },
+  "include": [
+    "hardhat.config.ts",
+    "config/**/*",
+    "scripts/**/*.ts",
+    "test/**/*",
+    "artifacts/**/*.d.ts"
+  ]
+}

@@ -1,7 +1,8 @@
 export const landingCopy = {
-  name: "TintSwap",
-  tagline: "Get, shield and swap confidential tokens on BNB Chain.",
+  headline: "Swap without a spotlight.",
+  headlineLead: ["Swap", "without", "a"],
+  headlineSpotlight: "spotlight.",
   summary:
-    "Everyone can see that a swap happened. Nobody but you can see how much you traded or what you hold.",
-  notice: "This project is not audited, endorsed or operated by Zama. Use at your own risk.",
+    "Trade crypto, gold and stocks at live prices. Nobody can see how much you swapped, or even which way.",
+  notice: "TintSwap runs on BNB Chain testnet. It is not audited, endorsed or operated by Zama.",
 };

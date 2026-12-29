@@ -140,4 +140,4 @@ Before asking for review, check the change against each item. The PR template re
 | `pnpm comments:check`                                      | The no-comments rule                                      |
 | `pnpm copy:check`                                          | The plain-language rule                                   |
 
-The contracts package and its commands arrive with the first contract change.
+Contract commands (`compile`, `coverage`, `slither`, `validate-upgrades`, `deploy:*`, `seed:*`, `tokenlist`) run with `pnpm --filter @tintswap/contracts <command>`; [`CONTRIBUTING.md`](CONTRIBUTING.md#project-scripts) lists them.
