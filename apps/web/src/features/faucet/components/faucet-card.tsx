@@ -38,7 +38,11 @@ export function FaucetCard() {
       faucet.button.kind === "switch" ||
       faucet.button.kind === "claim-all");
   return (
-    <TradeCard title={faucetCopy.title} className="max-w-[560px]">
+    <TradeCard
+      title={faucetCopy.title}
+      className="min-h-0 max-w-[560px] flex-1"
+      bodyClassName="min-h-0 flex-1 gap-3 p-3"
+    >
       <div className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4 shadow-tile">
         <p className="text-sm text-muted-foreground">{faucetCopy.intro}</p>
         <Segmented
@@ -63,7 +67,10 @@ export function FaucetCard() {
           onTopUp={faucet.topUp}
         />
       )}
-      <ul aria-label={faucetCopy.tokens} className="mt-1 flex flex-col gap-2">
+      <ul
+        aria-label={faucetCopy.tokens}
+        className="-mx-1 flex min-h-40 flex-1 [scrollbar-width:thin] flex-col gap-2 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-20px),transparent)] px-1 py-2"
+      >
         {faucet.rows.map((row) => (
           <FaucetRow
             key={row.token.key}
