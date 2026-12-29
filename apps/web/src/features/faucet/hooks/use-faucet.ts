@@ -1,11 +1,15 @@
 "use client";
 
 import { bscTestnetDeployment, tintFaucetAbi } from "@tintswap/contracts";
-import { keepPreviousData } from "@tanstack/react-query";
 import { useState } from "react";
 import { zeroAddress } from "viem";
 import { useBalance, useConfig, useReadContracts } from "wagmi";
-import { simulateContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
+import {
+  getBalance,
+  simulateContract,
+  waitForTransactionReceipt,
+  writeContract,
+} from "wagmi/actions";
 import { sharedCopy } from "@/components/shared/copy";
 import { appTokens, type AppToken } from "@/config/tokens";
 import { useAction, type ActionStep } from "@/hooks/use-action";
@@ -37,6 +41,10 @@ export type FaucetButton =
 const FAUCET = bscTestnetDeployment.faucet;
 const REFRESH_MS = 60_000;
 
+function current<T>(reading: { data?: T; isPlaceholderData: boolean }): T | undefined {
+  return reading.isPlaceholderData ? undefined : reading.data;
+}
+
 const faucetTokens = appTokens.flatMap((token) =>
   token.drop === null ? [] : [{ token, drop: token.drop }]
 );
@@ -52,7 +60,6 @@ export function useFaucet() {
   const account = wallet.state.status === "connected" ? wallet.state.address : undefined;
   const query = {
     enabled: account !== undefined,
-    placeholderData: keepPreviousData,
     refetchInterval: REFRESH_MS,
   };
 
@@ -142,8 +149,8 @@ export function useFaucet() {
       const reply = await requestFeeDrip(account);
       if (reply.kind === "sent") return;
       if (reply.kind === "refused") throw new RefusedError(reply.errorName);
-      const canPay = walletBalance.data !== undefined && walletBalance.data.value > 0n;
-      if (!canPay) throw new FeeDripUnavailableError();
+      const fresh = await getBalance(config, { address: account });
+      if (fresh.value === 0n) throw new FeeDripUnavailableError();
       await send(report, { address: FAUCET, abi: tintFaucetAbi, functionName: "claimFeeDrip" });
     },
     onDone: () => {
@@ -153,8 +160,13 @@ export function useFaucet() {
     },
   });
 
+  const claimTimes = current(nextClaims);
+  const dripReading = current(drip);
+  const walletReading = current(walletBalance);
+  const faucetReading = current(faucetBalance);
+
   const rows: FaucetRow[] = faucetTokens.map(({ token, drop }, index) => {
-    const nextAt = nextClaims.data?.[index];
+    const nextAt = claimTimes?.[index];
     return {
       token,
       drop,
@@ -178,14 +190,14 @@ export function useFaucet() {
   else button = { kind: "all-claimed" };
 
   let fee: FeeTopUp | "loading" = "loading";
-  const [used, settings] = drip.data ?? [];
+  const [used, settings] = dripReading ?? [];
   if (account === undefined) fee = "hidden";
-  else if (used !== undefined && settings && walletBalance.data && faucetBalance.data) {
+  else if (used !== undefined && settings && walletReading && faucetReading) {
     const [amount, dailyCap, maxRecipientBalance, drippedToday] = settings;
     fee = feeTopUp({
       used,
-      wallet: walletBalance.data.value,
-      faucet: faucetBalance.data.value,
+      wallet: walletReading.value,
+      faucet: faucetReading.value,
       amount,
       dailyCap,
       maxRecipientBalance,

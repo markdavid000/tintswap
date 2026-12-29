@@ -13,10 +13,12 @@ const state = vi.hoisted(() => ({
   drip: undefined as readonly [boolean, readonly [bigint, bigint, bigint, bigint]] | undefined,
   walletBalance: undefined as bigint | undefined,
   faucetBalance: undefined as bigint | undefined,
+  placeholder: false,
   simulate: vi.fn(),
   write: vi.fn(),
   wait: vi.fn(),
   relay: vi.fn(),
+  balance: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-wallet", () => ({
@@ -33,10 +35,12 @@ vi.mock("../lib/relay", () => ({ requestFeeDrip: state.relay }));
 vi.mock("wagmi", () => ({
   useConfig: () => ({}),
   useReadContracts: ({ contracts }: { contracts: { functionName: string }[] }) => ({
+    isPlaceholderData: state.placeholder,
     data: contracts[0]?.functionName === "nextClaimAt" ? state.nextClaims : state.drip,
     refetch: vi.fn(),
   }),
   useBalance: ({ address }: { address?: string }) => ({
+    isPlaceholderData: state.placeholder,
     data:
       address === ACCOUNT
         ? state.walletBalance === undefined
@@ -52,6 +56,7 @@ vi.mock("wagmi/actions", () => ({
   simulateContract: state.simulate,
   writeContract: state.write,
   waitForTransactionReceipt: state.wait,
+  getBalance: state.balance,
 }));
 
 const TOKENS = 13;
@@ -75,6 +80,7 @@ describe("useFaucet", () => {
     state.write.mockReset().mockResolvedValue("0xabc");
     state.wait.mockReset().mockResolvedValue({ status: "success" });
     state.relay.mockReset().mockResolvedValue({ kind: "sent" });
+    state.balance.mockReset().mockResolvedValue({ value: 1n });
   });
 
   it("asks a visitor without a wallet to connect, and hides the fee top-up", () => {
@@ -156,9 +162,28 @@ describe("useFaucet", () => {
 
   it("does not ask an empty wallet to pay when our server can't send", async () => {
     state.walletBalance = 0n;
+    state.balance.mockResolvedValue({ value: 0n });
     state.relay.mockResolvedValue({ kind: "unavailable" });
     const { result } = renderHook(() => useFaucet());
     await act(async () => result.current.topUp());
     expect(state.simulate).not.toHaveBeenCalled();
+  });
+
+  it("checks the wallet's balance afresh before asking it to pay, not a balance shown from before", async () => {
+    state.walletBalance = 1n;
+    state.balance.mockResolvedValue({ value: 0n });
+    state.relay.mockResolvedValue({ kind: "unavailable" });
+    const { result } = renderHook(() => useFaucet());
+    await act(async () => result.current.topUp());
+    expect(state.balance).toHaveBeenCalledWith({}, { address: ACCOUNT });
+    expect(state.simulate).not.toHaveBeenCalled();
+  });
+
+  it("treats readings carried over from another wallet as still loading", () => {
+    state.placeholder = true;
+    const { result } = renderHook(() => useFaucet());
+    expect(result.current.fee).toBe("loading");
+    expect(result.current.button).toEqual({ kind: "loading" });
+    state.placeholder = false;
   });
 });
