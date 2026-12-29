@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   wait: vi.fn(),
   relay: vi.fn(),
   balance: vi.fn(),
+  fees: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-wallet", () => ({
@@ -57,6 +58,7 @@ vi.mock("wagmi/actions", () => ({
   writeContract: state.write,
   waitForTransactionReceipt: state.wait,
   getBalance: state.balance,
+  estimateFeesPerGas: state.fees,
 }));
 
 const TOKENS = 13;
@@ -81,6 +83,10 @@ describe("useFaucet", () => {
     state.wait.mockReset().mockResolvedValue({ status: "success" });
     state.relay.mockReset().mockResolvedValue({ kind: "sent" });
     state.balance.mockReset().mockResolvedValue({ value: 1n });
+    state.fees.mockReset().mockResolvedValue({
+      maxFeePerGas: 110_000_000n,
+      maxPriorityFeePerGas: 110_000_000n,
+    });
   });
 
   it("asks a visitor without a wallet to connect, and hides the fee top-up", () => {
@@ -121,6 +127,16 @@ describe("useFaucet", () => {
     expect(request.args[1]).toBe(true);
     expect(request.account).toBe(ACCOUNT);
     expect(state.wait).toHaveBeenCalledWith({}, { hash: "0xabc" });
+  });
+
+  it("asks the wallet for the network's own fee, so it doesn't overcharge", async () => {
+    const { result } = renderHook(() => useFaucet());
+    await act(async () => result.current.press());
+    expect(state.write.mock.calls[0]?.[1]).toMatchObject({
+      functionName: "claimMany",
+      maxFeePerGas: 110_000_000n,
+      maxPriorityFeePerGas: 110_000_000n,
+    });
   });
 
   it("claims a single token hidden or visible, as chosen", async () => {

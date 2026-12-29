@@ -2,9 +2,10 @@
 
 import { bscTestnetDeployment, tintFaucetAbi } from "@tintswap/contracts";
 import { useState } from "react";
-import { zeroAddress } from "viem";
+import { type Address, type Hash, zeroAddress } from "viem";
 import { useBalance, useConfig, useReadContracts } from "wagmi";
 import {
+  estimateFeesPerGas,
   getBalance,
   simulateContract,
   waitForTransactionReceipt,
@@ -39,6 +40,11 @@ export type FaucetButton =
   | { kind: "all-claimed" };
 
 const FAUCET = bscTestnetDeployment.faucet;
+
+type FaucetCall =
+  | { functionName: "claim" | "claimConfidential"; args: readonly [Address] }
+  | { functionName: "claimMany"; args: readonly [readonly Address[], boolean] }
+  | { functionName: "claimFeeDrip"; args: readonly [] };
 const REFRESH_MS = 60_000;
 
 function current<T>(reading: { data?: T; isPlaceholderData: boolean }): T | undefined {
@@ -94,14 +100,38 @@ export function useFaucet() {
     query: { enabled: account !== undefined, refetchInterval: REFRESH_MS },
   });
 
-  async function send(
-    report: (step: ActionStep) => void,
-    request: Parameters<typeof simulateContract>[1]
-  ) {
+  async function send(report: (step: ActionStep) => void, call: FaucetCall) {
     if (!account) throw new NoWalletError();
-    const simulated = await simulateContract(config, { ...request, account });
-    report("confirming");
-    const hash = await writeContract(config, simulated.request);
+    const { maxFeePerGas, maxPriorityFeePerGas } = await estimateFeesPerGas(config);
+    const base = {
+      address: FAUCET,
+      abi: tintFaucetAbi,
+      account,
+      maxFeePerGas,
+      maxPriorityFeePerGas,
+    } as const;
+    let hash: Hash;
+    if (call.functionName === "claimMany") {
+      const { request } = await simulateContract(config, {
+        ...base,
+        functionName: "claimMany",
+        args: call.args,
+      });
+      report("confirming");
+      hash = await writeContract(config, request);
+    } else if (call.functionName === "claimFeeDrip") {
+      const { request } = await simulateContract(config, { ...base, functionName: "claimFeeDrip" });
+      report("confirming");
+      hash = await writeContract(config, request);
+    } else {
+      const { request } = await simulateContract(config, {
+        ...base,
+        functionName: call.functionName,
+        args: call.args,
+      });
+      report("confirming");
+      hash = await writeContract(config, request);
+    }
     report("sending");
     const receipt = await waitForTransactionReceipt(config, { hash });
     if (receipt.status !== "success") throw new Error(`Faucet request ${hash} did not go through.`);
@@ -117,16 +147,12 @@ export function useFaucet() {
       const [only] = tokens;
       if (tokens.length === 1 && only) {
         await send(report, {
-          address: FAUCET,
-          abi: tintFaucetAbi,
           functionName: hidden ? "claimConfidential" : "claim",
           args: [only.address],
         });
         return;
       }
       await send(report, {
-        address: FAUCET,
-        abi: tintFaucetAbi,
         functionName: "claimMany",
         args: [tokens.map((token) => token.address), hidden],
       });
@@ -151,7 +177,7 @@ export function useFaucet() {
       if (reply.kind === "refused") throw new RefusedError(reply.errorName);
       const fresh = await getBalance(config, { address: account });
       if (fresh.value === 0n) throw new FeeDripUnavailableError();
-      await send(report, { address: FAUCET, abi: tintFaucetAbi, functionName: "claimFeeDrip" });
+      await send(report, { functionName: "claimFeeDrip", args: [] });
     },
     onDone: () => {
       void drip.refetch();
