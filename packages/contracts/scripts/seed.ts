@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import hre from "hardhat";
 import { keccak256, parseEther, parseUnits, toHex } from "viem";
-import { USDC_MOCK_MAX_MINT } from "../config/networks.js";
+import { USDC_MOCK_MAX_MINT, deploymentFile } from "../config/networks.js";
 import { TOKENS } from "../config/tokens.js";
 import { mintChunks } from "./mint-chunks.js";
 
@@ -18,7 +18,7 @@ const connection = await hre.network.create();
 const { viem, networkName } = connection;
 const publicClient = await viem.getPublicClient();
 const [deployer] = await viem.getWalletClients();
-const file = `deployments/${networkName}.json`;
+const file = deploymentFile(networkName);
 const record = JSON.parse(readFileSync(file, "utf8")) as Deployment;
 const seeded = new Set(record.seeded ?? []);
 const bnbSeed = process.env.SEED_BNB ?? "0";

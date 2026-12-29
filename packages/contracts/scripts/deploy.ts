@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { upgrades } from "@openzeppelin/hardhat-upgrades/viem";
 import hre from "hardhat";
 import { keccak256, parseEther, parseUnits, toHex } from "viem";
-import { BSC_TESTNET, type ExternalContracts } from "../config/networks.js";
+import { BSC_TESTNET, deploymentFile, type ExternalContracts } from "../config/networks.js";
 import { FAUCET, POOL_FEE_BPS, PYTH_MAX_AGE, TOKENS, type TokenConfig } from "../config/tokens.js";
 
 type Address = `0x${string}`;
@@ -36,7 +36,7 @@ if (
     "This is Hardhat's public test seed phrase. Run pnpm wallet:new and store your own."
   );
 }
-const file = `deployments/${networkName}.json`;
+const file = deploymentFile(networkName);
 
 const record: Deployment = existsSync(file)
   ? (JSON.parse(readFileSync(file, "utf8")) as Deployment)
