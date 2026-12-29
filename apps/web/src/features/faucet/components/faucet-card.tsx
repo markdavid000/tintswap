@@ -38,8 +38,8 @@ export function FaucetCard() {
       faucet.button.kind === "switch" ||
       faucet.button.kind === "claim-all");
   return (
-    <TradeCard title={faucetCopy.title}>
-      <div className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4">
+    <TradeCard title={faucetCopy.title} className="max-w-[560px]">
+      <div className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4 shadow-tile">
         <p className="text-sm text-muted-foreground">{faucetCopy.intro}</p>
         <Segmented
           label={faucetCopy.mode}
@@ -48,11 +48,11 @@ export function FaucetCard() {
           onChange={faucet.setMode}
           className="self-start"
         />
-        <p className="text-sm text-muted-foreground">
+        <p key={faucet.mode} className="motion-swap text-sm text-muted-foreground">
           {faucet.mode === "hidden" ? faucetCopy.hiddenHelp : faucetCopy.visibleHelp}
         </p>
       </div>
-      <Button size="main" disabled={!active} onClick={faucet.press}>
+      <Button size="main" className="shadow-tile" disabled={!active} onClick={faucet.press}>
         {buttonText(faucet.button, faucet.claiming, faucet.claimLabel)}
       </Button>
       {faucet.fee !== "hidden" && faucet.fee !== "loading" && (
@@ -63,14 +63,12 @@ export function FaucetCard() {
           onTopUp={faucet.topUp}
         />
       )}
-      <ul
-        aria-label={faucetCopy.tokens}
-        className="flex flex-col rounded-[20px] border border-border px-2 py-1"
-      >
+      <ul aria-label={faucetCopy.tokens} className="mt-1 flex flex-col gap-2">
         {faucet.rows.map((row) => (
           <FaucetRow
             key={row.token.key}
             row={row}
+            mode={faucet.mode}
             disabled={faucet.claiming}
             onClaim={() => faucet.claimOne(row.token)}
           />

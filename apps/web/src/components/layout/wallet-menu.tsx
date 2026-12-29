@@ -72,7 +72,7 @@ export function WalletMenu() {
         align="end"
         sideOffset={10}
         collisionPadding={12}
-        className="w-[min(380px,calc(100vw-24px))] rounded-[24px] p-0"
+        className="w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-[24px] p-0"
       >
         <WalletPanel
           address={state.address}

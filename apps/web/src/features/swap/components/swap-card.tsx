@@ -64,19 +64,25 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
       )}
       <div
         data-chart={chartOpen ? "open" : "closed"}
-        className="group/chart relative mx-auto w-full max-w-[480px] transition-transform duration-500 ease-(--ease-out-soft) motion-reduce:transition-none xl:data-[chart=open]:translate-x-[252px]"
+        className={cn(
+          "group/chart relative mx-auto w-full transition-transform duration-500 ease-(--ease-out-soft) motion-reduce:transition-none xl:data-[chart=open]:translate-x-[292px]",
+          stage ? "max-w-[480px]" : "max-w-[520px]"
+        )}
       >
         {!stage && (
           <div
             inert={!chartOpen}
-            className="absolute top-12 right-[calc(100%+24px)] hidden w-[480px] translate-x-6 opacity-0 transition-[opacity,translate] duration-500 ease-(--ease-out-soft) group-data-[chart=open]/chart:translate-x-0 group-data-[chart=open]/chart:opacity-100 motion-reduce:transition-none xl:block"
+            className="absolute top-12 right-[calc(100%+24px)] z-0 hidden w-[560px] translate-x-[320px] opacity-0 transition-[translate,opacity] duration-[500ms,250ms] ease-(--ease-out-soft) group-data-[chart=open]/chart:translate-x-0 group-data-[chart=open]/chart:opacity-100 group-data-[chart=open]/chart:duration-[500ms,400ms] motion-reduce:transition-none xl:block"
           >
             <PriceChart chart={chart} />
           </div>
         )}
         <TradeCard
           title={swapCopy.title}
-          className={cn(stage && "pointer-events-auto animate-enter-up [animation-delay:420ms]")}
+          className={cn(
+            "relative z-10",
+            stage ? "pointer-events-auto animate-enter-up [animation-delay:420ms]" : "max-w-[520px]"
+          )}
           actions={
             <div className="flex items-center gap-1">
               {!stage && (

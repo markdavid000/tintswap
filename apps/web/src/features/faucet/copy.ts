@@ -8,6 +8,8 @@ export const faucetCopy = {
     "Tokens arrive in your hidden balance, ready to swap. Only you can see how much you have.",
   visibleHelp: "Tokens show in your wallet app like any other token. You can hide them later.",
   tokens: "Test tokens",
+  hiddenTag: ", arrives hidden",
+  visibleTag: ", arrives visible",
   amount: (amount: string, symbol: string) => `${amount} ${symbol}`,
   claim: "Claim",
   claimToken: (name: string) => `Claim ${name}`,

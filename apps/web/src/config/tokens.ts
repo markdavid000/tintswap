@@ -57,6 +57,7 @@ export interface AppToken {
   name: string;
   symbol: string;
   publicSymbol: string;
+  hiddenSymbol: string;
   decimals: number;
   publicDecimals: number;
   icon: string | null;
@@ -76,6 +77,7 @@ function toAppToken(token: TokenConfig): AppToken {
     name: token.display,
     symbol: token.key,
     publicSymbol: token.symbol,
+    hiddenSymbol: token.confidentialSymbol,
     decimals: Math.min(token.decimals, CONFIDENTIAL_DECIMALS),
     publicDecimals: token.decimals,
     icon: ICONS[token.key] ?? null,

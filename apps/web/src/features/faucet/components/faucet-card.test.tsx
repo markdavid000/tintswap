@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   button: { kind: "connect" } as FaucetButton,
   rows: [] as FaucetRow[],
   fee: "hidden" as FeeTopUp | "loading",
+  mode: "hidden" as "hidden" | "visible",
   claiming: false,
   press: vi.fn(),
   claimOne: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock("../hooks/use-faucet", () => ({
     wallet: { wallets: [], connecting: false, connect: vi.fn() },
     connectOpen: false,
     setConnectOpen: vi.fn(),
-    mode: "hidden",
+    mode: state.mode,
     setMode: state.setMode,
     rows: state.rows,
     button: state.button,
@@ -45,6 +46,7 @@ describe("FaucetCard", () => {
   beforeEach(() => {
     state.button = { kind: "connect" };
     state.fee = "hidden";
+    state.mode = "hidden";
     state.claiming = false;
     state.rows = [
       { token: usdt, drop: 1_000_000_000n, state: { kind: "ready" }, busy: false },
@@ -62,8 +64,8 @@ describe("FaucetCard", () => {
   it("shows each token's drop, and claim or the time until it is ready", () => {
     render(<FaucetCard />);
     const list = screen.getByRole("list", { name: faucetCopy.tokens });
-    expect(within(list).getByText(faucetCopy.amount("1,000", "USDT"))).toBeInTheDocument();
-    expect(within(list).getByText(faucetCopy.amount("0.05", "BTC"))).toBeInTheDocument();
+    expect(within(list).getByText(faucetCopy.amount("1,000", "ctUSDT"))).toBeInTheDocument();
+    expect(within(list).getByText(faucetCopy.amount("0.05", "ctBTC"))).toBeInTheDocument();
     expect(within(list).getByText(faucetCopy.readyIn(5, 12))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: faucetCopy.claimToken(usdt.name) }));
     expect(state.claimOne).toHaveBeenCalledWith(usdt);
@@ -104,6 +106,13 @@ describe("FaucetCard", () => {
     state.fee = "needs-bnb";
     rerender(<FaucetCard />);
     expect(screen.getByText(faucetCopy.fee.needsBody)).toBeInTheDocument();
+  });
+
+  it("shows the visible token names once Visible is chosen", () => {
+    state.mode = "visible";
+    render(<FaucetCard />);
+    expect(screen.getByText(faucetCopy.amount("1,000", "tUSDT"))).toBeInTheDocument();
+    expect(screen.getByText(faucetCopy.visibleHelp)).toBeInTheDocument();
   });
 
   it("explains what hidden means", () => {
