@@ -5,6 +5,8 @@ export type ExternalContracts = {
   pyth: `0x${string}`;
 };
 
+export const USDC_MOCK_MAX_MINT = 1_000_000n * 10n ** 6n;
+
 export const BSC_TESTNET: ExternalContracts = {
   usdcMock: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
   confidentialUsdcMock: "0xbD875FBC6048461f703691793049Da082CeF9e78",

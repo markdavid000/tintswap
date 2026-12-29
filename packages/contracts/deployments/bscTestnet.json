@@ -1,0 +1,128 @@
+{
+  "chainId": 97,
+  "deployer": "0x6dd310c3a935bee0e0666624196026bf8f55aac5",
+  "startBlock": "151198539",
+  "tokens": {
+    "USDT": {
+      "underlying": "0x450Fc8B6DE4aAb0Aff3356a7D7EE6d3F1561a3D3",
+      "confidential": "0xa406c216213596c1cc65800bde905fb3458a87f0"
+    },
+    "USDC": {
+      "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+      "confidential": "0xbD875FBC6048461f703691793049Da082CeF9e78"
+    },
+    "BTC": {
+      "underlying": "0x391Ec12246cAF68Ea41C7d43bAa39b0eEE37E432",
+      "confidential": "0xcdfa0c3bf681e60adaae4b711d76ebe743174cc1"
+    },
+    "ETH": {
+      "underlying": "0x80Ce4F1c036bf9a38f343495c308abFC3FE5F87A",
+      "confidential": "0x86e165fa5a38fc85684352c694af286bbc1c90f6"
+    },
+    "BNB": {
+      "underlying": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
+      "confidential": "0xef306b43ab934352a6baafba55a899069a10fce8"
+    },
+    "XAU": {
+      "underlying": "0x127eCfcb45CBd3Ef1ca0768fE7B58a19767b556a",
+      "confidential": "0x145ba1a7b70a89026d7f209c6f108464a4759a7a"
+    },
+    "SOL": {
+      "underlying": "0x04b61e9B66696f202adbEf71538860D9EEC78170",
+      "confidential": "0x7702fd569f7da3798096ae9e21e6689dd09f43bd"
+    },
+    "XRP": {
+      "underlying": "0x49A21386262521F73730014b0ba2f5fA9b3EA5f2",
+      "confidential": "0xd7a47ecb6744019146caf88efee107d13c984f5f"
+    },
+    "DOGE": {
+      "underlying": "0xFa6D04126F8c90072eE6b34B12448F85ED4BbeAd",
+      "confidential": "0xb47db174df2629211da33c1d1e00ef8924d8de73"
+    },
+    "XAG": {
+      "underlying": "0x1a805C8EEdD5E6C18249123D45C4a1410D954141",
+      "confidential": "0x92af2e0ff1b0166a64552c5ff20afc0614992c11"
+    },
+    "EUR": {
+      "underlying": "0x32b51137fe65A257855CE1f09dC1D65E9DA59d4e",
+      "confidential": "0x2df2a0d00942f580659259b525dd33c59b3b3c7d"
+    },
+    "TSLA": {
+      "underlying": "0xCB9E53753E3d428e87fcF18895f14508d1e3b072",
+      "confidential": "0x54154cd4514d021bd8782e6eed50d98975397cff"
+    },
+    "VOO": {
+      "underlying": "0x9575fAEEdC4D3b574722986c8A39500294DfFb83",
+      "confidential": "0xa1775d6a8417cec51ccec4f98059f41972167e61"
+    },
+    "QQQ": {
+      "underlying": "0x4Ba75De62E79390a509dc6fE681c6e2203d1BecC",
+      "confidential": "0xa7b1bdfd5da2536ac2cb5e81c268f1f8eb94a100"
+    }
+  },
+  "configured": [
+    "price:USDT",
+    "faucet:USDT",
+    "pool:USDT",
+    "price:USDC",
+    "faucet:USDC",
+    "pool:USDC",
+    "price:BTC",
+    "faucet:BTC",
+    "pool:BTC",
+    "price:ETH",
+    "faucet:ETH",
+    "pool:ETH",
+    "price:BNB",
+    "pool:BNB",
+    "price:XAU",
+    "faucet:XAU",
+    "pool:XAU",
+    "price:SOL",
+    "faucet:SOL",
+    "pool:SOL",
+    "price:XRP",
+    "faucet:XRP",
+    "pool:XRP",
+    "price:DOGE",
+    "faucet:DOGE",
+    "pool:DOGE",
+    "price:XAG",
+    "faucet:XAG",
+    "pool:XAG",
+    "price:EUR",
+    "faucet:EUR",
+    "pool:EUR",
+    "price:TSLA",
+    "faucet:TSLA",
+    "pool:TSLA",
+    "price:VOO",
+    "faucet:VOO",
+    "pool:VOO",
+    "price:QQQ",
+    "faucet:QQQ",
+    "pool:QQQ",
+    "faucet:fee-drip"
+  ],
+  "testTokenBeacon": "0xBC918DF6c56EafCc400dE797E68C60d6056CCb7b",
+  "prices": "0x0290135d58B702B2125Cc052833d053fd30D6A47",
+  "faucet": "0xE1006D652eCa5e993b9e71fd804e4aDfa764146A",
+  "bnbShield": "0xc114164c94A7409d931eb124ecEf7AaBDb3D86ed",
+  "pool": "0x3bdfC31745F58Be4528F7854279Be1cb0AF54C41",
+  "seeded": [
+    "USDT",
+    "USDC",
+    "BTC",
+    "ETH",
+    "BNB",
+    "XAU",
+    "SOL",
+    "XRP",
+    "DOGE",
+    "XAG",
+    "EUR",
+    "TSLA",
+    "VOO",
+    "QQQ"
+  ]
+}
