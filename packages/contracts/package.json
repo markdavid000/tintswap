@@ -20,6 +20,7 @@
     "top-up:bsc-testnet": "hardhat run --no-compile scripts/top-up.ts",
     "validate-upgrades": "hardhat run scripts/validate-upgrades.ts --network hardhatMainnet",
     "tokenlist": "hardhat run scripts/tokenlist.ts",
+    "export-abis": "hardhat build --quiet && node scripts/export-abis.mjs",
     "wallet:new": "node scripts/new-wallet.mjs"
   },
   "dependencies": {

@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { appTokens } from "./tokens";
+import { appTokens, findToken } from "./tokens";
 
 describe("tokens", () => {
   it("each have a price chart", () => {
     expect(appTokens.filter((token) => !token.chartSymbol).map((token) => token.key)).toEqual([]);
+  });
+});
+
+describe("live token addresses", () => {
+  it("gives every token its own public and hidden address from the deployment", () => {
+    const addresses = appTokens.flatMap((token) => [token.address, token.confidentialAddress]);
+    expect(addresses.every((address) => /^0x[0-9a-fA-F]{40}$/.test(address))).toBe(true);
+    expect(new Set(addresses.map((address) => address.toLowerCase())).size).toBe(addresses.length);
+  });
+
+  it("lists every token in the faucet except BNB, in its public decimals", () => {
+    expect(findToken("BNB")?.drop).toBeNull();
+    expect(findToken("USDT")?.drop).toBe(1_000_000_000n);
+    expect(appTokens.filter((token) => token.drop !== null)).toHaveLength(13);
   });
 });

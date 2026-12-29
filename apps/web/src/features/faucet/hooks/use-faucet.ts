@@ -1,0 +1,216 @@
+"use client";
+
+import { bscTestnetDeployment, tintFaucetAbi } from "@tintswap/contracts";
+import { keepPreviousData } from "@tanstack/react-query";
+import { useState } from "react";
+import { zeroAddress } from "viem";
+import { useBalance, useConfig, useReadContracts } from "wagmi";
+import { simulateContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
+import { sharedCopy } from "@/components/shared/copy";
+import { appTokens, type AppToken } from "@/config/tokens";
+import { useAction, type ActionStep } from "@/hooks/use-action";
+import { useWallet } from "@/hooks/use-wallet";
+import { NoWalletError } from "@/lib/errors";
+import { faucetCopy } from "../copy";
+import { claimState, feeTopUp, type ClaimState, type FeeTopUp } from "../lib/faucet";
+import { useNow } from "./use-now";
+
+export type FaucetMode = "hidden" | "visible";
+
+type RowState = { kind: "loading" } | ClaimState;
+
+export interface FaucetRow {
+  token: AppToken;
+  drop: bigint;
+  state: RowState;
+  busy: boolean;
+}
+
+export type FaucetButton =
+  | { kind: "connect" }
+  | { kind: "switch" }
+  | { kind: "loading" }
+  | { kind: "claim-all"; count: number }
+  | { kind: "all-claimed" };
+
+const FAUCET = bscTestnetDeployment.faucet;
+const REFRESH_MS = 60_000;
+
+const faucetTokens = appTokens.flatMap((token) =>
+  token.drop === null ? [] : [{ token, drop: token.drop }]
+);
+
+export function useFaucet() {
+  const config = useConfig();
+  const wallet = useWallet(sharedCopy.wallet);
+  const now = useNow();
+  const [mode, setMode] = useState<FaucetMode>("hidden");
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [claimingKeys, setClaimingKeys] = useState<readonly string[]>([]);
+
+  const account = wallet.state.status === "connected" ? wallet.state.address : undefined;
+  const query = {
+    enabled: account !== undefined,
+    placeholderData: keepPreviousData,
+    refetchInterval: REFRESH_MS,
+  };
+
+  const nextClaims = useReadContracts({
+    contracts: faucetTokens.map(({ token }) => ({
+      address: FAUCET,
+      abi: tintFaucetAbi,
+      functionName: "nextClaimAt" as const,
+      args: [account ?? zeroAddress, token.address],
+    })),
+    allowFailure: false,
+    query,
+  });
+
+  const drip = useReadContracts({
+    contracts: [
+      {
+        address: FAUCET,
+        abi: tintFaucetAbi,
+        functionName: "feeDripUsed",
+        args: [account ?? zeroAddress],
+      },
+      { address: FAUCET, abi: tintFaucetAbi, functionName: "feeDrip" },
+    ],
+    allowFailure: false,
+    query,
+  });
+
+  const walletBalance = useBalance({ address: account, query });
+  const faucetBalance = useBalance({
+    address: FAUCET,
+    query: { enabled: account !== undefined, refetchInterval: REFRESH_MS },
+  });
+
+  async function send(
+    report: (step: ActionStep) => void,
+    request: Parameters<typeof simulateContract>[1]
+  ) {
+    if (!account) throw new NoWalletError();
+    const simulated = await simulateContract(config, { ...request, account });
+    report("confirming");
+    const hash = await writeContract(config, simulated.request);
+    report("sending");
+    const receipt = await waitForTransactionReceipt(config, { hash });
+    if (receipt.status !== "success") throw new Error(`Faucet request ${hash} did not go through.`);
+  }
+
+  const claim = useAction({
+    id: "faucet-claim",
+    working: faucetCopy.claiming,
+    confirmInWallet: faucetCopy.confirmInWallet,
+    done: mode === "hidden" ? faucetCopy.claimedHidden : faucetCopy.claimed,
+    run: async (report, tokens: readonly AppToken[]) => {
+      const hidden = mode === "hidden";
+      const [only] = tokens;
+      if (tokens.length === 1 && only) {
+        await send(report, {
+          address: FAUCET,
+          abi: tintFaucetAbi,
+          functionName: hidden ? "claimConfidential" : "claim",
+          args: [only.address],
+        });
+        return;
+      }
+      await send(report, {
+        address: FAUCET,
+        abi: tintFaucetAbi,
+        functionName: "claimMany",
+        args: [tokens.map((token) => token.address), hidden],
+      });
+    },
+    onDone: () => {
+      setClaimingKeys([]);
+      void nextClaims.refetch();
+      void walletBalance.refetch();
+    },
+  });
+
+  const topUp = useAction({
+    id: "faucet-fee",
+    working: faucetCopy.fee.sending,
+    confirmInWallet: faucetCopy.confirmInWallet,
+    done: faucetCopy.fee.sent,
+    run: async (report) => {
+      await send(report, { address: FAUCET, abi: tintFaucetAbi, functionName: "claimFeeDrip" });
+    },
+    onDone: () => {
+      void drip.refetch();
+      void walletBalance.refetch();
+      void faucetBalance.refetch();
+    },
+  });
+
+  const rows: FaucetRow[] = faucetTokens.map(({ token, drop }, index) => {
+    const nextAt = nextClaims.data?.[index];
+    return {
+      token,
+      drop,
+      state:
+        account === undefined && wallet.state.status !== "loading"
+          ? { kind: "ready" }
+          : nextAt === undefined || now === 0n
+            ? { kind: "loading" }
+            : claimState(nextAt, now),
+      busy: claim.working && claimingKeys.includes(token.key),
+    };
+  });
+  const ready = rows.filter((row) => row.state.kind === "ready").map((row) => row.token);
+
+  let button: FaucetButton;
+  if (wallet.state.status === "disconnected") button = { kind: "connect" };
+  else if (wallet.state.status === "wrong-network") button = { kind: "switch" };
+  else if (wallet.state.status === "loading" || rows.some((row) => row.state.kind === "loading"))
+    button = { kind: "loading" };
+  else if (ready.length > 0) button = { kind: "claim-all", count: ready.length };
+  else button = { kind: "all-claimed" };
+
+  let fee: FeeTopUp | "loading" = "loading";
+  const [used, settings] = drip.data ?? [];
+  if (account === undefined) fee = "hidden";
+  else if (used !== undefined && settings && walletBalance.data && faucetBalance.data) {
+    const [amount, dailyCap, maxRecipientBalance, drippedToday] = settings;
+    fee = feeTopUp({
+      used,
+      wallet: walletBalance.data.value,
+      faucet: faucetBalance.data.value,
+      amount,
+      dailyCap,
+      maxRecipientBalance,
+      drippedToday,
+    });
+  }
+
+  function claimTokens(tokens: readonly AppToken[]) {
+    setClaimingKeys(tokens.map((token) => token.key));
+    claim.start(tokens);
+  }
+
+  function press() {
+    if (button.kind === "connect") setConnectOpen(true);
+    else if (button.kind === "switch") wallet.switchNetwork();
+    else if (button.kind === "claim-all") claimTokens(ready);
+  }
+
+  return {
+    wallet,
+    connectOpen,
+    setConnectOpen,
+    mode,
+    setMode,
+    rows,
+    button,
+    claiming: claim.working,
+    claimLabel: claim.label,
+    press,
+    claimOne: (token: AppToken) => (account ? claimTokens([token]) : press()),
+    fee,
+    feeAmount: settings?.[0] ?? null,
+    toppingUp: topUp.working,
+    topUp: topUp.start,
+  };
+}

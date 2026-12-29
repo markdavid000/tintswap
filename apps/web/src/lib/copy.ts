@@ -8,4 +8,14 @@ export const errorCopy = {
   generic: "Something went wrong. Try again",
   stillWorking: (working: string) => `${working} The network is busy, hang on.`,
   tryAgain: "Try again",
+  refusals: {
+    ClaimTooSoon: "You already claimed this token today. Come back when it says ready.",
+    FeeDripAlreadyUsed: "You already used your free fee top-up.",
+    FeeDripBalanceTooHigh: "You already have enough test BNB for fees.",
+    FeeDripEmpty: "We can't send test BNB right now. Get some from the official BNB Chain faucet.",
+    FeeDripDailyCapReached:
+      "We can't send test BNB right now. Get some from the official BNB Chain faucet.",
+    EnforcedPause: "The faucet is paused for a moment. Try again later.",
+    TokenNotListed: "This token isn't in the faucet.",
+  } as Record<string, string>,
 };

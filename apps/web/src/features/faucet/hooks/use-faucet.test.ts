@@ -1,0 +1,144 @@
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { WalletState } from "@/hooks/use-wallet";
+import { findToken } from "@/config/tokens";
+import { useFaucet } from "./use-faucet";
+
+const NOW = 1_800_000_000n;
+const ACCOUNT = "0x00000000000000000000000000000000000000aa";
+
+const state = vi.hoisted(() => ({
+  wallet: { status: "disconnected" } as WalletState,
+  nextClaims: undefined as bigint[] | undefined,
+  drip: undefined as readonly [boolean, readonly [bigint, bigint, bigint, bigint]] | undefined,
+  walletBalance: undefined as bigint | undefined,
+  faucetBalance: undefined as bigint | undefined,
+  simulate: vi.fn(),
+  write: vi.fn(),
+  wait: vi.fn(),
+}));
+
+vi.mock("@/hooks/use-wallet", () => ({
+  useWallet: () => ({
+    state: state.wallet,
+    wallets: [],
+    connecting: false,
+    connect: vi.fn(),
+    switchNetwork: vi.fn(),
+  }),
+}));
+vi.mock("./use-now", () => ({ useNow: () => NOW }));
+vi.mock("wagmi", () => ({
+  useConfig: () => ({}),
+  useReadContracts: ({ contracts }: { contracts: { functionName: string }[] }) => ({
+    data: contracts[0]?.functionName === "nextClaimAt" ? state.nextClaims : state.drip,
+    refetch: vi.fn(),
+  }),
+  useBalance: ({ address }: { address?: string }) => ({
+    data:
+      address === ACCOUNT
+        ? state.walletBalance === undefined
+          ? undefined
+          : { value: state.walletBalance }
+        : state.faucetBalance === undefined
+          ? undefined
+          : { value: state.faucetBalance },
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("wagmi/actions", () => ({
+  simulateContract: state.simulate,
+  writeContract: state.write,
+  waitForTransactionReceipt: state.wait,
+}));
+
+const TOKENS = 13;
+const DRIP_SETTINGS = [
+  5_000_000_000_000_000n,
+  250_000_000_000_000_000n,
+  2_000_000_000_000_000n,
+  0n,
+] as const;
+
+describe("useFaucet", () => {
+  beforeEach(() => {
+    state.wallet = { status: "connected", address: ACCOUNT };
+    state.nextClaims = Array.from({ length: TOKENS }, () => 0n);
+    state.drip = [false, DRIP_SETTINGS];
+    state.walletBalance = 1_000_000_000_000_000_000n;
+    state.faucetBalance = 100_000_000_000_000_000n;
+    state.simulate
+      .mockReset()
+      .mockImplementation((_config, request) => Promise.resolve({ request }));
+    state.write.mockReset().mockResolvedValue("0xabc");
+    state.wait.mockReset().mockResolvedValue({ status: "success" });
+  });
+
+  it("asks a visitor without a wallet to connect, and hides the fee top-up", () => {
+    state.wallet = { status: "disconnected" };
+    const { result } = renderHook(() => useFaucet());
+    expect(result.current.button).toEqual({ kind: "connect" });
+    expect(result.current.fee).toBe("hidden");
+    expect(result.current.rows.every((row) => row.state.kind === "ready")).toBe(true);
+    const usdt = findToken("USDT");
+    if (!usdt) throw new Error("USDT is missing.");
+    act(() => result.current.claimOne(usdt));
+    expect(result.current.connectOpen).toBe(true);
+    expect(state.simulate).not.toHaveBeenCalled();
+  });
+
+  it("waits for the claim times before offering anything", () => {
+    state.nextClaims = undefined;
+    const { result } = renderHook(() => useFaucet());
+    expect(result.current.button).toEqual({ kind: "loading" });
+    expect(result.current.rows.every((row) => row.state.kind === "loading")).toBe(true);
+  });
+
+  it("counts only the tokens that are ready, and says when everything is claimed", () => {
+    state.nextClaims = Array.from({ length: TOKENS }, (_, index) => (index < 3 ? 0n : NOW + 60n));
+    const { result, rerender } = renderHook(() => useFaucet());
+    expect(result.current.button).toEqual({ kind: "claim-all", count: 3 });
+    state.nextClaims = Array.from({ length: TOKENS }, () => NOW + 60n);
+    rerender();
+    expect(result.current.button).toEqual({ kind: "all-claimed" });
+  });
+
+  it("claims every ready token in one go, hidden by default", async () => {
+    const { result } = renderHook(() => useFaucet());
+    await act(async () => result.current.press());
+    const request = state.simulate.mock.calls[0]?.[1];
+    expect(request.functionName).toBe("claimMany");
+    expect(request.args[0]).toHaveLength(TOKENS);
+    expect(request.args[1]).toBe(true);
+    expect(request.account).toBe(ACCOUNT);
+    expect(state.wait).toHaveBeenCalledWith({}, { hash: "0xabc" });
+  });
+
+  it("claims a single token hidden or visible, as chosen", async () => {
+    const usdt = findToken("USDT");
+    if (!usdt) throw new Error("USDT is missing.");
+    const { result } = renderHook(() => useFaucet());
+    await act(async () => result.current.claimOne(usdt));
+    expect(state.simulate.mock.calls[0]?.[1]).toMatchObject({
+      functionName: "claimConfidential",
+      args: [usdt.address],
+    });
+    act(() => result.current.setMode("visible"));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    await act(async () => result.current.claimOne(usdt));
+    expect(state.simulate.mock.calls[1]?.[1]).toMatchObject({ functionName: "claim" });
+  });
+
+  it("offers the fee top-up only to a wallet that needs it", async () => {
+    const { result, rerender } = renderHook(() => useFaucet());
+    expect(result.current.fee).toBe("hidden");
+    state.walletBalance = 1n;
+    rerender();
+    expect(result.current.fee).toBe("offer");
+    await act(async () => result.current.topUp());
+    expect(state.simulate.mock.calls[0]?.[1]).toMatchObject({ functionName: "claimFeeDrip" });
+    state.faucetBalance = 0n;
+    rerender();
+    expect(result.current.fee).toBe("unavailable");
+  });
+});

@@ -1,5 +1,6 @@
 import {
   BaseError,
+  ContractFunctionRevertedError,
   HttpRequestError,
   InsufficientFundsError,
   TimeoutError,
@@ -28,6 +29,11 @@ function codeOf(error: unknown): unknown {
 export function explainProblem(error: unknown): ActionProblem {
   if (error instanceof NoWalletError) return { kind: "failed", reason: errorCopy.noWallet };
   if (error instanceof BaseError) {
+    const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
+    const errorName =
+      reverted instanceof ContractFunctionRevertedError ? reverted.data?.errorName : undefined;
+    const refusal = errorName ? errorCopy.refusals[errorName] : undefined;
+    if (refusal) return { kind: "refused", reason: refusal };
     if (error.walk((cause) => cause instanceof UserRejectedRequestError)) {
       return { kind: "cancelled", reason: errorCopy.cancelled };
     }
