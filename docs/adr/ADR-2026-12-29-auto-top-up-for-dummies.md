@@ -14,7 +14,7 @@ Today someone would have to notice they're low and refill them by hand. The owne
 
 ## What are we doing about it?
 
-The owner keeps claiming free test BNB into one wallet, as now. Every hour, a small automatic job run by GitHub checks the faucet. If it's running low, the job refills it from that wallet. Once a week, it also adds a small amount to the pool's BNB.
+The owner keeps claiming free test BNB into one wallet, as now. Every hour, a small automatic job run by GitHub checks the faucet. If it's running low, the job refills it from that wallet. Once a week, early on Monday (UTC), it also adds a small amount to the pool's BNB.
 
 The pool's BNB balance is hidden, even from us, because hiding amounts is the whole point of TintSwap. So it can't be checked; it gets a small regular top-up instead.
 

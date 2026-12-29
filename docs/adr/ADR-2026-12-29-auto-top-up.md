@@ -107,6 +107,10 @@ When the faucet screen is built, it reads the faucet's balance and `feeDrip()`. 
 
 The message has a button that opens https://www.bnbchain.org/en/testnet-faucet in a new tab. The wording goes in the faucet feature's `copy.ts`.
 
+### Amendment, 2026-12-29: weekly window for the pool top-up
+
+The BSC testnet RPCs limit one log search to 10,000 blocks, about 75 minutes. Finding the last wrap up to 7 days back would need about 134 searches every hour. The pool top-up therefore runs in a fixed weekly window instead, the first six hours of each week (Monday 00:00 to 06:00 UTC). The chain is searched only inside that window, so the pool is never wrapped twice in one week. If every run in a window is skipped, that week's 0.02 is skipped. The amount, the reserve and the faucet's priority are unchanged.
+
 ## Diagram
 
 ```
