@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Public contract addresses in deployment records"
+condition = "AND"
+paths = ['''^packages/contracts/deployments/[A-Za-z0-9-]+\.json$''']
+regexes = ['''^0x[0-9a-fA-F]{40}$''']
