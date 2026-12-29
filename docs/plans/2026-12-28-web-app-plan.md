@@ -85,3 +85,26 @@ Vitest and Testing Library for every component and hook with loading, empty, err
 ## Removed
 
 `features/landing/components/landing-hero.tsx` and its test, replaced by the new landing.
+
+## Gasless fee drip
+
+From `ADR-2026-12-29-gasless-fee-drip`, approved 2026-12-29.
+
+- **Contract:** `TintFaucet` 1.1.0.
+  - `relayer` is appended to the ERC-7201 struct.
+  - `setRelayer` is owner only and emits `RelayerChanged`.
+  - `claimFeeDripFor(user)` is relayer only, failing with `NotRelayer` otherwise.
+  - `claimFeeDrip()` and `claimFeeDripFor` share `_drip(user)`, so every rule is checked against `user`.
+  - Checked against the live 1.0.0 layout with `validateUpgrade` from a copy of the old source.
+- **Owner script:** `upgrade-faucet:bsc-testnet` with `RELAYER_ADDRESS`. It checks the owner, refuses the owner as relayer, and is safe to run again.
+- **Top-ups:**
+  - `planTopUp` gains `relayer`, refilled to 0.01 below 0.005, after the faucet and before the pool.
+  - `top-up.ts` reads the relayer from the faucet once it reports 1.1.0.
+- **Web:**
+  - `POST /api/fee-drip` uses `relayFeeDrip` (`lib/relayer.server.ts`, `RELAYER_MNEMONIC`). It answers 200, 409 with the refusal name, 503 when no relayer is set up, 502 on failure, and never echoes the key.
+  - `features/faucet/lib/relay.ts` calls it.
+  - The top-up action uses it with nothing to confirm. When the server can't send, a wallet that can pay falls back to `claimFeeDrip`; an empty wallet gets the official-faucet message.
+  - `feeTopUp` offers an empty wallet the top-up; `needs-bnb` now means empty and already used.
+- **Tests:**
+  - Hardhat: relayer access, rules on the user, pause, disable, version, and the relayer top-up plan and run.
+  - Vitest: route, relayer, client helper, errors and hook.

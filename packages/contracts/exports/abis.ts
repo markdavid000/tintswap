@@ -43,6 +43,7 @@ export const tintFaucetAbi = [
     type: "error",
   },
   { inputs: [], name: "NotInitializing", type: "error" },
+  { inputs: [], name: "NotRelayer", type: "error" },
   {
     inputs: [{ internalType: "address", name: "owner", type: "address" }],
     name: "OwnableInvalidOwner",
@@ -192,6 +193,15 @@ export const tintFaucetAbi = [
   },
   {
     anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "previousRelayer", type: "address" },
+      { indexed: true, internalType: "address", name: "newRelayer", type: "address" },
+    ],
+    name: "RelayerChanged",
+    type: "event",
+  },
+  {
+    anonymous: false,
     inputs: [{ indexed: false, internalType: "address", name: "account", type: "address" }],
     name: "Unpaused",
     type: "event",
@@ -240,6 +250,13 @@ export const tintFaucetAbi = [
   {
     inputs: [],
     name: "claimFeeDrip",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "user", type: "address" }],
+    name: "claimFeeDripFor",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",
@@ -347,6 +364,13 @@ export const tintFaucetAbi = [
     type: "function",
   },
   {
+    inputs: [],
+    name: "relayer",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
     inputs: [{ internalType: "address", name: "token", type: "address" }],
     name: "removeDrop",
     outputs: [],
@@ -385,6 +409,13 @@ export const tintFaucetAbi = [
       { internalType: "uint256", name: "maxRecipientBalance", type: "uint256" },
     ],
     name: "setFeeDrip",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "newRelayer", type: "address" }],
+    name: "setRelayer",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",

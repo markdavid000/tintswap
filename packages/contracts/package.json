@@ -17,6 +17,7 @@
     "deploy:bsc-testnet": "hardhat run scripts/deploy.ts --network bscTestnetOwner",
     "seed:bsc-testnet": "hardhat run scripts/seed.ts --network bscTestnetOwner",
     "transfer-ownership:bsc-testnet": "hardhat run scripts/transfer-ownership.ts",
+    "upgrade-faucet:bsc-testnet": "hardhat run scripts/upgrade-faucet.ts --network bscTestnetOwner",
     "top-up:bsc-testnet": "hardhat run --no-compile scripts/top-up.ts",
     "validate-upgrades": "hardhat run scripts/validate-upgrades.ts --network hardhatMainnet",
     "tokenlist": "hardhat run scripts/tokenlist.ts",

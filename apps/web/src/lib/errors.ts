@@ -20,6 +20,18 @@ export class NoWalletError extends Error {
   }
 }
 
+export class RefusedError extends Error {
+  constructor(readonly errorName: string) {
+    super(`Refused: ${errorName}`);
+  }
+}
+
+export class FeeDripUnavailableError extends Error {
+  constructor() {
+    super("The fee top-up could not be sent.");
+  }
+}
+
 const CANCELLED_CODES = new Set<unknown>([4001, "ACTION_REJECTED"]);
 
 function codeOf(error: unknown): unknown {
@@ -28,6 +40,15 @@ function codeOf(error: unknown): unknown {
 
 export function explainProblem(error: unknown): ActionProblem {
   if (error instanceof NoWalletError) return { kind: "failed", reason: errorCopy.noWallet };
+  if (error instanceof FeeDripUnavailableError) {
+    return { kind: "failed", reason: errorCopy.feeDripUnavailable };
+  }
+  if (error instanceof RefusedError) {
+    const refusal = errorCopy.refusals[error.errorName];
+    return refusal
+      ? { kind: "refused", reason: refusal }
+      : { kind: "failed", reason: errorCopy.generic };
+  }
   if (error instanceof BaseError) {
     const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
     const errorName =

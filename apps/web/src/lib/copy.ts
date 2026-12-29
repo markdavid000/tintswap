@@ -6,6 +6,8 @@ export const errorCopy = {
   networkBusy: "The network is busy. Try again in a moment",
   mayStillLand: "Still going through. Check back in a minute",
   generic: "Something went wrong. Try again",
+  feeDripUnavailable:
+    "We can't send test BNB right now. Get some from the official BNB Chain faucet",
   stillWorking: (working: string) => `${working} The network is busy, hang on.`,
   tryAgain: "Try again",
   refusals: {

@@ -22,8 +22,8 @@ export interface FeeTopUpState {
 export type FeeTopUp = "offer" | "needs-bnb" | "unavailable" | "hidden";
 
 export function feeTopUp(state: FeeTopUpState): FeeTopUp {
-  if (state.wallet === 0n) return "needs-bnb";
-  if (state.used || state.wallet > state.maxRecipientBalance) return "hidden";
+  if (state.used) return state.wallet === 0n ? "needs-bnb" : "hidden";
+  if (state.wallet > state.maxRecipientBalance) return "hidden";
   if (state.amount === 0n || state.faucet < state.amount) return "unavailable";
   if (state.drippedToday + state.amount > state.dailyCap) return "unavailable";
   return "offer";

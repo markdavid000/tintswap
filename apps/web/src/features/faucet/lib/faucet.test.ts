@@ -53,8 +53,11 @@ describe("feeTopUp", () => {
     expect(feeTopUp({ ...base, amount: 0n })).toBe("unavailable");
   });
 
-  it("sends an empty wallet to the official faucet, since even the top-up has a fee", () => {
-    expect(feeTopUp({ ...base, wallet: 0n })).toBe("needs-bnb");
+  it("offers an empty wallet the free top-up, since our server pays its fee", () => {
+    expect(feeTopUp({ ...base, wallet: 0n })).toBe("offer");
+  });
+
+  it("sends an empty wallet that already had its top-up to the official faucet", () => {
     expect(feeTopUp({ ...base, wallet: 0n, used: true })).toBe("needs-bnb");
   });
 });

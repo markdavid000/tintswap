@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   simulate: vi.fn(),
   write: vi.fn(),
   wait: vi.fn(),
+  relay: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-wallet", () => ({
@@ -28,6 +29,7 @@ vi.mock("@/hooks/use-wallet", () => ({
   }),
 }));
 vi.mock("./use-now", () => ({ useNow: () => NOW }));
+vi.mock("../lib/relay", () => ({ requestFeeDrip: state.relay }));
 vi.mock("wagmi", () => ({
   useConfig: () => ({}),
   useReadContracts: ({ contracts }: { contracts: { functionName: string }[] }) => ({
@@ -72,6 +74,7 @@ describe("useFaucet", () => {
       .mockImplementation((_config, request) => Promise.resolve({ request }));
     state.write.mockReset().mockResolvedValue("0xabc");
     state.wait.mockReset().mockResolvedValue({ status: "success" });
+    state.relay.mockReset().mockResolvedValue({ kind: "sent" });
   });
 
   it("asks a visitor without a wallet to connect, and hides the fee top-up", () => {
@@ -129,16 +132,33 @@ describe("useFaucet", () => {
     expect(state.simulate.mock.calls[1]?.[1]).toMatchObject({ functionName: "claim" });
   });
 
-  it("offers the fee top-up only to a wallet that needs it", async () => {
+  it("offers the fee top-up only to a wallet that needs it, and sends it with nothing to confirm", async () => {
     const { result, rerender } = renderHook(() => useFaucet());
     expect(result.current.fee).toBe("hidden");
-    state.walletBalance = 1n;
+    state.walletBalance = 0n;
     rerender();
     expect(result.current.fee).toBe("offer");
     await act(async () => result.current.topUp());
-    expect(state.simulate.mock.calls[0]?.[1]).toMatchObject({ functionName: "claimFeeDrip" });
+    expect(state.relay).toHaveBeenCalledWith(ACCOUNT);
+    expect(state.simulate).not.toHaveBeenCalled();
     state.faucetBalance = 0n;
     rerender();
     expect(result.current.fee).toBe("unavailable");
+  });
+
+  it("falls back to asking the wallet when our server can't send, if the wallet can pay the fee", async () => {
+    state.walletBalance = 1n;
+    state.relay.mockResolvedValue({ kind: "unavailable" });
+    const { result } = renderHook(() => useFaucet());
+    await act(async () => result.current.topUp());
+    expect(state.simulate.mock.calls[0]?.[1]).toMatchObject({ functionName: "claimFeeDrip" });
+  });
+
+  it("does not ask an empty wallet to pay when our server can't send", async () => {
+    state.walletBalance = 0n;
+    state.relay.mockResolvedValue({ kind: "unavailable" });
+    const { result } = renderHook(() => useFaucet());
+    await act(async () => result.current.topUp());
+    expect(state.simulate).not.toHaveBeenCalled();
   });
 });

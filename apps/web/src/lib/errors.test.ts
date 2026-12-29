@@ -8,7 +8,7 @@ import {
   parseAbi,
 } from "viem";
 import { errorCopy } from "./copy";
-import { NoWalletError, explainProblem } from "./errors";
+import { FeeDripUnavailableError, NoWalletError, RefusedError, explainProblem } from "./errors";
 
 describe("explainProblem", () => {
   it("treats a wallet cancel as cancelled, never as a failure", () => {
@@ -53,6 +53,23 @@ describe("explainProblem", () => {
     expect(explainProblem(new Error("boom"))).toEqual({
       kind: "failed",
       reason: errorCopy.generic,
+    });
+  });
+  it("explains a refusal our server passed on, and an unknown one plainly", () => {
+    expect(explainProblem(new RefusedError("FeeDripAlreadyUsed"))).toEqual({
+      kind: "refused",
+      reason: errorCopy.refusals.FeeDripAlreadyUsed,
+    });
+    expect(explainProblem(new RefusedError("Unheard"))).toEqual({
+      kind: "failed",
+      reason: errorCopy.generic,
+    });
+  });
+
+  it("points to the official faucet when our server can't send test BNB", () => {
+    expect(explainProblem(new FeeDripUnavailableError())).toEqual({
+      kind: "failed",
+      reason: errorCopy.feeDripUnavailable,
     });
   });
 });

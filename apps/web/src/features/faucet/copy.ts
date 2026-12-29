@@ -29,11 +29,11 @@ export const faucetCopy = {
   fee: {
     offerTitle: "Need test BNB for fees?",
     offerBody: (amount: string) =>
-      `Every action costs a tiny fee in test BNB. Get ${amount} test BNB once, enough for dozens of actions.`,
+      `Every action costs a tiny fee in test BNB. Get ${amount} test BNB once, free with nothing to confirm, enough for dozens of actions.`,
     offerButton: (amount: string) => `Get ${amount} test BNB`,
     needsTitle: "You need a little test BNB",
     needsBody:
-      "Every action costs a tiny fee in test BNB and your wallet has none. Get some free from the official BNB Chain faucet, then come back.",
+      "Every action costs a tiny fee in test BNB. Your wallet has none left and has already had its free top-up. Get more from the official BNB Chain faucet, then come back.",
     unavailableTitle: "Test BNB is out for today",
     unavailableBody:
       "We can't send test BNB right now. Get some from the official BNB Chain faucet.",

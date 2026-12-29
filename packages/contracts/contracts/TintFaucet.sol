@@ -32,6 +32,7 @@ contract TintFaucet is
         mapping(address token => Drop) drops;
         mapping(address user => mapping(address token => uint64)) nextClaimAt;
         mapping(address user => bool) dripUsed;
+        address relayer;
     }
 
     uint256 public constant MAX_CLAIMS_PER_CALL = 20;
@@ -71,22 +72,12 @@ contract TintFaucet is
     }
 
     function claimFeeDrip() external whenNotPaused nonReentrant {
-        TintFaucetStorage storage $ = _getTintFaucetStorage();
-        uint256 amount = $.dripAmount;
-        if ($.dripUsed[msg.sender]) revert FeeDripAlreadyUsed();
-        if (msg.sender.balance > $.dripMaxRecipientBalance) revert FeeDripBalanceTooHigh(msg.sender.balance);
-        uint64 today = uint64(block.timestamp / 1 days);
-        if ($.dripDay < today) {
-            $.dripDay = today;
-            $.drippedToday = 0;
-        }
-        if (amount == 0 || address(this).balance < amount) revert FeeDripEmpty();
-        if ($.drippedToday + amount > $.dripDailyCap) revert FeeDripDailyCapReached();
-        $.drippedToday += amount;
-        $.dripUsed[msg.sender] = true;
-        emit FeeDripped(msg.sender, amount);
-        (bool sent, ) = payable(msg.sender).call{value: amount}("");
-        if (!sent) revert NativeTransferFailed();
+        _drip(msg.sender);
+    }
+
+    function claimFeeDripFor(address user) external whenNotPaused nonReentrant {
+        if (msg.sender != _getTintFaucetStorage().relayer) revert NotRelayer();
+        _drip(user);
     }
 
     function setDrop(address token, address wrapper, uint256 amount) external onlyOwner {
@@ -117,6 +108,12 @@ contract TintFaucet is
         emit FeeDripSet(amount, dailyCap, maxRecipientBalance);
     }
 
+    function setRelayer(address newRelayer) external onlyOwner {
+        TintFaucetStorage storage $ = _getTintFaucetStorage();
+        emit RelayerChanged($.relayer, newRelayer);
+        $.relayer = newRelayer;
+    }
+
     function withdrawNative(address payable to, uint256 amount) external onlyOwner nonReentrant {
         if (to == address(0)) revert ZeroAddress();
         emit NativeWithdrawn(to, amount);
@@ -144,6 +141,10 @@ contract TintFaucet is
         return _getTintFaucetStorage().drops[token];
     }
 
+    function relayer() external view returns (address) {
+        return _getTintFaucetStorage().relayer;
+    }
+
     function cooldown() external view returns (uint64) {
         return _getTintFaucetStorage().cooldown;
     }
@@ -159,7 +160,7 @@ contract TintFaucet is
     }
 
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
@@ -183,6 +184,25 @@ contract TintFaucet is
         SafeERC20.forceApprove(IERC20(token), drop.wrapper, drop.amount);
         euint64 minted = IERC7984ERC20Wrapper(drop.wrapper).wrap(msg.sender, drop.amount);
         emit ClaimedConfidential(msg.sender, token, drop.amount, minted);
+    }
+
+    function _drip(address user) private {
+        TintFaucetStorage storage $ = _getTintFaucetStorage();
+        uint256 amount = $.dripAmount;
+        if ($.dripUsed[user]) revert FeeDripAlreadyUsed();
+        if (user.balance > $.dripMaxRecipientBalance) revert FeeDripBalanceTooHigh(user.balance);
+        uint64 today = uint64(block.timestamp / 1 days);
+        if ($.dripDay < today) {
+            $.dripDay = today;
+            $.drippedToday = 0;
+        }
+        if (amount == 0 || address(this).balance < amount) revert FeeDripEmpty();
+        if ($.drippedToday + amount > $.dripDailyCap) revert FeeDripDailyCapReached();
+        $.drippedToday += amount;
+        $.dripUsed[user] = true;
+        emit FeeDripped(user, amount);
+        (bool sent, ) = payable(user).call{value: amount}("");
+        if (!sent) revert NativeTransferFailed();
     }
 
     function _setCooldown(uint64 cooldown_) private {

@@ -10,9 +10,10 @@ import { sharedCopy } from "@/components/shared/copy";
 import { appTokens, type AppToken } from "@/config/tokens";
 import { useAction, type ActionStep } from "@/hooks/use-action";
 import { useWallet } from "@/hooks/use-wallet";
-import { NoWalletError } from "@/lib/errors";
+import { FeeDripUnavailableError, NoWalletError, RefusedError } from "@/lib/errors";
 import { faucetCopy } from "../copy";
 import { claimState, feeTopUp, type ClaimState, type FeeTopUp } from "../lib/faucet";
+import { requestFeeDrip } from "../lib/relay";
 import { useNow } from "./use-now";
 
 export type FaucetMode = "hidden" | "visible";
@@ -136,6 +137,13 @@ export function useFaucet() {
     confirmInWallet: faucetCopy.confirmInWallet,
     done: faucetCopy.fee.sent,
     run: async (report) => {
+      if (!account) throw new NoWalletError();
+      report("sending");
+      const reply = await requestFeeDrip(account);
+      if (reply.kind === "sent") return;
+      if (reply.kind === "refused") throw new RefusedError(reply.errorName);
+      const canPay = walletBalance.data !== undefined && walletBalance.data.value > 0n;
+      if (!canPay) throw new FeeDripUnavailableError();
       await send(report, { address: FAUCET, abi: tintFaucetAbi, functionName: "claimFeeDrip" });
     },
     onDone: () => {
