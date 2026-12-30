@@ -1,7 +1,7 @@
-# ADR-2026-12-30: Guest account, What others see, accountant access and statements
+# ADR-2026-12-30: Privacy tools: guest account, What others see, accountant access, statements, scheduled buys, balance proofs and limit orders
 
-- **Status:** Proposed
-- **Approved by:** (name, date; filled in by the maintainer)
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2026-12-30 (asked to bring Option C's three features back in when approving)
 - **Companion:** [ADR-2026-12-30-privacy-tools-for-dummies.md](ADR-2026-12-30-privacy-tools-for-dummies.md)
 
 ## Context
@@ -12,13 +12,16 @@
   - Bourse and CipherFi show your real amounts beside what the public sees.
   - Both let you give one accountant read-only access.
   - Both let you download a statement.
+  - Bourse has scheduled buys, CipherFi proves facts about balances without showing them, and Bourse and Antiphase keep limit prices hidden.
 - Zama's judging asks for "what stays encrypted and who can decrypt it" and for encrypted state that is "straightforward to use". These four tools answer both questions on screen.
 - What already exists to build on:
   - Zama SDK 3.10.0. `Delegations` calls the ACL's `delegateForUserDecryption`. One delegation can cover every hidden token at once (`WILDCARD_CONTRACT`), with an end date at least one hour ahead, and can be revoked. Delegated reads go through the SDK's delegated decrypt.
   - Gasless test BNB: the relayer's fee drip, with a daily cap and a per-recipient maximum balance.
   - The recent-activity history (local record plus the public node, cached in the browser).
   - viem's `generatePrivateKey` and `privateKeyToAccount`, and wagmi's `createConnector`. No new packages are needed.
-- Constraints: free plans only, no server-side accounts, no contract changes.
+- `TintSwapPool.swap` only takes amounts encrypted by the caller with an input proof. A contract can't make such proofs on chain, so it can't swap for a user today.
+- Zama's ACL lets any account that may read a value grant another account access (`ACL.allow`), and public decryption results come with KMS signatures that `FHE.checkSignatures` verifies on chain.
+- Constraints: free plans only, no server-side accounts, test BNB is scarce.
 
 ## Options considered
 
@@ -30,13 +33,13 @@ The least work. We stay behind the top rivals on first-run experience and on sho
 
 All four run in the browser on top of existing contracts, Zama's ACL and the relayer. About 2.5 days of work after Shield and Send. There is no server state, and no contract or storage change.
 
-### Option C: Option B plus scheduled buys, "prove without showing" and limit orders
+### Option C: Option B plus scheduled buys, balance proofs and limit orders
 
-These need new contracts (a scheduler and keeper, an encrypted threshold check, an order book) and new audits of hidden-amount flows. Too much risk before 15 January. They stay in the backlog.
+Adds three contracts, one new pool entry point and a scheduled keeper. More work and more hidden-amount flows to test, but every top rival feature is then covered.
 
 ## Decision
 
-Option B, built in this order after Shield, Unshield and Send.
+Option C, built in this order after Shield, Unshield and Send: the four browser tools (1 to 4), then the pool entry point and the three contracts (5 to 8).
 
 ### 1. Guest account ("Try without a wallet")
 
@@ -91,6 +94,51 @@ Option B, built in this order after Shield, Unshield and Send.
 - History reads add every hidden token address (14 TintSwap and 7 BNB Chain) to the same cached 10,000-block pieces.
 - Accountant access added or removed is recorded locally as well.
 
+### 5. Pool entry point for contracts
+
+- `TintSwapPool` 1.1.0 adds `swapEncrypted(SwapRequestEncrypted calldata request, bytes[] calldata priceUpdates)`.
+  - The request carries `euint64` handles instead of external inputs.
+  - Each handle must pass `FHE.isSenderAllowed`, so a caller can only spend amounts it may read.
+  - From there it runs exactly the same legs, settle, pull and send as `swap`.
+- Storage is unchanged. It is a UUPS upgrade the owner runs with `pnpm upgrade-pool:bsc-testnet`, checked by `validate-upgrades`.
+
+### 6. Scheduled buys (`TintPlans`)
+
+- **Create:** the user sends a hidden budget of token A into the contract with `confidentialTransferAndCall`, so the contract books the amount that actually arrived.
+  - The same call carries the plan: token B, a hidden amount per run, an interval (daily or weekly) and an end date.
+- **Run:** `run(planId, priceUpdates)` is open to anyone once a run is due.
+  - It spends `min(amount per run, budget left)` with `FHE.min`, with no branching.
+  - It swaps through `swapEncrypted` and sends what came out straight to the user.
+- **Stop:** `cancel(planId)` returns the budget left.
+- **Privacy:** the amounts, budget and results stay hidden. Which tokens, the direction and the run times are public, and the page says so.
+- Limits: 3 active plans per address and 50 in total. The interval is at least 1 hour.
+
+### 7. Balance proofs (`TintProofs`)
+
+- **Grant:** the holder grants the contract access to their current balance code with `ACL.allow`. This is one confirmation.
+- **Request:** `prove(token, threshold)` computes `FHE.ge(balance, threshold)` and marks the yes or no publicly decryptable. Only the holder can start a proof about themselves.
+- **Finalize:** the relayer route `/api/proofs` decrypts it publicly and calls `finalize(proofId, cleartext, signatures)`, which checks the KMS signatures with `FHE.checkSignatures` and stores `{holder, token, threshold, result, time}`.
+- **Share:** a page `/proof/<id>` shows "This address held at least 1,000 USDT on 30 Dec, checked on chain", with the receipt link.
+- **Privacy:** only one yes or no per proof is ever revealed, and only by the holder's choice. The balance itself never is.
+
+### 8. Limit orders (`TintLimitOrders`)
+
+- **Place:** the user sends a hidden amount of token A in with `confidentialTransferAndCall`. The same call carries token B, a hidden limit price and an end date of at most 7 days.
+- **Fill:** `tryFill(orderId, priceUpdates)` is open to anyone.
+  - It updates prices and reads the public price, then computes `hit = FHE.ge(price, limit)` (or `le` for buys) and `FHE.and(hit, FHE.not(filled))`.
+  - It swaps `FHE.select(go, amount, 0)` through `swapEncrypted`, sends the result to the user and records `filled` as an encrypted flag.
+  - An observer sees attempts, never whether one filled.
+- **Cancel:** `cancel(orderId)` returns whatever is left. The user can reveal the order's state at any time.
+- Limits: 3 open orders per address and 30 in total.
+
+### Keeper
+
+- A GitHub Actions workflow `keeper.yml` runs every 30 minutes on the free tier.
+  - It runs `pnpm --filter @tintswap/contracts keeper:bsc-testnet`, which runs due plans and tries open orders with a fresh Pyth Pro update.
+  - It also asks `/api/proofs` to finalize any waiting proofs.
+- It signs with a new keeper wallet (GitHub secret `KEEPER_MNEMONIC`) and reads `PYTH_API_KEY` as a secret. The existing hourly top-up keeps that wallet funded.
+- The user-facing pages also offer "Run now" or "Check now" buttons that call the same functions, so nothing waits on the keeper when someone is watching.
+
 ## Diagram
 
 ```
@@ -108,6 +156,10 @@ Option B, built in this order after Shield, Unshield and Send.
                                │ first connect
                                ▼
                     /api/fee-drip (relayer, daily cap) ──► free test BNB to the guest
+
+ keeper.yml (every 30 min) ──► TintPlans.run ─────────┐
+                           └─► TintLimitOrders.tryFill ┼─► TintSwapPool.swapEncrypted ─► user
+ holder ─ ACL.allow ─► TintProofs.prove ─► public decrypt ─► /api/proofs ─► finalize ─► /proof/<id>
 ```
 
 ## Consequences
@@ -125,9 +177,26 @@ Option B, built in this order after Shield, Unshield and Send.
   - Zama enforces a cooldown between changes for the same pair. The page shows when the next change is possible instead of failing.
   - About 2.5 days of work after Shield, Unshield and Send.
 - New routes `/privacy` and `/sharing`. New wallet-panel items for the guest label, Forget, the statement and Sharing.
-- No packages added or removed. No contract, storage or interface changes. No new environment variables.
+- Contracts:
+  - New: `TintPlans`, `TintProofs` and `TintLimitOrders`, each UUPS like the rest and owned by the owner wallet.
+  - `TintSwapPool` 1.1.0 gains `swapEncrypted`, with storage unchanged.
+  - The owner runs the deploy and upgrade.
+- Ops:
+  - New workflow `keeper.yml`, a new keeper wallet, and GitHub secrets `KEEPER_MNEMONIC` and `PYTH_API_KEY`.
+  - Each keeper run costs test BNB. The caps above bound it, and the first fork rehearsal measures the real cost per run before the schedule is switched on.
+- Plans and orders reveal their tokens, direction and timing. Only amounts, budgets, limit prices and outcomes stay hidden.
+- No packages added or removed.
 
 ## Verification
+
+- Hardhat, for each contract:
+  - every revert path and event;
+  - a wrong account can't read amounts, budgets, limits, results or a balance proof's input;
+  - `swapEncrypted` refuses handles the caller may not read.
+- Hardhat: a plan runs only when due, never spends past its budget and returns the rest on cancel.
+- Hardhat: an order fills once when the price crosses its limit and never again, and refunds on cancel.
+- Hardhat: a proof finalizes only with valid KMS signatures, and only the holder can start one.
+- Fork rehearsal of the pool upgrade against BSC testnet, plus the keeper's gas per run.
 
 - Vitest:
   - `guestConnector` signs typed data and transactions locally, refuses any chain but 97, and connects, disconnects and forgets.
