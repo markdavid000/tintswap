@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encodeFunctionData, parseUnits } from "viem";
+import { encodeFunctionData, parseEventLogs, parseUnits } from "viem";
 import { PRICE, decrypt } from "../fixtures.js";
 import { now, ZERO } from "../helpers.js";
 import {
@@ -163,12 +163,19 @@ void describe("TintLimitOrders", async () => {
       [orderId, bob.address]
     );
     const usdtBefore = await balance(s, cusdt, alice.address);
-    await assertions.emitWithArgs(
-      orders.write.cancel([orderId], { account: alice }),
-      orders,
-      "OrderCancelled",
-      [orderId, alice.address]
+    const hash = await orders.write.cancel([orderId], { account: alice });
+    const receipt = await (await env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
+    const [event] = parseEventLogs({
+      abi: orders.abi,
+      logs: receipt.logs,
+      eventName: "OrderCancelled",
+    });
+    assert.equal(event.args.orderId, orderId);
+    assert.equal(
+      await decrypt(env, event.args.returned, cusdt.address, alice.address),
+      parseUnits("90000", 6)
     );
+    await assert.rejects(decrypt(env, event.args.returned, cusdt.address, bob.address));
     assert.equal(await balance(s, cusdt, alice.address), usdtBefore + parseUnits("90000", 6));
     await assertions.revertWithCustomErrorWithArgs(
       orders.write.cancel([orderId], { account: alice }),

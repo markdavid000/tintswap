@@ -23,6 +23,8 @@ contract TintProofs is ITintProofs, Initializable, UUPSUpgradeable, Ownable2Step
         mapping(uint256 proofId => Proof) proofs;
     }
 
+    uint256 public constant MAX_PENDING = 50;
+
     bytes32 private constant _TINT_PROOFS_STORAGE_LOCATION =
         0xb7c4a0fc484f9ed3371d4dae7a74bd43e2af7667ef35d6dc8c0902045d8bf000;
 
@@ -47,10 +49,9 @@ contract TintProofs is ITintProofs, Initializable, UUPSUpgradeable, Ownable2Step
         if (!FHE.isInitialized(balance) || !FHE.isAllowed(balance, address(this))) {
             revert BalanceNotShared(token, msg.sender);
         }
-        ebool answer = FHE.ge(balance, threshold);
-        FHE.allowThis(answer);
-        FHE.makePubliclyDecryptable(answer);
         proofId = ++$.nextProofId;
+        if (!$.pending.add(proofId) || $.pending.length() > MAX_PENDING) revert TooManyPending(MAX_PENDING);
+        ebool answer = FHE.makePubliclyDecryptable(FHE.allowThis(FHE.ge(balance, threshold)));
         $.proofs[proofId] = Proof({
             holder: msg.sender,
             token: token,
@@ -61,7 +62,6 @@ contract TintProofs is ITintProofs, Initializable, UUPSUpgradeable, Ownable2Step
             result: false,
             answer: answer
         });
-        $.pending.add(proofId);
         emit ProofRequested(proofId, msg.sender, token, threshold, answer);
     }
 
@@ -69,15 +69,14 @@ contract TintProofs is ITintProofs, Initializable, UUPSUpgradeable, Ownable2Step
         TintProofsStorage storage $ = _getTintProofsStorage();
         Proof storage proof = $.proofs[proofId];
         if (proof.holder == address(0)) revert UnknownProof(proofId);
-        if (proof.finalized) revert AlreadyFinalized(proofId);
-        bytes32[] memory handles = new bytes32[](1);
-        handles[0] = FHE.toBytes32(proof.answer);
-        FHE.checkSignatures(handles, abi.encode(result), decryptionProof);
+        if (!$.pending.remove(proofId)) revert AlreadyFinalized(proofId);
         proof.finalized = true;
         proof.result = result;
         proof.checkedAt = uint64(block.timestamp);
-        $.pending.remove(proofId);
         emit ProofFinalized(proofId, proof.holder, proof.token, proof.threshold, result);
+        bytes32[] memory handles = new bytes32[](1);
+        handles[0] = FHE.toBytes32(proof.answer);
+        FHE.checkSignatures(handles, abi.encode(result), decryptionProof);
     }
 
     function pause() external onlyOwner {

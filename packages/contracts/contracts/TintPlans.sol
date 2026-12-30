@@ -75,8 +75,8 @@ contract TintPlans is
         if (terms.interval < MIN_INTERVAL) revert IntervalTooShort(terms.interval, MIN_INTERVAL);
         if (terms.endsAt <= block.timestamp) revert EndInPast(terms.endsAt);
         if ($.activeCount[from] >= MAX_ACTIVE_PER_ACCOUNT) revert TooManyActive(from, MAX_ACTIVE_PER_ACCOUNT);
-        if ($.active.length() >= MAX_ACTIVE_TOTAL) revert TooManyInTotal(MAX_ACTIVE_TOTAL);
         uint256 planId = ++$.nextPlanId;
+        if (!$.active.add(planId) || $.active.length() > MAX_ACTIVE_TOTAL) revert TooManyInTotal(MAX_ACTIVE_TOTAL);
         Plan storage plan = $.plans[planId];
         plan.owner = from;
         plan.tokenIn = msg.sender;
@@ -87,7 +87,6 @@ contract TintPlans is
         plan.active = true;
         plan.amountPerRun = _keep(PoolJobs.inputFrom(terms.amountPerRun, terms.proof, from), from);
         plan.budgetLeft = _keep(amount, from);
-        $.active.add(planId);
         ++$.activeCount[from];
         emit PlanCreated(planId, from, msg.sender, terms.tokenOut, terms.interval, terms.endsAt);
         return PoolJobs.accepted();
@@ -102,27 +101,26 @@ contract TintPlans is
         plan.nextRunAt = uint64(block.timestamp) + plan.interval;
         euint64 spend = FHE.min(plan.amountPerRun, plan.budgetLeft);
         euint64 left = FHE.sub(plan.budgetLeft, spend);
-        (, uint256 change) = PoolJobs.refreshPrices($.pool, priceUpdates);
+        uint256 change = PoolJobs.refreshPrices($.pool, priceUpdates, msg.value);
         (euint64 back, euint64 out) = PoolJobs.sell($.pool, plan.tokenIn, plan.tokenOut, spend);
         plan.budgetLeft = _keep(FHE.add(left, back), plan.owner);
-        PoolJobs.pay(plan.tokenOut, plan.owner, out);
-        emit PlanRan(planId, msg.sender, plan.nextRunAt);
-        PoolJobs.refund(change);
+        euint64 bought = PoolJobs.pay(plan.tokenOut, plan.owner, out);
+        emit PlanRan(planId, msg.sender, plan.nextRunAt, bought);
+        _refund(change);
     }
 
     function cancel(uint256 planId) external nonReentrant {
         TintPlansStorage storage $ = _getTintPlansStorage();
         Plan storage plan = $.plans[planId];
-        if (!plan.active) revert PlanNotActive(planId);
+        if (!$.active.remove(planId)) revert PlanNotActive(planId);
         address owner_ = plan.owner;
         if (msg.sender != owner_ && block.timestamp <= plan.endsAt) revert NotPlanOwner(planId, msg.sender);
         euint64 rest = plan.budgetLeft;
         plan.active = false;
         plan.budgetLeft = _keep(FHE.asEuint64(0), owner_);
-        $.active.remove(planId);
         --$.activeCount[owner_];
-        emit PlanCancelled(planId, msg.sender);
-        PoolJobs.pay(plan.tokenIn, owner_, rest);
+        euint64 returned = PoolJobs.pay(plan.tokenIn, owner_, rest);
+        emit PlanCancelled(planId, msg.sender, returned);
     }
 
     function pause() external onlyOwner {
@@ -158,9 +156,13 @@ contract TintPlans is
     }
 
     function _keep(euint64 value, address reader) private returns (euint64) {
-        FHE.allowThis(value);
-        FHE.allow(value, reader);
-        return value;
+        return FHE.allow(FHE.allowThis(value), reader);
+    }
+
+    function _refund(uint256 change) private {
+        if (change == 0) return;
+        (bool sent, ) = payable(msg.sender).call{value: change}("");
+        if (!sent) revert RefundFailed();
     }
 
     function _getTintPlansStorage() private pure returns (TintPlansStorage storage $) {

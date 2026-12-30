@@ -25,8 +25,8 @@ interface ITintPlans is ITintJobs {
         uint64 interval,
         uint64 endsAt
     );
-    event PlanRan(uint256 indexed planId, address indexed caller, uint64 nextRunAt);
-    event PlanCancelled(uint256 indexed planId, address indexed caller);
+    event PlanRan(uint256 indexed planId, address indexed caller, uint64 nextRunAt, euint64 bought);
+    event PlanCancelled(uint256 indexed planId, address indexed caller, euint64 returned);
 
     error IntervalTooShort(uint64 interval, uint64 minimum);
     error EndInPast(uint64 endsAt);

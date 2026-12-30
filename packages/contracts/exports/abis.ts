@@ -2064,6 +2064,7 @@ export const tintPlansAbi = [
     inputs: [
       { indexed: true, internalType: "uint256", name: "planId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
+      { indexed: false, internalType: "euint64", name: "returned", type: "bytes32" },
     ],
     name: "PlanCancelled",
     type: "event",
@@ -2087,6 +2088,7 @@ export const tintPlansAbi = [
       { indexed: true, internalType: "uint256", name: "planId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
       { indexed: false, internalType: "uint64", name: "nextRunAt", type: "uint64" },
+      { indexed: false, internalType: "euint64", name: "bought", type: "bytes32" },
     ],
     name: "PlanRan",
     type: "event",
@@ -2394,6 +2396,7 @@ export const tintLimitOrdersAbi = [
     inputs: [
       { indexed: true, internalType: "uint256", name: "orderId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
+      { indexed: false, internalType: "euint64", name: "returned", type: "bytes32" },
     ],
     name: "OrderCancelled",
     type: "event",
@@ -2417,6 +2420,7 @@ export const tintLimitOrdersAbi = [
       { indexed: true, internalType: "uint256", name: "orderId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
       { indexed: false, internalType: "uint64", name: "price", type: "uint64" },
+      { indexed: false, internalType: "euint64", name: "bought", type: "bytes32" },
     ],
     name: "OrderTried",
     type: "event",
@@ -2693,6 +2697,11 @@ export const tintProofsAbi = [
     name: "TokenNotListed",
     type: "error",
   },
+  {
+    inputs: [{ internalType: "uint256", name: "limit", type: "uint256" }],
+    name: "TooManyPending",
+    type: "error",
+  },
   { inputs: [], name: "UUPSUnauthorizedCallContext", type: "error" },
   {
     inputs: [{ internalType: "bytes32", name: "slot", type: "bytes32" }],
@@ -2780,6 +2789,13 @@ export const tintProofsAbi = [
     inputs: [{ indexed: true, internalType: "address", name: "implementation", type: "address" }],
     name: "Upgraded",
     type: "event",
+  },
+  {
+    inputs: [],
+    name: "MAX_PENDING",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
   },
   {
     inputs: [],

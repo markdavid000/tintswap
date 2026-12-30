@@ -136,6 +136,25 @@ void describe("TintProofs", async () => {
     );
   });
 
+  void it("caps proofs waiting to be finalized", async () => {
+    await share(s, cusdt, alice);
+    const waiting = (await proofs.read.pendingProofs()).length;
+    for (let i = waiting; i < 50; i++) {
+      await proofs.write.prove([cusdt.address, 1n], { account: alice });
+    }
+    assert.equal((await proofs.read.pendingProofs()).length, 50);
+    await assertions.revertWithCustomErrorWithArgs(
+      proofs.write.prove([cusdt.address, 1n], { account: alice }),
+      proofs,
+      "TooManyPending",
+      [50n]
+    );
+    const [first] = await proofs.read.pendingProofs();
+    const { clearValue, checkSignaturesArgs } = await reveal(s, first);
+    await proofs.write.finalize([first, clearValue, checkSignaturesArgs.decryptionProof]);
+    await proofs.write.prove([cusdt.address, 1n], { account: alice });
+  });
+
   void it("pauses new proofs, upgrades only by the owner and reports its version", async () => {
     const asAlice = { account: alice };
     await assertions.revertWithCustomError(

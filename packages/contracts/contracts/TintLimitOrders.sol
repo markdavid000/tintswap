@@ -79,8 +79,8 @@ contract TintLimitOrders is
             revert ExpiryOutOfRange(terms.expiresAt, latest);
         }
         if ($.openCount[from] >= MAX_OPEN_PER_ACCOUNT) revert TooManyActive(from, MAX_OPEN_PER_ACCOUNT);
-        if ($.open.length() >= MAX_OPEN_TOTAL) revert TooManyInTotal(MAX_OPEN_TOTAL);
         uint256 orderId = ++$.nextOrderId;
+        if (!$.open.add(orderId) || $.open.length() > MAX_OPEN_TOTAL) revert TooManyInTotal(MAX_OPEN_TOTAL);
         Order storage order = $.orders[orderId];
         order.owner = from;
         order.tokenIn = msg.sender;
@@ -91,7 +91,6 @@ contract TintLimitOrders is
         order.amount = _keep(amount, from);
         order.limitPrice = _keep(PoolJobs.inputFrom(terms.limitPrice, terms.proof, from), from);
         order.filled = _keepFlag(FHE.asEbool(false), from);
-        $.open.add(orderId);
         ++$.openCount[from];
         emit OrderPlaced(orderId, from, msg.sender, terms.tokenOut, terms.side, terms.expiresAt);
         return PoolJobs.accepted();
@@ -102,8 +101,8 @@ contract TintLimitOrders is
         Order storage order = $.orders[orderId];
         if (!order.open) revert OrderNotOpen(orderId);
         if (block.timestamp > order.expiresAt) revert OrderExpired(orderId, order.expiresAt);
-        (ITintPrices prices, uint256 change) = PoolJobs.refreshPrices($.pool, priceUpdates);
-        uint64 price = _price(prices, order);
+        uint256 change = PoolJobs.refreshPrices($.pool, priceUpdates, msg.value);
+        uint64 price = _price(ITintPrices($.pool.prices()), order);
         ebool hit = order.side == Side.Sell ? FHE.le(order.limitPrice, price) : FHE.ge(order.limitPrice, price);
         ebool go = FHE.and(hit, FHE.not(order.filled));
         euint64 spend = FHE.select(go, order.amount, FHE.asEuint64(0));
@@ -111,24 +110,23 @@ contract TintLimitOrders is
         ebool done = FHE.and(go, FHE.eq(back, 0));
         order.amount = _keep(FHE.add(FHE.sub(order.amount, spend), back), order.owner);
         order.filled = _keepFlag(FHE.or(order.filled, done), order.owner);
-        PoolJobs.pay(order.tokenOut, order.owner, out);
-        emit OrderTried(orderId, msg.sender, price);
-        PoolJobs.refund(change);
+        euint64 bought = PoolJobs.pay(order.tokenOut, order.owner, out);
+        emit OrderTried(orderId, msg.sender, price, bought);
+        _refund(change);
     }
 
     function cancel(uint256 orderId) external nonReentrant {
         TintLimitOrdersStorage storage $ = _getTintLimitOrdersStorage();
         Order storage order = $.orders[orderId];
-        if (!order.open) revert OrderNotOpen(orderId);
+        if (!$.open.remove(orderId)) revert OrderNotOpen(orderId);
         address owner_ = order.owner;
         if (msg.sender != owner_ && block.timestamp <= order.expiresAt) revert NotOrderOwner(orderId, msg.sender);
         euint64 rest = order.amount;
         order.open = false;
         order.amount = _keep(FHE.asEuint64(0), owner_);
-        $.open.remove(orderId);
         --$.openCount[owner_];
-        emit OrderCancelled(orderId, msg.sender);
-        PoolJobs.pay(order.tokenIn, owner_, rest);
+        euint64 returned = PoolJobs.pay(order.tokenIn, owner_, rest);
+        emit OrderCancelled(orderId, msg.sender, returned);
     }
 
     function pause() external onlyOwner {
@@ -164,15 +162,17 @@ contract TintLimitOrders is
     }
 
     function _keep(euint64 value, address reader) private returns (euint64) {
-        FHE.allowThis(value);
-        FHE.allow(value, reader);
-        return value;
+        return FHE.allow(FHE.allowThis(value), reader);
     }
 
     function _keepFlag(ebool value, address reader) private returns (ebool) {
-        FHE.allowThis(value);
-        FHE.allow(value, reader);
-        return value;
+        return FHE.allow(FHE.allowThis(value), reader);
+    }
+
+    function _refund(uint256 change) private {
+        if (change == 0) return;
+        (bool sent, ) = payable(msg.sender).call{value: change}("");
+        if (!sent) revert RefundFailed();
     }
 
     function _price(ITintPrices prices, Order storage order) private view returns (uint64) {

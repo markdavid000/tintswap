@@ -30,8 +30,8 @@ interface ITintLimitOrders is ITintJobs {
         Side side,
         uint64 expiresAt
     );
-    event OrderTried(uint256 indexed orderId, address indexed caller, uint64 price);
-    event OrderCancelled(uint256 indexed orderId, address indexed caller);
+    event OrderTried(uint256 indexed orderId, address indexed caller, uint64 price, euint64 bought);
+    event OrderCancelled(uint256 indexed orderId, address indexed caller, euint64 returned);
 
     error ExpiryOutOfRange(uint64 expiresAt, uint64 latest);
     error OrderNotOpen(uint256 orderId);

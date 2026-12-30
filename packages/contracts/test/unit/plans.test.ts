@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encodeFunctionData, parseUnits } from "viem";
+import { encodeFunctionData, parseEventLogs, parseUnits } from "viem";
 import { decrypt } from "../fixtures.js";
 import { now, ZERO } from "../helpers.js";
 import {
@@ -161,12 +161,17 @@ void describe("TintPlans", async () => {
     );
     const usdtBefore = await balance(s, cusdt, alice.address);
     const left = (await hidden(s, planId, alice.address)).left;
-    await assertions.emitWithArgs(
-      plans.write.cancel([planId], { account: alice }),
-      plans,
-      "PlanCancelled",
-      [planId, alice.address]
-    );
+    const hash = await plans.write.cancel([planId], { account: alice });
+    const receipt = await (await env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
+    const [event] = parseEventLogs({
+      abi: plans.abi,
+      logs: receipt.logs,
+      eventName: "PlanCancelled",
+    });
+    assert.equal(event.args.planId, planId);
+    assert.equal(event.args.caller.toLowerCase(), alice.address.toLowerCase());
+    assert.equal(await decrypt(env, event.args.returned, cusdt.address, alice.address), left);
+    await assert.rejects(decrypt(env, event.args.returned, cusdt.address, bob.address));
     assert.equal(await balance(s, cusdt, alice.address), usdtBefore + left);
     assert.equal((await hidden(s, planId, alice.address)).left, 0n);
     assert.equal(await plans.read.activeCountOf([alice.address]), 2n);

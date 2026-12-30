@@ -35,6 +35,7 @@ interface ITintProofs {
     error BalanceNotShared(address token, address holder);
     error UnknownProof(uint256 proofId);
     error AlreadyFinalized(uint256 proofId);
+    error TooManyPending(uint256 limit);
 
     function prove(address token, uint64 threshold) external returns (uint256 proofId);
 
