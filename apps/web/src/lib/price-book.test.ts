@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findToken } from "@/config/tokens";
-import { priceOf, readLivePrices } from "./price-book";
+import { priceOf, readLivePrices, usdValue } from "./price-book";
 
 const TSLA = "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1";
 
@@ -34,5 +34,9 @@ describe("price book", () => {
   it("ignores an unexpected answer", () => {
     expect(readLivePrices({ error: "x" }, 0).size).toBe(0);
     expect(readLivePrices({ prices: null }, 0).size).toBe(0);
+  });
+
+  it("values an amount in dollars", () => {
+    expect(usdValue(2_500_000n, 6, 5_000_000_000_000n)).toBe(125_000_00000000n);
   });
 });

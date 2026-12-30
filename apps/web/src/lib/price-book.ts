@@ -39,3 +39,7 @@ export function priceOf(token: AppToken, prices: LivePrices): bigint | null {
   if (token.price.kind === "fixed") return parseAmount(token.price.usd, PRICE_DECIMALS);
   return prices.get(token.price.priceId.toLowerCase()) ?? null;
 }
+
+export function usdValue(amount: bigint, decimals: number, price: bigint): bigint {
+  return (amount * price) / 10n ** BigInt(decimals);
+}
