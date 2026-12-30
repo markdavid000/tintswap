@@ -9,13 +9,17 @@ export async function now(env: Env) {
 
 export const PYTH_SIGNER = "0x00000000000000000000000000000000000051a1" as const;
 
+export async function deployPricesWith(env: Env, oracle: Hex) {
+  const proxy = await env.api.deployProxy("TintPrices", [env.owner.account.address], {
+    kind: "uups",
+    constructorArgs: [oracle],
+  });
+  return env.viem.getContractAt("TintPrices", proxy.address);
+}
+
 export async function deployPrices(env: Env, pythFee = 1n) {
   const pyth = await env.viem.deployContract("PythProMock", [pythFee, PYTH_SIGNER]);
-  const proxy = await env.api.deployProxy("TintPrices", [env.owner.account.address, pyth.address], {
-    kind: "uups",
-  });
-  const prices = await env.viem.getContractAt("TintPrices", proxy.address);
-  return { pyth, prices };
+  return { pyth, prices: await deployPricesWith(env, pyth.address) };
 }
 
 export function feedId(id: number): Hex {

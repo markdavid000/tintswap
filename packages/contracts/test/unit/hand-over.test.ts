@@ -19,11 +19,10 @@ void describe("handing ownership to the owner wallet", async () => {
     kind: "uups",
   });
   const pyth = await env.viem.deployContract("PythProMock", [1n, PYTH_SIGNER]);
-  const pricesProxy = await env.api.deployProxy(
-    "TintPrices",
-    [deployer.account.address, pyth.address],
-    { kind: "uups" }
-  );
+  const pricesProxy = await env.api.deployProxy("TintPrices", [deployer.account.address], {
+    kind: "uups",
+    constructorArgs: [pyth.address],
+  });
   const faucet = await env.viem.getContractAt("TintFaucet", faucetProxy.address);
   const targets = {
     proxies: [faucetProxy.address, pricesProxy.address],

@@ -31,15 +31,15 @@ async function wait(hash: `0x${string}`, what: string) {
 }
 
 if ((await prices.read.version()) !== PRICES_VERSION) {
-  await api.upgradeProxy(record.prices, "TintPrices", { kind: "uups" });
+  await api.upgradeProxy(record.prices, "TintPrices", {
+    kind: "uups",
+    constructorArgs: [BSC_TESTNET.pyth],
+  });
   console.log("done: prices upgraded");
 }
 console.log(`prices version: ${await prices.read.version()}`);
 
-if ((await prices.read.pythPro()).toLowerCase() !== BSC_TESTNET.pyth.toLowerCase()) {
-  await wait(await prices.write.setPythPro([BSC_TESTNET.pyth]), "Pyth Pro set");
-}
-console.log(`pyth pro: ${await prices.read.pythPro()}`);
+console.log(`pyth pro: ${await prices.read.PYTH_PRO()}`);
 
 for (const token of TOKENS) {
   if (token.price.kind !== "pyth") continue;

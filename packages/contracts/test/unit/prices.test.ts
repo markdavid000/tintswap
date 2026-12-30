@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { connect, PRICE } from "../fixtures.js";
-import { concat, getAddress, toHex } from "viem";
+import { concat, toHex } from "viem";
 import {
   deployPrices,
+  deployPricesWith,
   feedId,
   now,
   proPayload,
-  PYTH_SIGNER,
   pythUpdate,
   signed,
   ZERO,
@@ -186,8 +186,8 @@ void describe("TintPrices", async () => {
 
   void it("knows its version and Pyth address, and only the owner can upgrade", async () => {
     assert.equal(await prices.read.version(), "1.1.1");
-    assert.equal((await prices.read.pythPro()).toLowerCase(), pyth.address.toLowerCase());
-    const next = await env.viem.deployContract("TintPrices");
+    assert.equal((await prices.read.PYTH_PRO()).toLowerCase(), pyth.address.toLowerCase());
+    const next = await env.viem.deployContract("TintPrices", [pyth.address]);
     await assertions.revertWithCustomError(
       prices.write.upgradeToAndCall([next.address, "0x"], { account: env.alice.account }),
       prices,
@@ -278,37 +278,23 @@ void describe("TintPrices", async () => {
     }
   });
 
-  void it("lets only the owner point it at another Pyth Pro contract", async () => {
-    const other = await env.viem.deployContract("PythProMock", [0n, PYTH_SIGNER]);
+  void it("refuses a Pyth Pro contract that can't answer its fee or names no signer", async () => {
+    const noFee = await deployPricesWith(env, env.alice.account.address);
     await assertions.revertWithCustomError(
-      prices.write.setPythPro([other.address], { account: env.alice.account }),
-      prices,
-      "OwnableUnauthorizedAccount"
-    );
-    await assertions.revertWithCustomError(prices.write.setPythPro([ZERO]), prices, "ZeroAddress");
-    await assertions.emitWithArgs(prices.write.setPythPro([other.address]), prices, "PythProSet", [
-      getAddress(other.address),
-    ]);
-    assert.equal((await prices.read.pythPro()).toLowerCase(), other.address.toLowerCase());
-    await prices.write.setPythPro([env.alice.account.address]);
-    await assertions.revertWithCustomError(
-      prices.read.pythUpdateFee([[]]),
-      prices,
+      noFee.read.pythUpdateFee([[]]),
+      noFee,
       "UnreadableUpdate"
     );
     const unsigned = await env.viem.deployContract("PythProMock", [0n, ZERO]);
-    await prices.write.setPythPro([unsigned.address]);
+    const noSigner = await deployPricesWith(env, unsigned.address);
     await assertions.revertWithCustomError(
-      prices.write.updatePyth([[signed(proPayload([], await now(env)), ZERO)]]),
-      prices,
+      noSigner.write.updatePyth([[signed(proPayload([], await now(env)), ZERO)]]),
+      noSigner,
       "UnreadableUpdate"
     );
-    await prices.write.setPythPro([pyth.address]);
   });
 
   void it("refuses a zero Pyth address", async () => {
-    await assert.rejects(
-      env.api.deployProxy("TintPrices", [env.owner.account.address, ZERO], { kind: "uups" })
-    );
+    await assert.rejects(env.viem.deployContract("TintPrices", [ZERO]));
   });
 });

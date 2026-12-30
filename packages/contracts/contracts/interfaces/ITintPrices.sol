@@ -18,7 +18,6 @@ interface ITintPrices {
     event FixedSourceSet(address indexed token, uint64 price);
     event PythSourceSet(address indexed token, bytes32 priceId, uint64 maxAge);
     event SourceRemoved(address indexed token);
-    event PythProSet(address indexed pythPro);
     event PriceStored(uint32 indexed feedId, int64 price, int16 exponent, uint64 publishTime);
 
     error ZeroAddress();

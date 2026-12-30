@@ -18,7 +18,7 @@ Checked against a real BNB testnet update: magic `0x93c7d375`, timestamp (8 byte
 ## Rollout
 
 1. Merge to dev.
-2. The owner runs `pnpm --filter @tintswap/contracts upgrade-prices:bsc-testnet`: upgrade, `setPythPro`, 12 `setPythSource` calls. It is resumable.
+2. The owner runs `pnpm --filter @tintswap/contracts upgrade-prices:bsc-testnet`: upgrade (with the Pyth Pro address as constructor argument) and 12 `setPythSource` calls. It is resumable.
 3. A USDT to BTC swap on the swap branch's app, checked on BscScan.
 
 ## Removed

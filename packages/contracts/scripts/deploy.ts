@@ -121,8 +121,12 @@ for (const token of TOKENS) {
 
 const pricesAddress =
   record.prices ??
-  (await api.deployProxy("TintPrices", [deployer.account.address, ext.pyth], { kind: "uups" }))
-    .address;
+  (
+    await api.deployProxy("TintPrices", [deployer.account.address], {
+      kind: "uups",
+      constructorArgs: [ext.pyth],
+    })
+  ).address;
 record.prices = pricesAddress;
 save();
 record.faucet ??= (

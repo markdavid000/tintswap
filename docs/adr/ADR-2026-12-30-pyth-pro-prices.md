@@ -19,11 +19,11 @@
 
 New `TintPrices` implementation, upgraded in place at the same address:
 
-- `updatePyth(bytes[] updates)` sends each update to Pyth Pro's `verifyUpdate`, reads the verified payload (magic `0x93c7d375`, timestamp in microseconds, channel, then per feed: id, price `0`, exponent `4`, confidence `5`), checked byte for byte against a real BNB testnet update, and stores each feed's latest price and time in TintPrices' own storage when newer than what it holds.
+- `updatePyth(bytes[] updates)` is guarded against re-entry, sends every update to Pyth Pro's `verifyUpdate` and checks the returned signer first, then reads the verified payload (magic `0x93c7d375`, timestamp in microseconds, channel, then per feed: id, price `0`, exponent `4`, confidence `5`), checked byte for byte against a real BNB testnet update, and stores each feed's latest price and time in TintPrices' own storage when newer than what it holds.
 - `currentPrice(token)` reads that stored price, with the same checks as today: positive, no older than the source's `maxAge`, confidence within 1%, normalised to 8 decimals.
 - `pythUpdateFee(updates)` returns `verification_fee() × updates.length` (0 today).
-- A Pyth source keeps using `Source.pythId`, now holding the numeric Pro feed id. The owner points TintPrices at the Pro contract with a new `setPythPro(address)` and re-sets the 12 live sources with their Pro ids, using `pnpm upgrade-prices:bsc-testnet`. Fixed sources are untouched.
-- Storage: the existing `pyth` slot now holds the Pro contract (both are addresses) and the ERC-7201 struct gains `mapping(uint32 => StoredPrice)`; the upgrade plugin checks the layout against the deployed version. Version becomes 1.1.1.
+- A Pyth source keeps using `Source.pythId`, now holding the numeric Pro feed id. The Pro contract's address is an immutable of the implementation (`PYTH_PRO`, a constructor argument), so `updatePyth` reads no storage before calling it; moving to another Pyth contract is an owner upgrade. The owner re-sets the 12 live sources with their Pro ids, using `pnpm upgrade-prices:bsc-testnet`. Fixed sources are untouched.
+- Storage: the existing `pyth` slot is kept as an unused `address` for the layout, and the ERC-7201 struct gains `mapping(uint32 => StoredPrice)`; the upgrade plugin checks the layout against the deployed version. Version becomes 1.1.1.
 - The pool does not change: same interface, same calls, same order.
 - Web: `/api/prices` fetches the swap's update from Pyth Pro's `latest_price` (EVM format) instead of Hermes. Displayed prices and the chart keep their current sources.
 
@@ -61,7 +61,7 @@ Browser (swap)                  Next.js /api/prices                Pyth Pro API
 - Live-priced swaps work again on BNB testnet, still verified on chain from Pyth.
 - TintPrices now keeps its own copy of each verified price. A price is only as fresh as the last swap's update, which every swap attaches anyway.
 - No new package: Pyth's Solidity Pro library ships only through Foundry, so TintPrices reads the short payload itself (about 50 lines). The Core SDK (`@pythnetwork/pyth-sdk-solidity`) is removed with the Core code path, together with `PythMock` in tests, replaced by `PythProMock`.
-- Removed: `TintPrices`' Core calls (`getUpdateFee`, `updatePriceFeeds`, `getPriceUnsafe`), the `pyth()` getter is replaced by `pythPro()`, and `storedPrice(feedId)` is added, the Hermes update call in `lib/pyth.server.ts` (Hermes stays only for displayed prices, until those also move).
+- Removed: `TintPrices`' Core calls (`getUpdateFee`, `updatePriceFeeds`, `getPriceUnsafe`), the `pyth()` getter is replaced by `PYTH_PRO()`, and `storedPrice(feedId)` is added, the Hermes update call in `lib/pyth.server.ts` (Hermes stays only for displayed prices, until those also move).
 - Web config gains each token's numeric Pro id next to its Hermes id.
 - Operations: the owner runs the upgrade and source re-set (a script, as with the faucet upgrade). The deployment record and token list are regenerated.
 - Risk: the 7 January 2027 signing key rotation. Checked during the build; if integrators must act, the record is amended before the rotation.

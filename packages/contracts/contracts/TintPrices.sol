@@ -11,7 +11,7 @@ import {ITintPrices} from "./interfaces/ITintPrices.sol";
 contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2StepUpgradeable, ReentrancyGuardTransient {
     /// @custom:storage-location erc7201:tintswap.storage.TintPrices
     struct TintPricesStorage {
-        IPythPro pyth;
+        address pyth;
         mapping(address token => Source) sources;
         mapping(uint32 feedId => StoredPrice) stored;
     }
@@ -35,23 +35,19 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     bytes32 private constant _TINT_PRICES_STORAGE_LOCATION =
         0xc36476af29b3740a1bd3743376337bb31b1a520374f0933943720fb1e8e31500;
 
+    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
+    IPythPro public immutable PYTH_PRO;
+
     /// @custom:oz-upgrades-unsafe-allow constructor
-    constructor() {
+    constructor(IPythPro pythPro_) {
+        if (address(pythPro_) == address(0)) revert ZeroAddress();
+        PYTH_PRO = pythPro_;
         _disableInitializers();
     }
 
-    function initialize(address initialOwner, IPythPro pythPro_) external initializer {
-        if (address(pythPro_) == address(0)) revert ZeroAddress();
+    function initialize(address initialOwner) external initializer {
         __Ownable_init(initialOwner);
         __Ownable2Step_init();
-        _getTintPricesStorage().pyth = pythPro_;
-        emit PythProSet(address(pythPro_));
-    }
-
-    function setPythPro(IPythPro pythPro_) external onlyOwner {
-        if (address(pythPro_) == address(0)) revert ZeroAddress();
-        _getTintPricesStorage().pyth = pythPro_;
-        emit PythProSet(address(pythPro_));
     }
 
     function setFixedSource(address token, uint64 price) external onlyOwner {
@@ -76,14 +72,17 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function updatePyth(bytes[] calldata updates) external payable nonReentrant {
-        IPythPro oracle = _getTintPricesStorage().pyth;
-        uint256 each = _verificationFee(oracle);
+        uint256 each = _verificationFee();
         uint256 fee = each * updates.length;
         if (msg.value != fee) revert WrongUpdateFee(msg.value, fee);
+        bytes[] memory payloads = new bytes[](updates.length);
         for (uint256 i = 0; i < updates.length; ++i) {
-            (bytes memory payload, address signer) = oracle.verifyUpdate{value: each}(updates[i]);
+            address signer;
+            (payloads[i], signer) = PYTH_PRO.verifyUpdate{value: each}(updates[i]);
             if (signer == address(0)) revert UnreadableUpdate();
-            _store(payload);
+        }
+        for (uint256 i = 0; i < payloads.length; ++i) {
+            _store(payloads[i]);
         }
     }
 
@@ -96,15 +95,11 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function pythUpdateFee(bytes[] calldata updates) external view returns (uint256) {
-        return _verificationFee(_getTintPricesStorage().pyth) * updates.length;
+        return _verificationFee() * updates.length;
     }
 
     function sourceOf(address token) external view returns (Source memory) {
         return _getTintPricesStorage().sources[token];
-    }
-
-    function pythPro() external view returns (address) {
-        return address(_getTintPricesStorage().pyth);
     }
 
     function storedPrice(uint32 feedId) external view returns (StoredPrice memory) {
@@ -161,8 +156,8 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
         return (_normalise(token, uint256(uint64(latest.price)), latest.exponent), latest.publishTime);
     }
 
-    function _verificationFee(IPythPro oracle) private view returns (uint256) {
-        (bool ok, bytes memory answer) = address(oracle).staticcall(abi.encodeWithSelector(_VERIFICATION_FEE));
+    function _verificationFee() private view returns (uint256) {
+        (bool ok, bytes memory answer) = address(PYTH_PRO).staticcall(abi.encodeWithSelector(_VERIFICATION_FEE));
         if (!ok || answer.length != 32) revert UnreadableUpdate();
         return abi.decode(answer, (uint256));
     }
