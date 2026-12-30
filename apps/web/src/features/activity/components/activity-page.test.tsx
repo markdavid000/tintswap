@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedCopy } from "@/components/shared/copy";
 import { findToken } from "@/config/tokens";
+import type { HiddenBalances } from "@/hooks/use-hidden-balances";
 import type { RecentActivity } from "@/hooks/use-recent-activity";
 import type { WalletState } from "@/hooks/use-wallet";
 import { activityCopy } from "../copy";
@@ -19,7 +20,10 @@ const state = vi.hoisted(() => ({
   activity: { status: "loading" } as RecentActivity,
   switchNetwork: vi.fn(),
   user: undefined as string | null | undefined,
+  hidden: { status: "none" } as HiddenBalances,
 }));
+
+vi.mock("@/hooks/use-hidden-balances", () => ({ useHiddenBalances: () => state.hidden }));
 
 vi.mock("@/hooks/use-recent-activity", () => ({
   useRecentActivity: (user: string | null) => {
@@ -43,6 +47,34 @@ describe("ActivityPage", () => {
   beforeEach(() => {
     state.wallet = { status: "connected", address: ME };
     state.activity = { status: "loading" };
+    state.hidden = { status: "none" };
+  });
+
+  it("offers the statement once there is something to save, for what the filter shows", () => {
+    const download = () => screen.getByRole("button", { name: activityCopy.statement.download });
+    const { rerender } = render(<ActivityPage />);
+    expect(download()).toBeDisabled();
+    state.activity = {
+      status: "ready",
+      checkedAt: NOW,
+      entries: [{ kind: "swap", hash: `0x${"1".repeat(64)}`, time: NOW - 60, tokens: [usdt, btc] }],
+    };
+    rerender(<ActivityPage />);
+    expect(download()).toBeEnabled();
+    expect(download()).toHaveAccessibleDescription(activityCopy.statement.hint);
+    fireEvent.click(screen.getByRole("radio", { name: activityCopy.filters.send }));
+    expect(download()).toBeDisabled();
+    state.hidden = { status: "revealed", amounts: new Map([["USDT", 1n]]) };
+    rerender(<ActivityPage />);
+    expect(download()).toBeEnabled();
+  });
+
+  it("hides the statement button without a wallet", () => {
+    state.wallet = { status: "disconnected" };
+    render(<ActivityPage />);
+    expect(
+      screen.queryByRole("button", { name: activityCopy.statement.download })
+    ).not.toBeInTheDocument();
   });
 
   it("asks for a wallet first and looks nothing up without one", () => {

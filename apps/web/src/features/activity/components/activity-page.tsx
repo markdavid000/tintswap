@@ -6,6 +6,7 @@ import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { sharedCopy } from "@/components/shared/copy";
 import { Segmented } from "@/components/shared/segmented";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ReceiveIcon } from "@/components/ui/icons";
 import { activityCopy } from "../copy";
 import { useActivityPage } from "../hooks/use-activity-page";
 import { type ActivityFilter, dayLabel } from "../lib/group";
@@ -54,10 +55,28 @@ export function ActivityPage() {
           <h1 className="text-3xl font-semibold text-foreground">{activityCopy.title}</h1>
           <p className="text-muted-foreground">{activityCopy.intro}</p>
         </div>
-        {page.activity.status === "ready" && page.total > 0 && (
-          <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-            {activityCopy.count(page.total)}
-          </span>
+        {status === "connected" && (
+          <div className="flex items-center gap-3">
+            {page.activity.status === "ready" && page.total > 0 && (
+              <span className="text-sm font-semibold text-muted-foreground tabular-nums">
+                {activityCopy.count(page.total)}
+              </span>
+            )}
+            <Button
+              variant="outline"
+              className="disabled:text-muted-foreground disabled:hover:bg-surface"
+              onClick={page.statement.start}
+              disabled={page.statement.disabled}
+              aria-busy={page.statement.working || undefined}
+              aria-describedby="statement-hint"
+            >
+              <ReceiveIcon />
+              {activityCopy.statement.download}
+            </Button>
+            <span id="statement-hint" className="sr-only">
+              {activityCopy.statement.hint}
+            </span>
+          </div>
         )}
       </header>
 
