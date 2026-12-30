@@ -123,13 +123,13 @@ describe("ShieldCard", () => {
     state.wallet = { status: "connected", address: ME };
     state.visible = { status: "ready", amount: 250_000_000n };
     renderCard();
-    expect(screen.getByText(shieldCopy.balance("250", "tUSDT"))).toBeInTheDocument();
+    expect(screen.getByText(shieldCopy.balance("250", "USDT"))).toBeInTheDocument();
     type("300");
     expect(
-      screen.getByRole("button", { name: shieldCopy.button.notEnough("tUSDT") })
+      screen.getByRole("button", { name: shieldCopy.button.notEnough("USDT") })
     ).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.max }));
-    fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.shield("tUSDT") }));
+    fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.shield("USDT") }));
     expect(state.start).toHaveBeenCalledWith({ mode: "shield", token: usdt, amount: 250_000_000n });
   });
 
@@ -137,9 +137,10 @@ describe("ShieldCard", () => {
     state.wallet = { status: "connected", address: ME };
     state.visible = { status: "ready", amount: 0n };
     renderCard();
-    expect(
-      screen.getByRole("link", { name: shieldCopy.button.getTokens("tUSDT") })
-    ).toHaveAttribute("href", "/faucet");
+    expect(screen.getByRole("link", { name: shieldCopy.button.getTokens("USDT") })).toHaveAttribute(
+      "href",
+      "/faucet"
+    );
   });
 
   it("keeps a little BNB for fees", () => {
@@ -165,7 +166,7 @@ describe("ShieldCard", () => {
     fireEvent.click(screen.getByRole("radio", { name: shieldCopy.modes.unshield }));
     type("5", shieldCopy.from.unshield);
     expect(screen.getByText(shieldCopy.note.unshield)).toBeInTheDocument();
-    expect(screen.getByText(shieldCopy.visibleAmount("5", "tUSDT"))).toBeInTheDocument();
+    expect(screen.getByText(shieldCopy.visibleAmount("5", "USDT"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.reveal }));
     expect(reveal).toHaveBeenCalled();
   });
@@ -207,7 +208,7 @@ describe("ShieldCard", () => {
     if (!usdt) throw new Error("USDT missing");
     act(() => state.done?.({ mode: "shield", token: usdt, amount: 10_000_000n, receipt: UNWRAP }));
     expect(screen.getByLabelText(shieldCopy.amountLabel(shieldCopy.from.shield))).toHaveValue("");
-    expect(state.success).toHaveBeenCalledWith(shieldCopy.shielded("10", "tUSDT"), {
+    expect(state.success).toHaveBeenCalledWith(shieldCopy.shielded("10", "USDT"), {
       id: "shield",
     });
   });

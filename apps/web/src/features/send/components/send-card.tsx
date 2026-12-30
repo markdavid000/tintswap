@@ -164,7 +164,7 @@ function WhoSees({
 }: {
   account: string | null;
   recipient: string | null;
-  shown: string;
+  shown: string | null;
 }) {
   const blank = (
     <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-muted-foreground">
@@ -182,14 +182,14 @@ function WhoSees({
           avatar={account ? <AddressAvatar address={account} className="size-9" /> : blank}
           name={sendCopy.whoYou}
         >
-          {shown}
+          {shown ?? <span className="font-normal text-muted-foreground">{sendCopy.whoSeesIt}</span>}
         </WhoRow>
         <WhoRow
           avatar={recipient ? <AddressAvatar address={recipient} className="size-9" /> : blank}
-          name={recipient ? shortAddress(recipient) : sendCopy.whoThemEmpty}
-          help={sendCopy.whoThem}
+          name={recipient ? shortAddress(recipient) : sendCopy.whoThem}
+          help={recipient ? sendCopy.whoThem : sendCopy.whoThemEmpty}
         >
-          {shown}
+          {shown ?? <span className="font-normal text-muted-foreground">{sendCopy.whoSeesIt}</span>}
         </WhoRow>
         <WhoRow
           avatar={
@@ -200,7 +200,7 @@ function WhoSees({
           name={sendCopy.whoEveryone}
           help={sendCopy.whoEveryoneHelp}
         >
-          <Tint sealed>{shown}</Tint>
+          <Tint sealed>{shown ?? sendCopy.whoPlaceholder}</Tint>
         </WhoRow>
       </ul>
     </aside>
@@ -211,14 +211,10 @@ export function SendCard() {
   const card = useSendCard();
   const amountId = useId();
   const toId = useId();
-  const shown = card.token
-    ? sendCopy.balance(
-        card.amount !== null && card.amount > 0n
-          ? formatAmount(card.amount, card.token.decimals)
-          : "0",
-        card.token.symbol
-      )
-    : "0";
+  const shown =
+    card.token && card.amount !== null && card.amount > 0n
+      ? sendCopy.balance(formatAmount(card.amount, card.token.decimals), card.token.symbol)
+      : null;
 
   return (
     <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5">

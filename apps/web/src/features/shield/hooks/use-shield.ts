@@ -20,7 +20,7 @@ import {
 import { appChain } from "@/config/chain";
 import type { AppToken } from "@/config/tokens";
 import { type ActionStep, useAction } from "@/hooks/use-action";
-import { NATIVE_KEY, toPublicUnits, visibleSymbol } from "@/hooks/use-public-balance";
+import { NATIVE_KEY, toPublicUnits } from "@/hooks/use-public-balance";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
 import { formatAmount } from "@/lib/amount";
@@ -51,8 +51,7 @@ function now() {
 
 export function shieldDoneLabel(outcome: ShieldOutcome) {
   const label = outcome.mode === "shield" ? shieldCopy.shielded : shieldCopy.unshielded;
-  const symbol = outcome.mode === "shield" ? visibleSymbol(outcome.token) : outcome.token.symbol;
-  return label(formatAmount(outcome.amount, outcome.token.decimals), symbol);
+  return label(formatAmount(outcome.amount, outcome.token.decimals), outcome.token.symbol);
 }
 
 export function useShieldActions(
