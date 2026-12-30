@@ -100,10 +100,9 @@ describe("ShieldCard", () => {
     state.pending = null;
   });
 
-  it("sits under the Shield tab and walks from an amount to connecting", () => {
+  it("walks from an amount to connecting", () => {
     renderCard();
-    expect(screen.getByRole("link", { name: "Shield" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Swap" })).toHaveAttribute("href", "/swap");
+    expect(screen.getByRole("region", { name: shieldCopy.title })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: shieldCopy.button.enterAmount })).toBeDisabled();
     type("12a");
     expect(screen.getByLabelText(shieldCopy.amountLabel(shieldCopy.from.shield))).toHaveValue("");

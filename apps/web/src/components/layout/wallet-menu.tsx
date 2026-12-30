@@ -83,6 +83,7 @@ export function WalletMenu() {
           onCopy={() => void copyAddress(state.address)}
           onSwitchWallet={switchWallet}
           onDisconnect={disconnect}
+          onNavigate={() => setAccountOpen(false)}
         />
       </PopoverContent>
     </Popover>

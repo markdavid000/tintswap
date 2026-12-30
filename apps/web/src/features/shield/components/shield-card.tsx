@@ -7,7 +7,6 @@ import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
-import { TradeTabs } from "@/components/shared/trade-tabs";
 import { Button, ButtonLink } from "@/components/ui/button";
 import {
   ArrowDownIcon,
@@ -164,11 +163,7 @@ export function ShieldCard() {
       : "0";
 
   return (
-    <TradeCard
-      title={shieldCopy.title}
-      tabs={<TradeTabs active="shield" />}
-      className="max-w-[520px]"
-    >
+    <TradeCard title={shieldCopy.title} className="max-w-[520px]">
       <Segmented
         label={shieldCopy.modeLabel}
         value={card.mode}

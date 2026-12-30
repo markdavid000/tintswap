@@ -3,6 +3,12 @@ export const layoutCopy = {
   brand: { name: "tintswap" },
   nav: "Main",
   trade: "Trade",
+  tradeMenu: {
+    label: "Trade options",
+    swap: "Swap",
+    swapHelp: "Trade one hidden token for another",
+  },
+  shield: "Shield",
   faucet: "Faucet",
   connect: "Connect",
   switchNetwork: "Wrong network",
@@ -42,6 +48,5 @@ export const layoutCopy = {
   activityView: "View on BscScan",
   justNow: "Just now",
   receive: "Receive",
-  soon: "Soon",
   receiveHint: "Share your address to receive tokens. Only send tokens on BNB Chain testnet.",
 };

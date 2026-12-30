@@ -4,7 +4,6 @@ import { cn } from "cn";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
-import { TradeTabs } from "@/components/shared/trade-tabs";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ArrowDownIcon, ChartIcon } from "@/components/ui/icons";
 import { usePriceChart } from "../hooks/use-price-chart";
@@ -92,7 +91,6 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
         )}
         <TradeCard
           title={swapCopy.title}
-          tabs={<TradeTabs active="swap" />}
           className={cn(
             "relative z-10",
             stage ? "pointer-events-auto animate-enter-up [animation-delay:420ms]" : "max-w-[520px]"

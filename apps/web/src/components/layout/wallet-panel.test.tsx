@@ -28,7 +28,7 @@ const activity = vi.hoisted(() => ({
 
 vi.mock("@/hooks/use-recent-activity", () => ({ useRecentActivity: () => activity.value }));
 
-function Harness(props: { onCopy: () => void; onDisconnect: () => void }) {
+function Harness(props: { onCopy: () => void; onDisconnect: () => void; onNavigate?: () => void }) {
   const [view, setView] = useState<WalletView>("home");
   const [open, setOpen] = useState(false);
   return (
@@ -41,6 +41,7 @@ function Harness(props: { onCopy: () => void; onDisconnect: () => void }) {
       onCopy={props.onCopy}
       onSwitchWallet={vi.fn()}
       onDisconnect={props.onDisconnect}
+      onNavigate={props.onNavigate ?? vi.fn()}
     />
   );
 }
@@ -57,10 +58,21 @@ describe("WalletPanel", () => {
     expect(screen.getByText(layoutCopy.testnet)).toBeInTheDocument();
     expect(screen.getByText("0x300F…Ac77")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: layoutCopy.receive })).toBeEnabled();
-    expect(screen.getByRole("button", { name: new RegExp(layoutCopy.send) })).toBeDisabled();
+    expect(screen.getByRole("link", { name: layoutCopy.send })).toHaveAttribute("href", "/send");
+    expect(screen.getByRole("link", { name: layoutCopy.shield })).toHaveAttribute(
+      "href",
+      "/shield"
+    );
     expect(screen.getByRole("region", { name: layoutCopy.recentActivity })).toHaveTextContent(
       layoutCopy.noActivity
     );
+  });
+
+  it("closes the panel when you go to send or shield", () => {
+    const onNavigate = vi.fn();
+    render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole("link", { name: layoutCopy.shield }));
+    expect(onNavigate).toHaveBeenCalledOnce();
   });
 
   it("hides revealed balances again from settings, and reveals hidden ones", () => {

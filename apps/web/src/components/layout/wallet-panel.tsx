@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArrowLeftIcon,
@@ -58,7 +59,11 @@ interface WalletPanelProps {
   onCopy: () => void;
   onSwitchWallet: () => void;
   onDisconnect: () => void;
+  onNavigate: () => void;
 }
+
+const TILE =
+  "flex h-[104px] cursor-pointer flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent transition-[background-color,scale] outline-none hover:bg-accent/15 focus-visible:ring-4 focus-visible:ring-accent/25 active:scale-[0.98]";
 
 const ROUND_BUTTON =
   "inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-surface-2 hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25 data-[state=open]:bg-surface-2";
@@ -231,6 +236,7 @@ function HomeView({
   onCopy,
   onSwitchWallet,
   onDisconnect,
+  onNavigate,
 }: WalletPanelProps) {
   return (
     <div className={cn("px-4 pt-4 pb-4", view === "home" && "animate-view-back")}>
@@ -292,26 +298,19 @@ function HomeView({
         {shortAddress(address)}
         <CopyIcon className="size-[18px] text-muted-foreground opacity-0 transition-opacity group-hover/address:opacity-100 group-focus-visible/address:opacity-100" />
       </button>
-      <div className="mt-5 grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          disabled
-          className="relative flex h-[104px] cursor-default flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent opacity-60"
-        >
+      <div className="mt-5 grid grid-cols-3 gap-2.5">
+        <Link href="/send" onClick={onNavigate} className={TILE}>
           <SendIcon className="size-7" />
           <span className="text-lg font-semibold">{layoutCopy.send}</span>
-          <span className="absolute top-3 right-3 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-            {layoutCopy.soon}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onView("receive")}
-          className="flex h-[104px] cursor-pointer flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent transition-[background-color,scale] hover:bg-accent/15 active:scale-[0.98]"
-        >
+        </Link>
+        <button type="button" onClick={() => onView("receive")} className={TILE}>
           <ReceiveIcon className="size-7" />
           <span className="text-lg font-semibold">{layoutCopy.receive}</span>
         </button>
+        <Link href="/shield" onClick={onNavigate} className={TILE}>
+          <EyeClosedIcon className="size-7" />
+          <span className="text-lg font-semibold">{layoutCopy.shield}</span>
+        </Link>
       </div>
       <ActivitySection address={address} />
     </div>
