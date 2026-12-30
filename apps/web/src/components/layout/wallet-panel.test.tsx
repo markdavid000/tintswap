@@ -94,7 +94,7 @@ describe("WalletPanel", () => {
     );
     expect(screen.getByRole("link", { name: layoutCopy.seeAll })).toHaveAttribute(
       "href",
-      "/activity"
+      "/portfolio/activity"
     );
   });
 

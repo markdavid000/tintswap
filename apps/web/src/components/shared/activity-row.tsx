@@ -19,12 +19,6 @@ function timeAgo(seconds: number, now: number) {
   return format.format(-Math.floor(elapsed / 86_400), "day");
 }
 
-function clockTime(seconds: number) {
-  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
-    seconds * 1000
-  );
-}
-
 function activityTitle(entry: Activity) {
   switch (entry.kind) {
     case "swap":
@@ -79,11 +73,10 @@ interface ActivityRowProps {
   entry: Activity;
   now: number;
   size?: keyof typeof SIZES;
-  time?: "ago" | "clock";
   detail?: string;
 }
 
-export function ActivityRow({ entry, now, size = "sm", time = "ago", detail }: ActivityRowProps) {
+export function ActivityRow({ entry, now, size = "sm", detail }: ActivityRowProps) {
   const shown = entry.kind === "bnb" ? [] : entry.tokens.slice(0, 2);
   const title = activityTitle(entry);
   const shownDetail = detail ?? activityDetail(entry);
@@ -125,7 +118,7 @@ export function ActivityRow({ entry, now, size = "sm", time = "ago", detail }: A
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-          {time === "clock" ? clockTime(entry.time) : timeAgo(entry.time, now)}
+          {timeAgo(entry.time, now)}
           <ArrowRightUpIcon className="size-3.5 transition-transform group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5" />
         </span>
       </a>

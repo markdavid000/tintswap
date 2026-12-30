@@ -374,7 +374,7 @@ function ActivitySection({ address, onNavigate }: { address: string; onNavigate:
       <div className="flex items-center justify-between px-1">
         <h3 className="text-base font-semibold">{layoutCopy.recentActivity}</h3>
         <Link
-          href="/activity"
+          href="/portfolio/activity"
           onClick={onNavigate}
           className="rounded-full text-sm font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25"
         >
