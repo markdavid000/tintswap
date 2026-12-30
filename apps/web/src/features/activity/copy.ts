@@ -43,6 +43,16 @@ export const activityCopy = {
     received: "Received",
     app: "Used an app",
     proof: "Proved a balance",
+    limit: {
+      placed: "Placed a limit order",
+      tried: "Checked a limit order",
+      cancelled: "Closed a limit order",
+    },
+    plan: {
+      created: "Scheduled buys",
+      ran: "Scheduled buy",
+      cancelled: "Stopped scheduled buys",
+    },
   },
   amounts: {
     hidden: "Amounts hidden",
@@ -108,6 +118,8 @@ export const activityCopy = {
       unshield: "Unshield",
       send: "Send",
       proof: "Balance proof",
+      limit: "Limit order",
+      plan: "Scheduled buy",
       balance: "Hidden balance",
     },
     notes: {

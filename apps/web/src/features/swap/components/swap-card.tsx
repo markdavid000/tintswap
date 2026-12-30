@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
@@ -67,7 +68,12 @@ const ACTIVE: ReadonlySet<SwapButton["kind"]> = new Set([
   "balance-failed",
 ]);
 
-export function SwapCard({ stage = false }: { stage?: boolean }) {
+interface SwapCardProps {
+  stage?: boolean;
+  heading?: ReactNode;
+}
+
+export function SwapCard({ stage = false, heading }: SwapCardProps) {
   const card = useSwapCard();
   const chart = usePriceChart(card.sell.token, card.buy.token);
   const chartOpen = !stage && chart.open;
@@ -97,6 +103,7 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
         )}
         <TradeCard
           title={swapCopy.title}
+          heading={heading}
           className={cn(
             "relative z-10",
             stage ? "pointer-events-auto animate-enter-up [animation-delay:420ms]" : "max-w-[520px]"

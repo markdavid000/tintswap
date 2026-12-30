@@ -45,7 +45,11 @@ function NavMenu({ href, label, listLabel, items }: NavMenuProps) {
   );
 }
 
-const TRADE_ITEMS = [{ href: "/swap", label: layoutCopy.tradeMenu.swap }] as const;
+const TRADE_ITEMS = [
+  { href: "/swap", label: layoutCopy.tradeMenu.swap },
+  { href: "/limit", label: layoutCopy.tradeMenu.limit },
+  { href: "/scheduled", label: layoutCopy.tradeMenu.scheduled },
+] as const;
 const PORTFOLIO_ITEMS = [
   { href: "/portfolio/overview", label: layoutCopy.portfolioMenu.overview },
   { href: "/portfolio/tokens", label: layoutCopy.portfolioMenu.tokens },

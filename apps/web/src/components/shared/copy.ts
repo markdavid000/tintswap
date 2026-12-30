@@ -15,6 +15,16 @@ export const sharedCopy = {
     sendDetail: (amount: string, symbol: string, to: string) => `${amount} ${symbol} to ${to}`,
     proof: (symbol: string) => `Proved a ${symbol} balance`,
     proofDetail: (amount: string, symbol: string) => `At least ${amount} ${symbol}`,
+    limit: {
+      placed: (a: string, b: string) => `Limit order from ${a} to ${b}`,
+      tried: (a: string, b: string) => `Checked a limit order from ${a} to ${b}`,
+      cancelled: (a: string, b: string) => `Closed a limit order from ${a} to ${b}`,
+    },
+    plan: {
+      created: (a: string, b: string) => `Scheduled buys of ${b} with ${a}`,
+      ran: (a: string, b: string) => `Scheduled buy of ${b} with ${a}`,
+      cancelled: (a: string, b: string) => `Stopped scheduled buys of ${b} with ${a}`,
+    },
     more: (count: number) => `+${count} more`,
     view: "View on BscScan",
     justNow: "Just now",
@@ -71,5 +81,11 @@ export const sharedCopy = {
       forgetting: "Forgetting your test account…",
       forgotten: "Test account forgotten",
     },
+  },
+  tradeTabs: {
+    label: "Ways to trade",
+    swap: "Swap",
+    limit: "Limit",
+    scheduled: "Scheduled",
   },
 };

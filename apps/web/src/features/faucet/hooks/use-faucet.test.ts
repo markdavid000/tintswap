@@ -42,7 +42,7 @@ vi.mock("@/hooks/use-wallet", () => ({
     switchNetwork: vi.fn(),
   }),
 }));
-vi.mock("./use-now", () => ({ useNow: () => NOW }));
+vi.mock("@/hooks/use-now", () => ({ useNow: () => NOW }));
 vi.mock("@/lib/fee-drip", () => ({ requestFeeDrip: state.relay }));
 vi.mock("wagmi", () => ({
   useConfig: () => ({}),

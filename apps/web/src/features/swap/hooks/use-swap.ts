@@ -23,6 +23,7 @@ import { toPublicUnits } from "@/hooks/use-public-balance";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
 import { NoWalletError } from "@/lib/errors";
+import { freshUpdates } from "@/lib/price-updates";
 import { swapCopy } from "../copy";
 import { buildSwapRequest } from "../lib/swap-request";
 import { transferHandle } from "../lib/swap-result";
@@ -48,25 +49,6 @@ export interface SwapOutcome {
   received: Hex | null;
   refunded: Hex | null;
   receipt: Hash;
-}
-
-function readUpdates(body: unknown): Hex[] {
-  if (typeof body !== "object" || body === null || !("updates" in body)) {
-    throw new Error("The price service sent no updates.");
-  }
-  const updates = body.updates;
-  if (!Array.isArray(updates) || !updates.every((item) => /^0x[0-9a-f]*$/i.test(String(item)))) {
-    throw new Error("The price service sent unreadable updates.");
-  }
-  return updates.map((item) => item as Hex);
-}
-
-async function freshUpdates(tokens: readonly AppToken[]): Promise<Hex[]> {
-  const ids = tokens.flatMap((token) => (token.price.kind === "pyth" ? [token.price.priceId] : []));
-  if (ids.length === 0) return [];
-  const response = await fetch(`/api/prices?ids=${ids.join(",")}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(`Prices answered ${response.status}.`);
-  return readUpdates(await response.json());
 }
 
 function poolFor(plan: SwapPlan): Address {

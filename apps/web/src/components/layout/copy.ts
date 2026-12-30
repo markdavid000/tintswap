@@ -6,6 +6,8 @@ export const layoutCopy = {
   tradeMenu: {
     label: "Trade options",
     swap: "Swap",
+    limit: "Limit",
+    scheduled: "Scheduled",
   },
   portfolio: "Portfolio",
   portfolioMenu: {

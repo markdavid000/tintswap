@@ -8,6 +8,8 @@ const copy = privacyCopy.record;
 export function publicDetail(entry: Activity): string {
   switch (entry.kind) {
     case "swap":
+    case "limit":
+    case "plan":
       return copy.swap;
     case "send":
       return copy.send(shortAddress(entry.to));

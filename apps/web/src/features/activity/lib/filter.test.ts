@@ -57,6 +57,31 @@ const all = [swap, shield, claim, received, sent, app];
 
 const ids = (keep: (item: ActivityItem) => boolean) => all.filter(keep).map((item) => item.id);
 
+describe("limit and plan entries", () => {
+  const order: ActivityItem = {
+    id: "order",
+    source: "app",
+    hash: hash("7"),
+    time: NOW - 10,
+    entry: { kind: "limit", step: "placed", hash: hash("7"), time: NOW - 10, tokens: [usdt, btc] },
+  };
+  const plan: ActivityItem = {
+    id: "plan",
+    source: "app",
+    hash: hash("8"),
+    time: NOW - 20,
+    entry: { kind: "plan", step: "ran", hash: hash("8"), time: NOW - 20, tokens: [usdt, btc] },
+  };
+
+  it("counts them as swaps with hidden amounts and names the step", () => {
+    expect(matchesType(order, "swap")).toBe(true);
+    expect(matchesType(plan, "swap")).toBe(true);
+    expect(describeItem(order).title).toBe("Placed a limit order");
+    expect(describeItem(plan).title).toBe("Scheduled buy");
+    expect(describeItem(order).amount).toEqual({ kind: "hidden", label: "USDT and BTC" });
+  });
+});
+
 describe("proof entries", () => {
   const proof: ActivityItem = {
     id: "proof",
