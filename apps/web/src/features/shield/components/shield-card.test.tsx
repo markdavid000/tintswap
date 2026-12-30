@@ -32,6 +32,9 @@ vi.mock("@/hooks/use-public-balance", async (original) => ({
   usePublicBalance: () => state.visible,
 }));
 vi.mock("@/hooks/use-hidden-balance", () => ({ useHiddenBalance: () => state.hidden }));
+vi.mock("@/hooks/use-public-balances", () => ({
+  usePublicBalances: () => ({ status: "none" }),
+}));
 vi.mock("@/hooks/use-hidden-balances", () => ({
   useHiddenBalances: () => ({ status: "none" }),
 }));
@@ -121,13 +124,13 @@ describe("ShieldCard", () => {
     state.wallet = { status: "connected", address: ME };
     state.visible = { status: "ready", amount: 250_000_000n };
     renderCard();
-    expect(screen.getByText(shieldCopy.balance("250", "USDT"))).toBeInTheDocument();
+    expect(screen.getByText(shieldCopy.balance("250", "tUSDT"))).toBeInTheDocument();
     type("300");
     expect(
-      screen.getByRole("button", { name: shieldCopy.button.notEnough("USDT") })
+      screen.getByRole("button", { name: shieldCopy.button.notEnough("tUSDT") })
     ).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.max }));
-    fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.shield("USDT") }));
+    fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.shield("tUSDT") }));
     expect(state.start).toHaveBeenCalledWith({ mode: "shield", token: usdt, amount: 250_000_000n });
   });
 
@@ -135,10 +138,9 @@ describe("ShieldCard", () => {
     state.wallet = { status: "connected", address: ME };
     state.visible = { status: "ready", amount: 0n };
     renderCard();
-    expect(screen.getByRole("link", { name: shieldCopy.button.getTokens("USDT") })).toHaveAttribute(
-      "href",
-      "/faucet"
-    );
+    expect(
+      screen.getByRole("link", { name: shieldCopy.button.getTokens("tUSDT") })
+    ).toHaveAttribute("href", "/faucet");
   });
 
   it("keeps a little BNB for fees", () => {
@@ -164,9 +166,19 @@ describe("ShieldCard", () => {
     fireEvent.click(screen.getByRole("radio", { name: shieldCopy.modes.unshield }));
     type("5", shieldCopy.from.unshield);
     expect(screen.getByText(shieldCopy.note.unshield)).toBeInTheDocument();
-    expect(screen.getByText(shieldCopy.visibleAmount("5", "USDT"))).toBeInTheDocument();
+    expect(screen.getByText(shieldCopy.visibleAmount("5", "tUSDT"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.reveal }));
     expect(reveal).toHaveBeenCalled();
+  });
+
+  it("lists visible tokens to shield and hidden tokens to unshield", () => {
+    renderCard();
+    fireEvent.click(screen.getByRole("button", { name: shieldCopy.pickToken }));
+    expect(screen.getAllByText("tUSDT").length).toBeGreaterThan(0);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.click(screen.getByRole("radio", { name: shieldCopy.modes.unshield }));
+    fireEvent.click(screen.getByRole("button", { name: shieldCopy.pickToken }));
+    expect(screen.queryByText("tUSDT")).not.toBeInTheDocument();
   });
 
   it("says when there is nothing hidden to unshield", () => {
@@ -196,6 +208,8 @@ describe("ShieldCard", () => {
     if (!usdt) throw new Error("USDT missing");
     act(() => state.done?.({ mode: "shield", token: usdt, amount: 10_000_000n, receipt: UNWRAP }));
     expect(screen.getByLabelText(shieldCopy.amountLabel(shieldCopy.from.shield))).toHaveValue("");
-    expect(state.success).toHaveBeenCalledWith(shieldCopy.shielded("10", "USDT"), { id: "shield" });
+    expect(state.success).toHaveBeenCalledWith(shieldCopy.shielded("10", "tUSDT"), {
+      id: "shield",
+    });
   });
 });

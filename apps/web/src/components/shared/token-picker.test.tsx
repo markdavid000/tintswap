@@ -2,15 +2,42 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findToken } from "@/config/tokens";
 import type { HiddenBalances } from "@/hooks/use-hidden-balances";
+import type { PublicBalances } from "@/hooks/use-public-balances";
 import { sharedCopy } from "./copy";
 import { TokenPicker } from "./token-picker";
 
-const holdings = vi.hoisted(() => ({ value: { status: "none" } as HiddenBalances }));
+const holdings = vi.hoisted(() => ({
+  value: { status: "none" } as HiddenBalances,
+  visible: { status: "none" } as PublicBalances,
+}));
 vi.mock("@/hooks/use-hidden-balances", () => ({ useHiddenBalances: () => holdings.value }));
+vi.mock("@/hooks/use-public-balances", () => ({ usePublicBalances: () => holdings.visible }));
 
 describe("TokenPicker", () => {
   beforeEach(() => {
     holdings.value = { status: "none" };
+    holdings.visible = { status: "none" };
+  });
+
+  it("lists the visible versions with visible balances on the visible side", () => {
+    holdings.value = { status: "revealed", amounts: new Map([["USDT", 5_000_000n]]) };
+    holdings.visible = { status: "ready", amounts: new Map([["USDT", 42_000_000n]]) };
+    render(
+      <TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} side="visible" />
+    );
+    const dollars = within(screen.getByRole("region", { name: sharedCopy.groups.dollars }));
+    expect(dollars.getByText("tUSDT")).toBeInTheDocument();
+    expect(dollars.getByText("42")).toBeInTheDocument();
+    expect(dollars.queryByText("5")).not.toBeInTheDocument();
+    expect(screen.getByText("BNB", { selector: "span.text-sm" })).toBeInTheDocument();
+  });
+
+  it("sends a wallet with no visible tokens to the faucet", () => {
+    holdings.visible = { status: "empty" };
+    render(
+      <TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} side="visible" />
+    );
+    expect(screen.getByText(sharedCopy.noVisibleHoldings)).toBeInTheDocument();
   });
 
   it("shows each token once, with the amount you hold beside it", () => {

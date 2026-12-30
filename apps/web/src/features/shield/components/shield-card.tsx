@@ -17,7 +17,7 @@ import {
   InfoCircleIcon,
 } from "@/components/ui/icons";
 import type { AppToken } from "@/config/tokens";
-import { NATIVE_KEY } from "@/hooks/use-public-balance";
+import { NATIVE_KEY, visibleSymbol } from "@/hooks/use-public-balance";
 import { formatAmount } from "@/lib/amount";
 import { type ShieldBalance, type ShieldButton, useShieldCard } from "../hooks/use-shield-card";
 import type { ShieldMode } from "../hooks/use-shield";
@@ -28,12 +28,16 @@ const SHARES = [25, 50, 75, 100] as const;
 const reveal =
   "translate-y-1 opacity-0 transition-[opacity,translate,scale] duration-300 ease-(--ease-out-soft) group-focus-within/panel:translate-y-0 group-focus-within/panel:opacity-100 group-hover/panel:translate-y-0 group-hover/panel:opacity-100";
 
-function buttonText(button: ShieldButton) {
+function shownSymbol(mode: ShieldMode, token: AppToken) {
+  return mode === "shield" ? visibleSymbol(token) : token.symbol;
+}
+
+function buttonText(button: ShieldButton, mode: ShieldMode) {
   switch (button.kind) {
     case "select-token":
       return shieldCopy.button.selectToken;
     case "get-tokens":
-      return shieldCopy.button.getTokens(button.token.symbol);
+      return shieldCopy.button.getTokens(shownSymbol(mode, button.token));
     case "nothing-hidden":
       return shieldCopy.button.nothingHidden(button.token.symbol);
     case "enter-amount":
@@ -49,12 +53,12 @@ function buttonText(button: ShieldButton) {
     case "balance-failed":
       return shieldCopy.button.balanceFailed;
     case "not-enough":
-      return shieldCopy.button.notEnough(button.token.symbol);
+      return shieldCopy.button.notEnough(shownSymbol(mode, button.token));
     case "keep-fee":
       return shieldCopy.button.keepFee;
     case "go":
       return button.mode === "shield"
-        ? shieldCopy.button.shield(button.token.symbol)
+        ? shieldCopy.button.shield(visibleSymbol(button.token))
         : shieldCopy.button.unshield(button.token.symbol);
   }
 }
@@ -112,7 +116,7 @@ function BalanceLine({
   return (
     <span>
       <span className="sr-only">{shieldCopy.balanceLabel[mode]}</span>
-      {shieldCopy.balance(formatAmount(balance.amount, token.decimals), token.symbol)}
+      {shieldCopy.balance(formatAmount(balance.amount, token.decimals), shownSymbol(mode, token))}
     </span>
   );
 }
@@ -210,7 +214,7 @@ export function ShieldCard() {
             >
               {card.token && <ChainTokenIcon token={card.token} />}
               <span className="text-lg">
-                {card.token ? card.token.symbol : shieldCopy.button.selectToken}
+                {card.token ? shownSymbol(card.mode, card.token) : shieldCopy.button.selectToken}
               </span>
               <ChevronDownIcon className="size-4" />
             </button>
@@ -242,7 +246,7 @@ export function ShieldCard() {
             {card.token &&
               (getsHidden
                 ? shieldCopy.hiddenAmount(received, card.token.symbol)
-                : shieldCopy.visibleAmount(received, card.token.symbol))}
+                : shieldCopy.visibleAmount(received, visibleSymbol(card.token)))}
           </p>
         </div>
       </div>
@@ -275,7 +279,7 @@ export function ShieldCard() {
       )}
       {card.button.kind === "get-tokens" ? (
         <ButtonLink href="/faucet" size="main" className="mt-2">
-          {buttonText(card.button)}
+          {buttonText(card.button, card.mode)}
         </ButtonLink>
       ) : (
         <Button
@@ -288,7 +292,7 @@ export function ShieldCard() {
           }
           onClick={card.press}
         >
-          {card.working ? card.workingLabel : buttonText(card.button)}
+          {card.working ? card.workingLabel : buttonText(card.button, card.mode)}
         </Button>
       )}
       <TokenPicker
@@ -296,6 +300,7 @@ export function ShieldCard() {
         onOpenChange={card.setPicking}
         selected={card.token?.key ?? null}
         onPick={card.pick}
+        side={card.mode === "shield" ? "visible" : "hidden"}
       />
       <ConnectWalletDialog
         open={card.connectOpen}

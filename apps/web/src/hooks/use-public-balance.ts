@@ -13,6 +13,10 @@ export type PublicBalance =
   | { status: "ready"; amount: bigint }
   | { status: "failed"; retry: () => void };
 
+export function visibleSymbol(token: AppToken): string {
+  return token.key === NATIVE_KEY ? token.symbol : token.publicSymbol;
+}
+
 export function toHiddenUnits(token: AppToken, raw: bigint): bigint {
   return raw / 10n ** BigInt(token.publicDecimals - token.decimals);
 }

@@ -6,6 +6,7 @@ export const sharedCopy = {
   selectToken: "Select token",
   chooseToken: "Choose a token",
   noHoldings: "You don't hold any tokens yet.",
+  noVisibleHoldings: "You don't hold any visible tokens yet.",
   getTokens: "Get free test tokens",
   searchTokens: "Search by name or symbol",
   noTokenFound: "No token matches that search",
