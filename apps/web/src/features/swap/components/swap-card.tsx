@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ArrowDownIcon, ChartIcon } from "@/components/ui/icons";
 import { usePriceChart } from "../hooks/use-price-chart";
 import { type SwapButton, useSwapCard } from "../hooks/use-swap-card";
@@ -31,6 +31,16 @@ function buttonText(button: SwapButton) {
         : swapCopy.button.marketClosed(button.token.name);
     case "too-small":
       return swapCopy.button.tooSmall;
+    case "not-enough":
+      return swapCopy.button.notEnough(button.token.symbol);
+    case "get-tokens":
+      return swapCopy.button.getTokens(button.token.symbol);
+    case "reveal":
+      return button.revealing ? swapCopy.button.revealing : swapCopy.button.revealToSwap;
+    case "checking-balance":
+      return swapCopy.button.checkingBalance;
+    case "balance-failed":
+      return swapCopy.button.balanceFailed;
     case "connect":
       return swapCopy.button.connect;
     case "switch":
@@ -45,6 +55,8 @@ const ACTIVE: ReadonlySet<SwapButton["kind"]> = new Set([
   "switch",
   "review",
   "prices-failed",
+  "reveal",
+  "balance-failed",
 ]);
 
 export function SwapCard({ stage = false }: { stage?: boolean }) {
@@ -115,6 +127,7 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
               filled={false}
               onType={(text) => card.typeAmount("sell", text)}
               onPickToken={() => card.setPicking("sell")}
+              balance={{ state: card.balance, onShare: card.fillShare }}
             />
             <button
               type="button"
@@ -141,14 +154,23 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
               {swapCopy.rate(card.rate.base, card.rate.amount, card.rate.quote)}
             </p>
           )}
-          <Button
-            size="main"
-            className="mt-2"
-            disabled={!ACTIVE.has(card.button.kind)}
-            onClick={card.press}
-          >
-            {buttonText(card.button)}
-          </Button>
+          {card.button.kind === "get-tokens" ? (
+            <ButtonLink href="/faucet" size="main" className="mt-2">
+              {buttonText(card.button)}
+            </ButtonLink>
+          ) : (
+            <Button
+              size="main"
+              className="mt-2"
+              disabled={
+                !ACTIVE.has(card.button.kind) ||
+                (card.button.kind === "reveal" && card.button.revealing)
+              }
+              onClick={card.press}
+            >
+              {buttonText(card.button)}
+            </Button>
+          )}
           <TokenPicker
             open={pickingSide !== null}
             onOpenChange={(open) => !open && card.setPicking(null)}
@@ -172,6 +194,12 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
             minimum={card.minimum}
             rate={card.rate}
             address={address}
+            onConfirm={card.confirm}
+            swapping={card.swap.working}
+            swappingLabel={card.swap.label}
+            outcome={card.outcome}
+            result={card.result}
+            locked={card.reviewLocked}
           />
         </TradeCard>
       </div>

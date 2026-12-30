@@ -14,6 +14,8 @@ import {
 import { sharedCopy } from "@/components/shared/copy";
 import { appTokens, type AppToken } from "@/config/tokens";
 import { useAction, type ActionStep } from "@/hooks/use-action";
+import { useRecordActivity, useRefreshActivity } from "@/hooks/use-recent-activity";
+import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
 import { useWallet } from "@/hooks/use-wallet";
 import { FeeDripUnavailableError, NoWalletError, RefusedError } from "@/lib/errors";
 import { faucetCopy } from "../copy";
@@ -98,41 +100,36 @@ export function useFaucet() {
     query: { enabled: account !== undefined, refetchInterval: REFRESH_MS },
   });
 
-  async function send(report: (step: ActionStep) => void, call: FaucetCall) {
+  const refreshBalances = useRefreshHiddenBalances();
+  const refreshActivity = useRefreshActivity();
+  const recordActivity = useRecordActivity();
+
+  async function send(report: (step: ActionStep) => void, call: FaucetCall): Promise<Hash> {
     if (!account) throw new NoWalletError();
     const { maxFeePerGas, maxPriorityFeePerGas } = await estimateFeesPerGas(config);
-    const base = {
-      address: FAUCET,
-      abi: tintFaucetAbi,
-      account,
-      maxFeePerGas,
-      maxPriorityFeePerGas,
-    } as const;
+    const fees = { maxFeePerGas, maxPriorityFeePerGas };
+    const base = { address: FAUCET, abi: tintFaucetAbi, account, type: "eip1559" } as const;
     let hash: Hash;
     if (call.functionName === "claimMany") {
-      const { request } = await simulateContract(config, {
-        ...base,
-        functionName: "claimMany",
-        args: call.args,
-      });
+      const checked = { ...base, functionName: "claimMany", args: call.args } as const;
+      await simulateContract(config, checked);
       report("confirming");
-      hash = await writeContract(config, request);
+      hash = await writeContract(config, { ...checked, ...fees });
     } else if (call.functionName === "claimFeeDrip") {
-      const { request } = await simulateContract(config, { ...base, functionName: "claimFeeDrip" });
+      const checked = { ...base, functionName: "claimFeeDrip" } as const;
+      await simulateContract(config, checked);
       report("confirming");
-      hash = await writeContract(config, request);
+      hash = await writeContract(config, { ...checked, ...fees });
     } else {
-      const { request } = await simulateContract(config, {
-        ...base,
-        functionName: call.functionName,
-        args: call.args,
-      });
+      const checked = { ...base, functionName: call.functionName, args: call.args } as const;
+      await simulateContract(config, checked);
       report("confirming");
-      hash = await writeContract(config, request);
+      hash = await writeContract(config, { ...checked, ...fees });
     }
     report("sending");
     const receipt = await waitForTransactionReceipt(config, { hash });
     if (receipt.status !== "success") throw new Error(`Faucet request ${hash} did not go through.`);
+    return hash;
   }
 
   const claim = useAction({
@@ -141,19 +138,29 @@ export function useFaucet() {
     confirmInWallet: faucetCopy.confirmInWallet,
     done: mode === "hidden" ? faucetCopy.claimedHidden : faucetCopy.claimed,
     run: async (report, tokens: readonly AppToken[]) => {
+      if (!account) throw new NoWalletError();
       const hidden = mode === "hidden";
       const [only] = tokens;
-      if (tokens.length === 1 && only) {
-        await send(report, {
-          functionName: hidden ? "claimConfidential" : "claim",
-          args: [only.address],
-        });
-        return;
-      }
-      await send(report, {
-        functionName: "claimMany",
-        args: [tokens.map((token) => token.address), hidden],
-      });
+      const hash =
+        tokens.length === 1 && only
+          ? await send(report, {
+              functionName: hidden ? "claimConfidential" : "claim",
+              args: [only.address],
+            })
+          : await send(report, {
+              functionName: "claimMany",
+              args: [tokens.map((token) => token.address), hidden],
+            });
+      await Promise.all([
+        hidden ? refreshBalances(tokens) : Promise.resolve(),
+        recordActivity(account, {
+          kind: "claim",
+          hash,
+          time: Math.floor(Date.now() / 1000),
+          hidden,
+          tokens: [...tokens],
+        }),
+      ]);
     },
     onDone: () => {
       setSelectedKeys([]);
@@ -181,6 +188,7 @@ export function useFaucet() {
       void drip.refetch();
       void walletBalance.refetch();
       void faucetBalance.refetch();
+      void refreshActivity();
     },
   });
 

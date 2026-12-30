@@ -1,9 +1,57 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { findToken } from "@/config/tokens";
+import type { HiddenBalances } from "@/hooks/use-hidden-balances";
 import { sharedCopy } from "./copy";
 import { TokenPicker } from "./token-picker";
 
+const holdings = vi.hoisted(() => ({ value: { status: "none" } as HiddenBalances }));
+vi.mock("@/hooks/use-hidden-balances", () => ({ useHiddenBalances: () => holdings.value }));
+
 describe("TokenPicker", () => {
+  beforeEach(() => {
+    holdings.value = { status: "none" };
+  });
+
+  it("shows each token once, with the amount you hold beside it", () => {
+    const usdt = findToken("USDT");
+    if (!usdt) throw new Error("USDT is missing.");
+    holdings.value = { status: "revealed", amounts: new Map([["USDT", 999_000_000n]]) };
+    const onPick = vi.fn();
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={onPick} />);
+    expect(screen.getAllByRole("button", { name: /USDT/ })).toHaveLength(1);
+    const dollars = within(screen.getByRole("region", { name: sharedCopy.groups.dollars }));
+    expect(dollars.getByText("999")).toBeInTheDocument();
+    fireEvent.click(dollars.getByRole("button", { name: /USDT/ }));
+    expect(onPick).toHaveBeenCalledWith(usdt);
+  });
+
+  it("marks the tokens you hold as hidden until revealed", () => {
+    holdings.value = {
+      status: "sealed",
+      held: new Set(["USDT"]),
+      reveal: vi.fn(),
+      revealing: false,
+    };
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    const dollars = within(screen.getByRole("region", { name: sharedCopy.groups.dollars }));
+    expect(dollars.getAllByText(sharedCopy.hiddenAmount)).toHaveLength(1);
+    expect(
+      within(dollars.getByRole("button", { name: /USDT/ })).getByText(sharedCopy.hiddenAmount)
+    ).toBeInTheDocument();
+  });
+
+  it("tells a wallet with no tokens yet to get some from the faucet, and still lists every token", () => {
+    holdings.value = { status: "empty" };
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    expect(screen.getByText(sharedCopy.noHoldings)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: sharedCopy.getTokens })).toHaveAttribute(
+      "href",
+      "/faucet"
+    );
+    expect(screen.getByRole("region", { name: sharedCopy.groups.crypto })).toBeInTheDocument();
+  });
+
   it("groups tokens, filters by search and picks one", () => {
     const onPick = vi.fn();
     const onOpenChange = vi.fn();

@@ -17,7 +17,7 @@ const MODES: readonly { value: FaucetMode; label: string; icon: string }[] = [
 export function Faucet() {
   const faucet = useFaucet();
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-[1120px] flex-1 flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-semibold text-foreground">{faucetCopy.title}</h1>
@@ -60,7 +60,7 @@ export function Faucet() {
       )}
       <ul
         aria-label={faucetCopy.tokens}
-        className="relative -mx-1 grid min-h-0 flex-1 [scrollbar-width:thin] auto-rows-max grid-cols-1 gap-4 overflow-y-auto overscroll-contain px-1 pt-1 pb-28 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-4 pt-1 pb-28 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {faucet.rows.map((row) => (
           <TokenCard

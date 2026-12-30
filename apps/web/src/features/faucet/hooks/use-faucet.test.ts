@@ -20,6 +20,17 @@ const state = vi.hoisted(() => ({
   relay: vi.fn(),
   balance: vi.fn(),
   fees: vi.fn(),
+  refresh: vi.fn(async () => undefined),
+  refreshActivity: vi.fn(() => Promise.resolve()),
+  recordActivity: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock("@/hooks/use-refresh-hidden-balances", () => ({
+  useRefreshHiddenBalances: () => state.refresh,
+}));
+vi.mock("@/hooks/use-recent-activity", () => ({
+  useRefreshActivity: () => state.refreshActivity,
+  useRecordActivity: () => state.recordActivity,
 }));
 
 vi.mock("@/hooks/use-wallet", () => ({
@@ -175,6 +186,24 @@ describe("useFaucet", () => {
       maxFeePerGas: 110_000_000n,
       maxPriorityFeePerGas: 110_000_000n,
     });
+  });
+
+  it("refreshes the hidden balances of the tokens just claimed", async () => {
+    state.refresh.mockClear();
+    const usdt = findToken("USDT");
+    if (!usdt) throw new Error("USDT is missing.");
+    const { result } = renderHook(() => useFaucet());
+    act(() => result.current.toggle(usdt));
+    await act(async () => result.current.press());
+    expect(state.refresh).toHaveBeenCalledWith([usdt]);
+  });
+
+  it("checks the claim without a fee price, so a wallet with little test BNB isn't refused", async () => {
+    const { result } = renderHook(() => useFaucet());
+    act(() => result.current.selectReady());
+    await act(async () => result.current.press());
+    expect(state.simulate.mock.calls[0]?.[1]).not.toHaveProperty("maxFeePerGas");
+    expect(state.simulate.mock.calls[0]?.[1]).not.toHaveProperty("maxPriorityFeePerGas");
   });
 
   it("offers the fee top-up only to a wallet that needs it, and sends it with nothing to confirm", async () => {

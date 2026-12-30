@@ -3,7 +3,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LivePricesState } from "@/hooks/use-live-prices";
+import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import type { WalletState } from "@/hooks/use-wallet";
+import { findToken } from "@/config/tokens";
+import type { SwapOutcome } from "../hooks/use-swap";
+import type { SwapResult } from "../hooks/use-swap-result";
 import { swapCopy } from "../copy";
 import { SwapCard } from "./swap-card";
 
@@ -14,7 +18,29 @@ const state = vi.hoisted(() => ({
   prices: { status: "loading" } as LivePricesState,
   wallet: { status: "disconnected" } as WalletState,
   switchNetwork: vi.fn(),
+  balance: { status: "none" } as HiddenBalance,
+  swapStart: vi.fn(),
+  swapWorking: false,
+  swapDone: null as ((outcome: SwapOutcome) => void) | null,
+  result: { status: "loading" } as SwapResult,
 }));
+
+vi.mock("@/hooks/use-hidden-balance", () => ({ useHiddenBalance: () => state.balance }));
+vi.mock("@/hooks/use-hidden-balances", () => ({
+  useHiddenBalances: () => ({ status: "none" }),
+}));
+vi.mock("../hooks/use-swap", () => ({
+  useSwap: (onDone: (outcome: SwapOutcome) => void) => {
+    state.swapDone = onDone;
+    return {
+      start: state.swapStart,
+      working: state.swapWorking,
+      label: swapCopy.swapping,
+      status: { kind: "idle" },
+    };
+  },
+}));
+vi.mock("../hooks/use-swap-result", () => ({ useSwapResult: () => state.result }));
 
 vi.mock("@/hooks/use-live-prices", () => ({ useLivePrices: () => state.prices }));
 vi.mock("@/hooks/use-wallet", () => ({
@@ -50,6 +76,10 @@ describe("SwapCard", () => {
     window.localStorage.clear();
     state.prices = { status: "ready", prices: new Map([[BTC_ID, 5_000_000_000_000n]]) };
     state.wallet = { status: "disconnected" };
+    state.balance = { status: "none" };
+    state.swapStart.mockReset();
+    state.swapWorking = false;
+    state.result = { status: "loading" };
   });
 
   it("walks the main button from picking a token to connecting a wallet", () => {
@@ -90,6 +120,7 @@ describe("SwapCard", () => {
 
   it("opens the review with both views once connected", () => {
     state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 5_000_000_000n };
     renderCard(<SwapCard />);
     pickBitcoin();
     typeSell("1000");
@@ -100,6 +131,171 @@ describe("SwapCard", () => {
       within(dialog).getByText(swapCopy.review.pairOnly("USDT", "Bitcoin"))
     ).toBeInTheDocument();
     expect(within(dialog).getByText(swapCopy.review.directionHidden)).toBeInTheDocument();
+  });
+
+  it("shows the revealed balance of the token being sold, fills it with Max, and stops at too much", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 1_000_000_000n };
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    expect(screen.getByText(swapCopy.balance("1,000", "USDT"))).toBeInTheDocument();
+    const shares = within(screen.getByRole("group", { name: swapCopy.shares }));
+    fireEvent.click(shares.getByRole("button", { name: "25%" }));
+    expect(screen.getByLabelText(swapCopy.amountLabel(swapCopy.sell))).toHaveValue("250");
+    fireEvent.click(shares.getByRole("button", { name: "75%" }));
+    expect(screen.getByLabelText(swapCopy.amountLabel(swapCopy.sell))).toHaveValue("750");
+    fireEvent.click(shares.getByRole("button", { name: swapCopy.max }));
+    expect(screen.getByLabelText(swapCopy.amountLabel(swapCopy.sell))).toHaveValue("1000");
+    typeSell("1000.5");
+    expect(screen.getByRole("button", { name: swapCopy.button.notEnough("USDT") })).toBeDisabled();
+  });
+
+  it("still offers the quick amounts at zero, where they do nothing, and sends you to the faucet", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 0n };
+    renderCard(<SwapCard />);
+    const shares = within(screen.getByRole("group", { name: swapCopy.shares }));
+    fireEvent.click(shares.getByRole("button", { name: "50%" }));
+    expect(screen.getByLabelText(swapCopy.amountLabel(swapCopy.sell))).toHaveValue("");
+    expect(screen.getByRole("link", { name: swapCopy.button.getTokens("USDT") })).toHaveAttribute(
+      "href",
+      "/faucet"
+    );
+    pickBitcoin();
+    typeSell("10");
+    expect(
+      screen.getByRole("link", { name: swapCopy.button.getTokens("USDT") })
+    ).toBeInTheDocument();
+  });
+
+  it("offers no quick amounts while the balance is hidden", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "sealed", reveal: vi.fn(), revealing: false };
+    renderCard(<SwapCard />);
+    expect(screen.queryByRole("group", { name: swapCopy.shares })).not.toBeInTheDocument();
+  });
+
+  it("asks to reveal the balance before swapping, so it can't swap more than you hold", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    const reveal = vi.fn();
+    state.balance = { status: "sealed", reveal, revealing: false };
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("10");
+    expect(screen.queryByRole("button", { name: swapCopy.button.review })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.button.revealToSwap }));
+    expect(reveal).toHaveBeenCalledOnce();
+  });
+
+  it("waits for the balance, and offers a retry when it fails", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "loading" };
+    const { unmount } = renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("10");
+    expect(screen.getByRole("button", { name: swapCopy.button.checkingBalance })).toBeDisabled();
+    unmount();
+    const retry = vi.fn();
+    state.balance = { status: "failed", retry };
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("10");
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.button.balanceFailed }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("swaps from the review with the amounts and limits shown", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 5_000_000_000n };
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("1000");
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: swapCopy.review.confirm })
+    );
+    const usdt = findToken("USDT");
+    const btc = findToken("BTC");
+    expect(state.swapStart).toHaveBeenCalledWith({
+      sell: usdt,
+      buy: btc,
+      amount: 1_000_000_000n,
+      minimum: 19_840n,
+      deadlineMinutes: 20,
+    });
+  });
+
+  it("stays open while swapping and while the result is revealed, then closes once done", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 5_000_000_000n };
+    const usdt = findToken("USDT");
+    const btc = findToken("BTC");
+    if (!usdt || !btc) throw new Error("Swap tokens are missing.");
+    state.swapWorking = true;
+    const { rerender } = renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("1000");
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    state.swapWorking = false;
+    state.result = { status: "loading" };
+    act(() =>
+      state.swapDone?.({
+        sold: usdt,
+        bought: btc,
+        received: "0xaa",
+        refunded: "0xbb",
+        receipt: "0xabc",
+      })
+    );
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    state.result = { status: "filled", received: 19_940n };
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <SwapCard />
+      </QueryClientProvider>
+    );
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows what arrived after a filled swap, and says plainly when the tokens came back", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 5_000_000_000n };
+    const usdt = findToken("USDT");
+    const btc = findToken("BTC");
+    if (!usdt || !btc) throw new Error("Swap tokens are missing.");
+    state.result = { status: "filled", received: 19_940n };
+    const { rerender } = renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("1000");
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
+    act(() =>
+      state.swapDone?.({
+        sold: usdt,
+        bought: btc,
+        received: "0xaa",
+        refunded: "0xbb",
+        receipt: "0xabc",
+      })
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByText(swapCopy.result.received("0.01994", "BTC"))
+    ).toBeInTheDocument();
+    const receipt = within(dialog).getByRole("link", { name: swapCopy.result.viewReceipt });
+    expect(receipt).toHaveAttribute("href", "https://testnet.bscscan.com/tx/0xabc");
+    expect(receipt).toHaveAttribute("target", "_blank");
+    state.result = { status: "returned", refunded: 1_000_000_000n };
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <SwapCard />
+      </QueryClientProvider>
+    );
+    expect(screen.getByText(swapCopy.result.returnedBody)).toBeInTheDocument();
+    expect(screen.getByText(swapCopy.result.cameBack("1,000", "USDT"))).toBeInTheDocument();
   });
 
   it("picks the token to buy from the floating tokens on the home page", () => {

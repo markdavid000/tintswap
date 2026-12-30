@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
+import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const buttonVariants = cva(
@@ -31,4 +32,11 @@ export function Button({ className, variant, size, type = "button", ...props }: 
   return (
     <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
   );
+}
+
+interface ButtonLinkProps
+  extends ComponentProps<typeof Link>, VariantProps<typeof buttonVariants> {}
+
+export function ButtonLink({ className, variant, size, ...props }: ButtonLinkProps) {
+  return <Link className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

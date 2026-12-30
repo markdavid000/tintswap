@@ -52,6 +52,23 @@ export function ArrowDownIcon({ className }: IconProps) {
   );
 }
 
+export function ArrowRightUpIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      >
+        <path d="M7 17L17 7" className="icon-tone" />
+        <path d="M9 7H17V15" />
+      </g>
+    </svg>
+  );
+}
+
 export function SearchIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
