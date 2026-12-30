@@ -1515,6 +1515,257 @@
           ]
         }
       }
+    },
+    "8e6a627c34c107a9642b1d14a2e74096eb30c1193520ae510074bda6856fa165": {
+      "address": "0xfBAE49a0EdDa45976993525CeEB66E7eaAd89F8f",
+      "txHash": "0xd8cde2a90c64c6029aaf891f1e376f06d9838428fa510f28490f16d1ca5d3020",
+      "layout": {
+        "solcVersion": "0.8.27",
+        "storage": [],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_contract(IPythPro)17719": {
+            "label": "contract IPythPro",
+            "numberOfBytes": "20"
+          },
+          "t_enum(SourceKind)17836": {
+            "label": "enum ITintPrices.SourceKind",
+            "members": [
+              "None",
+              "Fixed",
+              "Pyth"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_int16": {
+            "label": "int16",
+            "numberOfBytes": "2"
+          },
+          "t_int64": {
+            "label": "int64",
+            "numberOfBytes": "8"
+          },
+          "t_mapping(t_address,t_struct(Source)17846_storage)": {
+            "label": "mapping(address => struct ITintPrices.Source)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint32,t_struct(StoredPrice)17185_storage)": {
+            "label": "mapping(uint32 => struct TintPrices.StoredPrice)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(InitializableStorage)12895_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(Ownable2StepStorage)12150_storage": {
+            "label": "struct Ownable2StepUpgradeable.Ownable2StepStorage",
+            "members": [
+              {
+                "label": "_pendingOwner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(OwnableStorage)12205_storage": {
+            "label": "struct OwnableUpgradeable.OwnableStorage",
+            "members": [
+              {
+                "label": "_owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(Source)17846_storage": {
+            "label": "struct ITintPrices.Source",
+            "members": [
+              {
+                "label": "kind",
+                "type": "t_enum(SourceKind)17836",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "maxAge",
+                "type": "t_uint64",
+                "offset": 1,
+                "slot": "0"
+              },
+              {
+                "label": "fixedPrice",
+                "type": "t_uint64",
+                "offset": 9,
+                "slot": "0"
+              },
+              {
+                "label": "pythId",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(StoredPrice)17185_storage": {
+            "label": "struct TintPrices.StoredPrice",
+            "members": [
+              {
+                "label": "price",
+                "type": "t_int64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "exponent",
+                "type": "t_int16",
+                "offset": 8,
+                "slot": "0"
+              },
+              {
+                "label": "confidence",
+                "type": "t_uint64",
+                "offset": 10,
+                "slot": "0"
+              },
+              {
+                "label": "publishTime",
+                "type": "t_uint64",
+                "offset": 18,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(TintPricesStorage)17173_storage": {
+            "label": "struct TintPrices.TintPricesStorage",
+            "members": [
+              {
+                "label": "pyth",
+                "type": "t_contract(IPythPro)17719",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "sources",
+                "type": "t_mapping(t_address,t_struct(Source)17846_storage)",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "stored",
+                "type": "t_mapping(t_uint32,t_struct(StoredPrice)17185_storage)",
+                "offset": 0,
+                "slot": "2"
+              }
+            ],
+            "numberOfBytes": "96"
+          },
+          "t_uint32": {
+            "label": "uint32",
+            "numberOfBytes": "4"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          }
+        },
+        "namespaces": {
+          "erc7201:tintswap.storage.TintPrices": [
+            {
+              "contract": "TintPrices",
+              "label": "pyth",
+              "type": "t_contract(IPythPro)17719",
+              "src": "project/contracts/TintPrices.sol:13",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "TintPrices",
+              "label": "sources",
+              "type": "t_mapping(t_address,t_struct(Source)17846_storage)",
+              "src": "project/contracts/TintPrices.sol:14",
+              "offset": 0,
+              "slot": "1"
+            },
+            {
+              "contract": "TintPrices",
+              "label": "stored",
+              "type": "t_mapping(t_uint32,t_struct(StoredPrice)17185_storage)",
+              "src": "project/contracts/TintPrices.sol:15",
+              "offset": 0,
+              "slot": "2"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable2Step": [
+            {
+              "contract": "Ownable2StepUpgradeable",
+              "label": "_pendingOwner",
+              "type": "t_address",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/access/Ownable2StepUpgradeable.sol:29",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable": [
+            {
+              "contract": "OwnableUpgradeable",
+              "label": "_owner",
+              "type": "t_address",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/access/OwnableUpgradeable.sol:24",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "npm/@openzeppelin/contracts@5.7.0/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "npm/@openzeppelin/contracts@5.7.0/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
     }
   }
 }

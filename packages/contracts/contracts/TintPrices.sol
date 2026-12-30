@@ -4,10 +4,11 @@ pragma solidity ^0.8.27;
 import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {IPythPro} from "./interfaces/IPythPro.sol";
 import {ITintPrices} from "./interfaces/ITintPrices.sol";
 
-contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2StepUpgradeable {
+contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2StepUpgradeable, ReentrancyGuardTransient {
     /// @custom:storage-location erc7201:tintswap.storage.TintPrices
     struct TintPricesStorage {
         IPythPro pyth;
@@ -74,13 +75,14 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
         emit SourceRemoved(token);
     }
 
-    function updatePyth(bytes[] calldata updates) external payable {
+    function updatePyth(bytes[] calldata updates) external payable nonReentrant {
         IPythPro oracle = _getTintPricesStorage().pyth;
         uint256 each = _verificationFee(oracle);
         uint256 fee = each * updates.length;
         if (msg.value != fee) revert WrongUpdateFee(msg.value, fee);
         for (uint256 i = 0; i < updates.length; ++i) {
-            (bytes memory payload, ) = oracle.verifyUpdate{value: each}(updates[i]);
+            (bytes memory payload, address signer) = oracle.verifyUpdate{value: each}(updates[i]);
+            if (signer == address(0)) revert UnreadableUpdate();
             _store(payload);
         }
     }
@@ -110,7 +112,7 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function version() external pure returns (string memory) {
-        return "1.1.0";
+        return "1.1.1";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {

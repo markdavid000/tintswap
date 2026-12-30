@@ -23,7 +23,7 @@ New `TintPrices` implementation, upgraded in place at the same address:
 - `currentPrice(token)` reads that stored price, with the same checks as today: positive, no older than the source's `maxAge`, confidence within 1%, normalised to 8 decimals.
 - `pythUpdateFee(updates)` returns `verification_fee() × updates.length` (0 today).
 - A Pyth source keeps using `Source.pythId`, now holding the numeric Pro feed id. The owner points TintPrices at the Pro contract with a new `setPythPro(address)` and re-sets the 12 live sources with their Pro ids, using `pnpm upgrade-prices:bsc-testnet`. Fixed sources are untouched.
-- Storage: the existing `pyth` slot now holds the Pro contract (both are addresses) and the ERC-7201 struct gains `mapping(uint32 => StoredPrice)`; the upgrade plugin checks the layout against the deployed version. Version becomes 1.1.0.
+- Storage: the existing `pyth` slot now holds the Pro contract (both are addresses) and the ERC-7201 struct gains `mapping(uint32 => StoredPrice)`; the upgrade plugin checks the layout against the deployed version. Version becomes 1.1.1.
 - The pool does not change: same interface, same calls, same order.
 - Web: `/api/prices` fetches the swap's update from Pyth Pro's `latest_price` (EVM format) instead of Hermes. Displayed prices and the chart keep their current sources.
 

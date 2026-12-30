@@ -185,7 +185,7 @@ void describe("TintPrices", async () => {
   });
 
   void it("knows its version and Pyth address, and only the owner can upgrade", async () => {
-    assert.equal(await prices.read.version(), "1.1.0");
+    assert.equal(await prices.read.version(), "1.1.1");
     assert.equal((await prices.read.pythPro()).toLowerCase(), pyth.address.toLowerCase());
     const next = await env.viem.deployContract("TintPrices");
     await assertions.revertWithCustomError(
@@ -293,6 +293,13 @@ void describe("TintPrices", async () => {
     await prices.write.setPythPro([env.alice.account.address]);
     await assertions.revertWithCustomError(
       prices.read.pythUpdateFee([[]]),
+      prices,
+      "UnreadableUpdate"
+    );
+    const unsigned = await env.viem.deployContract("PythProMock", [0n, ZERO]);
+    await prices.write.setPythPro([unsigned.address]);
+    await assertions.revertWithCustomError(
+      prices.write.updatePyth([[signed(proPayload([], await now(env)), ZERO)]]),
       prices,
       "UnreadableUpdate"
     );

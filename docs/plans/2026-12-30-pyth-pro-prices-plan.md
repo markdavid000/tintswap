@@ -4,7 +4,7 @@ Decision: [ADR-2026-12-30-pyth-pro-prices.md](../adr/ADR-2026-12-30-pyth-pro-pri
 
 ## Files
 
-- `packages/contracts/contracts/TintPrices.sol`: verify with Pyth Pro, read the payload, store per feed; version 1.1.0.
+- `packages/contracts/contracts/TintPrices.sol`: verify with Pyth Pro, read the payload, store per feed, re-entry guard; version 1.1.1.
 - `contracts/interfaces/IPythPro.sol` (new), `ITintPrices.sol` (events and errors).
 - `contracts/mocks/PythProMock.sol` replaces `PythMock.sol`.
 - `config/tokens.ts` (`proId`), `config/networks.ts` (Pro address), `scripts/deploy.ts`, `scripts/upgrade-prices.ts` (new), `package.json`, `scripts/slither.sh`.

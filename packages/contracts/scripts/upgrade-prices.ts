@@ -6,6 +6,8 @@ import { BSC_TESTNET, deploymentFile } from "../config/networks.js";
 import { PYTH_MAX_AGE, TOKENS } from "../config/tokens.js";
 
 type Address = `0x${string}`;
+
+const PRICES_VERSION = "1.1.1";
 type Deployment = { prices: Address; tokens: Record<string, { confidential: Address }> };
 
 const connection = await hre.network.create();
@@ -28,7 +30,7 @@ async function wait(hash: `0x${string}`, what: string) {
   console.log(`done: ${what}`);
 }
 
-if ((await prices.read.version()) === "1.0.0") {
+if ((await prices.read.version()) !== PRICES_VERSION) {
   await api.upgradeProxy(record.prices, "TintPrices", { kind: "uups" });
   console.log("done: prices upgraded");
 }
