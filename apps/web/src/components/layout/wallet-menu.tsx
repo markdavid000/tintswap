@@ -21,6 +21,7 @@ export function WalletMenu() {
     power,
     switchWallet,
     disconnect,
+    forgetGuest,
     copyAddress,
   } = useWalletMenu();
   const { state } = wallet;
@@ -78,6 +79,9 @@ export function WalletMenu() {
         <WalletPanel
           address={state.address}
           activeWallet={wallet.activeWallet}
+          guest={
+            wallet.isGuest ? { forgetting: wallet.forgettingGuest, onForget: forgetGuest } : null
+          }
           view={view}
           onView={setView}
           power={power}

@@ -29,13 +29,21 @@ const activity = vi.hoisted(() => ({
 
 vi.mock("@/hooks/use-recent-activity", () => ({ useRecentActivity: () => activity.value }));
 
-function Harness(props: { onCopy: () => void; onDisconnect: () => void; onNavigate?: () => void }) {
+interface HarnessProps {
+  onCopy: () => void;
+  onDisconnect: () => void;
+  onNavigate?: () => void;
+  guest?: { forgetting: boolean; onForget: () => void } | null;
+}
+
+function Harness(props: HarnessProps) {
   const [view, setView] = useState<WalletView>("home");
   const [open, setOpen] = useState(false);
   return (
     <WalletPanel
       address={ADDRESS}
       activeWallet={null}
+      guest={props.guest ?? null}
       view={view}
       onView={setView}
       power={{ open, setOpen, hold: () => setOpen(true), release: vi.fn() }}
@@ -188,5 +196,45 @@ describe("WalletPanel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(sharedCopy.activity.failed);
     fireEvent.click(screen.getByRole("button", { name: sharedCopy.activity.retry }));
     expect(retry).toHaveBeenCalled();
+  });
+
+  it("offers no forget option for a real wallet", () => {
+    render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
+    expect(screen.queryByText(layoutCopy.guestLabel)).toBeNull();
+    fireEvent.pointerEnter(screen.getByRole("button", { name: layoutCopy.walletOptions }));
+    expect(screen.getByRole("button", { name: layoutCopy.disconnect })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: layoutCopy.forgetGuest })).toBeNull();
+  });
+
+  it("forgets a test account only after the warning is confirmed", () => {
+    const onForget = vi.fn();
+    render(
+      <Harness onCopy={vi.fn()} onDisconnect={vi.fn()} guest={{ forgetting: false, onForget }} />
+    );
+    expect(screen.getByText(layoutCopy.guestLabel)).toBeInTheDocument();
+    fireEvent.pointerEnter(screen.getByRole("button", { name: layoutCopy.walletOptions }));
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.forgetGuest }));
+    expect(onForget).not.toHaveBeenCalled();
+    expect(screen.getByText(layoutCopy.forgetWarning)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.keepGuest }));
+    expect(screen.queryByText(layoutCopy.forgetWarning)).toBeNull();
+    expect(onForget).not.toHaveBeenCalled();
+    fireEvent.pointerEnter(screen.getByRole("button", { name: layoutCopy.walletOptions }));
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.forgetGuest }));
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.forgetConfirm }));
+    expect(onForget).toHaveBeenCalledOnce();
+  });
+
+  it("holds the confirm button while forgetting", () => {
+    render(
+      <Harness
+        onCopy={vi.fn()}
+        onDisconnect={vi.fn()}
+        guest={{ forgetting: true, onForget: vi.fn() }}
+      />
+    );
+    fireEvent.pointerEnter(screen.getByRole("button", { name: layoutCopy.walletOptions }));
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.forgetGuest }));
+    expect(screen.getByRole("button", { name: layoutCopy.forgetConfirm })).toBeDisabled();
   });
 });

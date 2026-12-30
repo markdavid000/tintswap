@@ -35,6 +35,12 @@ export const layoutCopy = {
   recentActivity: "Recent activity",
   seeAll: "See all",
   receive: "Receive",
+  guestLabel: "Test account in this browser",
+  forgetGuest: "Forget test account",
+  forgetWarning:
+    "This test account and every token in it will be gone for good. It lives only in this browser and can't be brought back.",
+  forgetConfirm: "Forget it",
+  keepGuest: "Keep it",
   receiveHint: "Share your address to receive tokens. Only send tokens on BNB Chain testnet.",
 };
 

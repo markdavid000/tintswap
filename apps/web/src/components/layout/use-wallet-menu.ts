@@ -6,7 +6,7 @@ import { useWallet } from "@/hooks/use-wallet";
 import { notify } from "@/lib/notify";
 import { layoutCopy } from "./copy";
 
-export type WalletView = "home" | "settings" | "receive";
+export type WalletView = "home" | "settings" | "receive" | "forget";
 
 export function useWalletMenu() {
   const wallet = useWallet(sharedCopy.wallet);
@@ -46,6 +46,11 @@ export function useWalletMenu() {
     wallet.disconnect();
   }
 
+  function forgetGuest() {
+    setAccountOpen(false);
+    wallet.forgetGuest();
+  }
+
   async function copyAddress(address: string) {
     try {
       await navigator.clipboard.writeText(address);
@@ -67,6 +72,7 @@ export function useWalletMenu() {
     power: { open: powerOpen, setOpen: setPowerOpen, hold: holdPower, release: releasePower },
     switchWallet,
     disconnect,
+    forgetGuest,
     copyAddress,
   };
 }
