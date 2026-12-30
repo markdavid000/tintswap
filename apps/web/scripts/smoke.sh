@@ -3,7 +3,7 @@ set -euo pipefail
 
 PORT="${SMOKE_PORT:-3099}"
 BASE="http://localhost:$PORT"
-OPEN_ROUTES=("/")
+OPEN_ROUTES=("/" "/how-it-works" "/developers")
 LOG="$(mktemp)"
 
 pnpm exec next start --port "$PORT" >"$LOG" 2>&1 &

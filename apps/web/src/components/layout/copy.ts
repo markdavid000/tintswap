@@ -37,3 +37,11 @@ export const layoutCopy = {
   receive: "Receive",
   receiveHint: "Share your address to receive tokens. Only send tokens on BNB Chain testnet.",
 };
+
+export const footerCopy = {
+  label: "Footer",
+  howItWorks: "How it works",
+  developers: "Developers",
+  github: "GitHub",
+  testnet: "Runs on BNB Chain testnet with test tokens.",
+};
