@@ -1,5 +1,7 @@
-type PriceSource =
+export type PriceSource =
   { kind: "fixed"; usd: string } | { kind: "pyth"; priceId: `0x${string}`; proId: number };
+
+type Address = `0x${string}`;
 
 export type TokenConfig = {
   key: string;
@@ -12,6 +14,19 @@ export type TokenConfig = {
   confidentialSymbol: string;
   drop: string | null;
   seed: string;
+  price: PriceSource;
+};
+
+export type OfficialTokenConfig = {
+  key: string;
+  display: string;
+  origin: "official";
+  address: Address;
+  name: string;
+  symbol: string;
+  decimals: number;
+  confidentialName: string;
+  confidentialSymbol: string;
   price: PriceSource;
 };
 
@@ -251,3 +266,60 @@ export const FAUCET = {
 };
 
 export const POOL_FEE_BPS = 30;
+
+function official(
+  symbol: string,
+  address: Address,
+  name: string,
+  price: PriceSource
+): OfficialTokenConfig {
+  return {
+    key: `BSC_${symbol}`,
+    display: `BNB Chain ${symbol}`,
+    origin: "official",
+    address,
+    name,
+    symbol,
+    decimals: 18,
+    confidentialName: `Confidential BNB Chain ${symbol}`,
+    confidentialSymbol: `c${symbol}`,
+    price,
+  };
+}
+
+export const OFFICIAL_TOKENS: OfficialTokenConfig[] = [
+  official("USDT", "0x337610d27c682E347C9cD60BD4b3b107C9d34dDd", "USDT Token", {
+    kind: "pyth",
+    priceId: "0x2b89b9dc8fdf9f34709a5b106b472f0f39bb6ca9ce04b0fd7f2e971688e2e53b",
+    proId: 8,
+  }),
+  official("USDC", "0x64544969ed7EBf5f083679233325356EbE738930", "USDC Token", {
+    kind: "pyth",
+    priceId: "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a",
+    proId: 7,
+  }),
+  official("BTCB", "0x6ce8dA28E2f864420840cF74474eFf5fD80E65B8", "BTCB Token", {
+    kind: "pyth",
+    priceId: "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+    proId: 1,
+  }),
+  official("ETH", "0xd66c6B4F0be8CE5b39D52E0Fd1344c389929B378", "ETH Token", {
+    kind: "pyth",
+    priceId: "0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+    proId: 2,
+  }),
+  official("DAI", "0xEC5dCb5Dbf4B114C9d0F65BcCAb49EC54F6A0867", "DAI Token", {
+    kind: "pyth",
+    priceId: "0xb0948a5e5313200c632b51bb5ca32f6de0d36e9950a942d19751e833f70dabfd",
+    proId: 202,
+  }),
+  official("BUSD", "0xeD24FC36d5Ee211Ea25A80239Fb8C4Cfd80f12Ee", "Binance USD", {
+    kind: "fixed",
+    usd: "1",
+  }),
+  official("XRP", "0xa83575490D7df4E2F47b7D38ef351a2722cA45b9", "XRP Token", {
+    kind: "pyth",
+    priceId: "0xec5d399846a9209f3fe5881d70aae9268c94339ff9817e8d18ff19fa05eea1c8",
+    proId: 14,
+  }),
+];

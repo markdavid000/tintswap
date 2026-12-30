@@ -1,4 +1,11 @@
-export { POOL_FEE_BPS, PYTH_MAX_AGE, TOKENS, type TokenConfig } from "../config/tokens";
+export {
+  OFFICIAL_TOKENS,
+  POOL_FEE_BPS,
+  PYTH_MAX_AGE,
+  TOKENS,
+  type OfficialTokenConfig,
+  type TokenConfig,
+} from "../config/tokens";
 export {
   bnbShieldAbi,
   confidentialTokenAbi,

@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LivePricesState } from "@/hooks/use-live-prices";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
+import type * as publicBalance from "@/hooks/use-public-balance";
 import type { WalletState } from "@/hooks/use-wallet";
 import { findToken } from "@/config/tokens";
 import type { SwapOutcome } from "../hooks/use-swap";
@@ -26,6 +27,10 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-hidden-balance", () => ({ useHiddenBalance: () => state.balance }));
+vi.mock("@/hooks/use-public-balance", async (original) => ({
+  ...(await original<typeof publicBalance>()),
+  usePublicBalance: () => ({ status: "none" }),
+}));
 vi.mock("@/hooks/use-hidden-balances", () => ({
   useHiddenBalances: () => ({ status: "none" }),
 }));
@@ -222,6 +227,7 @@ describe("SwapCard", () => {
       amount: 1_000_000_000n,
       minimum: 19_840n,
       deadlineMinutes: 20,
+      from: "hidden",
     });
   });
 
@@ -242,6 +248,7 @@ describe("SwapCard", () => {
     state.result = { status: "loading" };
     act(() =>
       state.swapDone?.({
+        from: "hidden",
         sold: usdt,
         bought: btc,
         received: "0xaa",
@@ -274,6 +281,7 @@ describe("SwapCard", () => {
     fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
     act(() =>
       state.swapDone?.({
+        from: "hidden",
         sold: usdt,
         bought: btc,
         received: "0xaa",

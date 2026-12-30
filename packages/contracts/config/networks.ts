@@ -5,6 +5,8 @@ export type ExternalContracts = {
   pyth: `0x${string}`;
 };
 
+export const BSC_TESTNET_CHAIN_ID = 97;
+
 export const USDC_MOCK_MAX_MINT = 1_000_000n * 10n ** 6n;
 
 export const BSC_TESTNET: ExternalContracts = {

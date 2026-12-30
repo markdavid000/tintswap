@@ -30,6 +30,16 @@ export const sharedCopy = {
   searchTokens: "Search by name or symbol",
   noTokenFound: "No token matches that search",
   close: "Close",
+  pools: {
+    tintswap: "TintSwap tokens",
+    "bnb-chain": "BNB Chain tokens",
+  },
+  lockedTo: {
+    tintswap: "Swaps with TintSwap tokens only",
+    "bnb-chain": "Swaps with BNB Chain tokens only",
+  },
+  noBnbChainTokens: "You don't hold any BNB Chain test tokens yet.",
+  getBnbChainTokens: "Get them from BNB Chain",
   groups: {
     dollars: "Dollars",
     crypto: "Crypto",

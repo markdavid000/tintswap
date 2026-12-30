@@ -2,10 +2,13 @@
 
 import { cn } from "cn";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ArrowDownIcon, ChartIcon } from "@/components/ui/icons";
+import { faucetHref } from "@/config/tokens";
+import { formatAmount } from "@/lib/amount";
 import { usePriceChart } from "../hooks/use-price-chart";
 import { type SwapButton, useSwapCard } from "../hooks/use-swap-card";
 import { swapCopy } from "../copy";
@@ -31,6 +34,11 @@ function buttonText(button: SwapButton) {
         : swapCopy.button.marketClosed(button.token.name);
     case "too-small":
       return swapCopy.button.tooSmall;
+    case "over-limit":
+      return swapCopy.button.overLimit(
+        formatAmount(button.limit, button.token.decimals),
+        button.token.name
+      );
     case "not-enough":
       return swapCopy.button.notEnough(button.token.symbol);
     case "get-tokens":
@@ -71,9 +79,7 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
 
   return (
     <>
-      {stage && (
-        <TokenOrbs onPick={(token) => card.dispatch({ type: "pick", side: "buy", token })} />
-      )}
+      {stage && <TokenOrbs onPick={(token) => card.pick("buy", token)} />}
       <div
         data-chart={chartOpen ? "open" : "closed"}
         className={cn(
@@ -120,6 +126,30 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
             </div>
           }
         >
+          {card.canPayVisible && (
+            <div className="flex flex-col gap-2 pb-2">
+              <Segmented
+                label={swapCopy.payFrom}
+                value={card.from}
+                onChange={card.setFrom}
+                options={[
+                  {
+                    value: "hidden",
+                    label: swapCopy.fromOptions.hidden,
+                    icon: swapCopy.fromOptions.hidden,
+                  },
+                  {
+                    value: "visible",
+                    label: swapCopy.fromOptions.visible,
+                    icon: swapCopy.fromOptions.visible,
+                  },
+                ]}
+              />
+              {card.from === "visible" && (
+                <p className="px-2 text-sm text-muted-foreground">{swapCopy.visibleNote}</p>
+              )}
+            </div>
+          )}
           <div className="relative flex flex-col gap-1">
             <AmountPanel
               label={swapCopy.sell}
@@ -145,7 +175,7 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
               onPickToken={() => card.setPicking("buy")}
               quickPicks={{
                 tokens: card.quickPicks,
-                onPick: (token) => card.dispatch({ type: "pick", side: "buy", token: token.key }),
+                onPick: (token) => card.pick("buy", token.key),
               }}
             />
           </div>
@@ -155,7 +185,7 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
             </p>
           )}
           {card.button.kind === "get-tokens" ? (
-            <ButtonLink href="/faucet" size="main" className="mt-2">
+            <ButtonLink href={faucetHref(card.button.token)} size="main" className="mt-2">
               {buttonText(card.button)}
             </ButtonLink>
           ) : (
@@ -175,9 +205,9 @@ export function SwapCard({ stage = false }: { stage?: boolean }) {
             open={pickingSide !== null}
             onOpenChange={(open) => !open && card.setPicking(null)}
             selected={pickingSide === "sell" ? card.form.sell : card.form.buy}
-            onPick={(token) =>
-              pickingSide && card.dispatch({ type: "pick", side: pickingSide, token: token.key })
-            }
+            onPick={(token) => pickingSide && card.pick(pickingSide, token.key)}
+            pools={card.pools}
+            lock={pickingSide ? card.lockFor(pickingSide) : null}
           />
           <ConnectWalletDialog
             open={card.connectOpen}

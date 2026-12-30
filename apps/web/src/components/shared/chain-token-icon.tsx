@@ -8,7 +8,7 @@ export function ChainTokenIcon({ token, size = 24 }: { token: AppToken; size?: n
   const badge = Math.round(size * 0.46);
   return (
     <span className="relative inline-flex shrink-0 rounded-full border border-dashed border-faint-foreground/70 p-[2px]">
-      <TokenIcon token={token} size={size} className="shadow-none ring-0" />
+      <TokenIcon token={token} size={size} badge={false} className="shadow-none ring-0" />
       <Image
         unoptimized
         src={CHAIN_ICON}

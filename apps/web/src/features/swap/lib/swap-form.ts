@@ -10,7 +10,7 @@ export interface SwapForm {
 }
 
 export type SwapFormAction =
-  | { type: "pick"; side: EditedSide; token: string }
+  | { type: "pick"; side: EditedSide; token: string; alone?: boolean }
   | { type: "flip" }
   | { type: "type"; side: EditedSide; amount: string }
   | { type: "slippage"; bps: bigint }
@@ -37,9 +37,10 @@ export function swapFormReducer(form: SwapForm, action: SwapFormAction): SwapFor
     case "pick": {
       const other = action.side === "sell" ? form.buy : form.sell;
       if (other === action.token) return { ...form, sell: form.buy, buy: form.sell };
+      const kept = action.alone ? null : other;
       return action.side === "sell"
-        ? { ...form, sell: action.token }
-        : { ...form, buy: action.token };
+        ? { ...form, sell: action.token, buy: kept }
+        : { ...form, buy: action.token, sell: kept };
     }
     case "flip":
       return {
