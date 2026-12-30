@@ -135,9 +135,6 @@ importers:
       '@openzeppelin/contracts-upgradeable':
         specifier: 5.7.0
         version: 5.7.0(@openzeppelin/contracts@5.7.0)
-      '@pythnetwork/pyth-sdk-solidity':
-        specifier: 4.3.1
-        version: 4.3.1
     devDependencies:
       '@eslint/js':
         specifier: 9.39.5
@@ -1628,10 +1625,6 @@ packages:
   '@pnpm/npm-conf@3.0.3':
     resolution: {integrity: sha512-//0sR/cow/s4ICQaYoAobOl4aU8cjU6x/V24V7XkKotb9+O+3zySIYp146vpaobYHnxa4pZX8NkV54Z5AwbDKA==}
     engines: {node: '>=12'}
-
-  '@pythnetwork/pyth-sdk-solidity@4.3.1':
-    resolution: {integrity: sha512-dAzsVDSKXS/Tbhik5Hp2kix3vDp98SlCXmputDIOkVyF4SKKnhXmIn+iGVmSQdrlF9jCFtvjBj7XYP+9wwpA4A==}
-    engines: {node: '>=22.14.0'}
 
   '@radix-ui/react-accessible-icon@1.2.7':
     resolution: {integrity: sha512-/g8VRzw9kE7NP3uYus2K4PVVBDH+2n+6kD0Gh/Lm9MZZ5yq/YpQefypwaz0sf0PryrmVvlKj1JIB1JcMc4KKZg==}
@@ -7100,8 +7093,6 @@ snapshots:
       '@pnpm/config.env-replace': 1.1.0
       '@pnpm/network.ca-file': 1.0.2
       config-chain: 1.1.13
-
-  '@pythnetwork/pyth-sdk-solidity@4.3.1': {}
 
   '@radix-ui/react-accessible-icon@1.2.7(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

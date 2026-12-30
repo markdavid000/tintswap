@@ -1,4 +1,5 @@
-import { HERMES_URL, pythApiKey } from "@/config/server-env";
+import { HERMES_URL, PYTH_PRO_URL, pythApiKey } from "@/config/server-env";
+import { appTokens } from "@/config/tokens";
 import { isConfident, toPriceUnits } from "./price";
 
 export interface PriceSnapshot {
@@ -31,18 +32,27 @@ function isHermesPrice(value: unknown): value is HermesPrice {
   );
 }
 
-function readUpdates(body: unknown): `0x${string}`[] {
-  if (typeof body !== "object" || body === null || !("binary" in body)) return [];
-  const binary = body.binary;
-  if (typeof binary !== "object" || binary === null || !("data" in binary)) return [];
-  const data = binary.data;
-  if (!Array.isArray(data)) return [];
-  return data.flatMap((item) =>
-    typeof item === "string" && /^[0-9a-f]+$/i.test(item) ? [`0x${item}` as const] : []
+export function readProUpdate(body: unknown): `0x${string}` {
+  if (typeof body === "object" && body !== null && "evm" in body) {
+    const evm = body.evm;
+    if (typeof evm === "object" && evm !== null && "data" in evm && typeof evm.data === "string") {
+      const hex = evm.data.replace(/^0x/, "");
+      if (/^[0-9a-f]+$/i.test(hex)) return `0x${hex}`;
+    }
+  }
+  throw new Error("The price service sent no update.");
+}
+
+export function proFeedIds(ids: readonly string[]): number[] {
+  const wanted = new Set(ids.map((id) => id.toLowerCase()));
+  return appTokens.flatMap((token) =>
+    token.price.kind === "pyth" && wanted.has(token.price.priceId.toLowerCase())
+      ? [token.price.proId]
+      : []
   );
 }
 
-export function readSnapshot(body: unknown): PriceSnapshot {
+export function readSnapshot(body: unknown): PriceSnapshot["prices"] {
   const parsed =
     typeof body === "object" && body !== null && "parsed" in body && Array.isArray(body.parsed)
       ? body.parsed.filter(isHermesPrice)
@@ -57,13 +67,12 @@ export function readSnapshot(body: unknown): PriceSnapshot {
       publishTime: entry.price.publish_time,
     };
   }
-  return { prices, updates: readUpdates(body) };
+  return prices;
 }
 
-export async function fetchSnapshot(ids: readonly string[]): Promise<PriceSnapshot> {
+async function fetchPrices(ids: readonly string[]): Promise<PriceSnapshot["prices"]> {
   const query = new URLSearchParams([
     ["parsed", "true"],
-    ["encoding", "hex"],
     ...ids.map((id) => ["ids[]", id] as [string, string]),
   ]);
   const response = await fetch(`${HERMES_URL}/v2/updates/price/latest?${query}`, {
@@ -72,4 +81,33 @@ export async function fetchSnapshot(ids: readonly string[]): Promise<PriceSnapsh
   });
   if (!response.ok) throw new Error(`The price service answered ${response.status}.`);
   return readSnapshot(await response.json());
+}
+
+async function fetchUpdate(feeds: readonly number[]): Promise<`0x${string}`> {
+  const response = await fetch(PYTH_PRO_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${pythApiKey()}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      priceFeedIds: feeds,
+      properties: ["price", "exponent", "confidence"],
+      formats: ["evm"],
+      channel: "fixed_rate@200ms",
+      jsonBinaryEncoding: "hex",
+    }),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`The price update service answered ${response.status}.`);
+  return readProUpdate(await response.json());
+}
+
+export async function fetchSnapshot(
+  ids: readonly string[],
+  withUpdate: boolean
+): Promise<PriceSnapshot> {
+  const feeds = withUpdate ? proFeedIds(ids) : [];
+  const [prices, updates] = await Promise.all([
+    fetchPrices(ids),
+    feeds.length === 0 ? Promise.resolve([]) : fetchUpdate(feeds).then((update) => [update]),
+  ]);
+  return { prices, updates };
 }

@@ -1,10 +1,16 @@
 import { upgrades } from "@openzeppelin/hardhat-upgrades/viem";
 import hre from "hardhat";
+import { BSC_TESTNET } from "../config/networks.js";
 
 const connection = await hre.network.create();
 const api = await upgrades(hre, connection);
 
-for (const name of ["TintPrices", "TintFaucet", "BnbShield", "TintSwapPool"] as const) {
+await api.deployImplementation("TintPrices", {
+  kind: "uups",
+  constructorArgs: [BSC_TESTNET.pyth],
+});
+console.log("upgrade safe: TintPrices (uups)");
+for (const name of ["TintFaucet", "BnbShield", "TintSwapPool"] as const) {
   await api.validateImplementation(name, { kind: "uups" });
   console.log(`upgrade safe: ${name} (uups)`);
 }
