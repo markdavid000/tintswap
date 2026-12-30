@@ -18,6 +18,9 @@ export function AppHeader() {
           <Link href="/swap" className="text-lg text-foreground">
             {layoutCopy.trade}
           </Link>
+          <Link href="/faucet" className="text-lg text-foreground">
+            {layoutCopy.faucet}
+          </Link>
         </nav>
       </div>
       <WalletMenu />

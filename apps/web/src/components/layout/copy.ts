@@ -3,6 +3,7 @@ export const layoutCopy = {
   brand: { name: "tintswap" },
   nav: "Main",
   trade: "Trade",
+  faucet: "Faucet",
   connect: "Connect",
   switchNetwork: "Wrong network",
   account: "Your wallet",

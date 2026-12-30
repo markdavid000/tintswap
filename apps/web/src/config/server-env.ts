@@ -6,3 +6,11 @@ export function pythApiKey(): string {
   if (!key) throw new Error("PYTH_API_KEY is not set.");
   return key;
 }
+
+export function relayerMnemonic(): string | null {
+  return process.env.RELAYER_MNEMONIC || null;
+}
+
+export function bscRpcUrl(): string | undefined {
+  return process.env.BSC_TESTNET_RPC_URL || undefined;
+}

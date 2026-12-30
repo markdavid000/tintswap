@@ -5,10 +5,11 @@ interface TradeCardProps {
   title: string;
   actions?: ReactNode;
   className?: string;
+  bodyClassName?: string;
   children: ReactNode;
 }
 
-export function TradeCard({ title, actions, className, children }: TradeCardProps) {
+export function TradeCard({ title, actions, className, bodyClassName, children }: TradeCardProps) {
   return (
     <section
       aria-label={title}
@@ -20,7 +21,12 @@ export function TradeCard({ title, actions, className, children }: TradeCardProp
         </span>
         {actions}
       </div>
-      <div className="flex flex-col gap-1 rounded-[24px] bg-surface p-2 shadow-card">
+      <div
+        className={cn(
+          "flex flex-col gap-1 rounded-[24px] bg-surface p-2 shadow-card",
+          bodyClassName
+        )}
+      >
         {children}
       </div>
     </section>

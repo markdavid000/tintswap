@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { createPublicClient, createWalletClient, http } from "viem";
+import { createPublicClient, createWalletClient, http, parseAbi, zeroAddress } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { deploymentFile } from "../config/networks.js";
@@ -34,9 +34,27 @@ const transport = http(rpcUrl);
 const publicClient = createPublicClient({ chain: bscTestnet, transport });
 const wallet = createWalletClient({ account, chain: bscTestnet, transport });
 console.log(`funding wallet: ${account.address}`);
+const FAUCET = parseAbi([
+  "function version() view returns (string)",
+  "function relayer() view returns (address)",
+]);
+const faucetVersion = await publicClient.readContract({
+  address: record.faucet,
+  abi: FAUCET,
+  functionName: "version",
+});
+const relayer =
+  faucetVersion === "1.0.0"
+    ? zeroAddress
+    : await publicClient.readContract({
+        address: record.faucet,
+        abi: FAUCET,
+        functionName: "relayer",
+      });
 await runTopUp(publicClient, wallet, {
   faucet: record.faucet,
   pool: record.pool,
+  relayer: relayer === zeroAddress ? null : relayer,
   wbnb: record.tokens.BNB.underlying,
   cwbnb: record.tokens.BNB.confidential,
 });
