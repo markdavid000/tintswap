@@ -1,0 +1,107 @@
+"use client";
+
+import { useId } from "react";
+import { AddressAvatar } from "@/components/shared/address-avatar";
+import { Segmented } from "@/components/shared/segmented";
+import { Button } from "@/components/ui/button";
+import { CheckCircleIcon, InfoCircleIcon } from "@/components/ui/icons";
+import type { WalletState } from "@/hooks/use-wallet";
+import { sharingCopy } from "../copy";
+import { type ShareButton, useShareForm } from "../hooks/use-share-form";
+import { SHARE_DURATIONS } from "../lib/durations";
+import { AccessRow } from "./access-row";
+
+const copy = sharingCopy.give;
+
+const DURATIONS = SHARE_DURATIONS.map((value) => ({
+  value,
+  label: copy.durations[value],
+  icon: copy.durations[value],
+}));
+
+const LABELS: Record<ShareButton, string> = {
+  "enter-address": copy.button.enterAddress,
+  "bad-address": copy.button.badAddress,
+  connect: copy.button.connect,
+  switch: copy.button.switchNetwork,
+  self: copy.button.self,
+  share: copy.button.share,
+};
+
+export function GiveAccess({ wallet }: { wallet: WalletState }) {
+  const form = useShareForm(wallet);
+  const addressId = useId();
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section
+        aria-label={copy.button.share}
+        className="flex flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-card"
+      >
+        <div className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4">
+          <label htmlFor={addressId} className="text-sm font-semibold">
+            {copy.addressLabel}
+          </label>
+          <div className="flex items-center gap-3">
+            {form.recipient && (
+              <AddressAvatar address={form.recipient} className="size-8 shrink-0" />
+            )}
+            <input
+              id={addressId}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={copy.addressPlaceholder}
+              value={form.to}
+              onChange={(event) => form.setTo(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent font-mono text-lg outline-none placeholder:font-sans placeholder:text-faint-foreground"
+            />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 rounded-[20px] border border-border p-4">
+          <span className="text-sm font-semibold">{copy.durationLabel}</span>
+          <Segmented
+            label={copy.durationLabel}
+            value={form.duration}
+            options={DURATIONS}
+            onChange={form.setDuration}
+          />
+        </div>
+        <ul className="flex flex-col gap-1.5 px-2 pt-1 text-sm text-muted-foreground">
+          <li className="flex gap-2">
+            <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-success" />
+            <span>{copy.canSee}</span>
+          </li>
+          <li className="flex gap-2">
+            <InfoCircleIcon className="mt-0.5 size-4 shrink-0" />
+            <span>{copy.cannot}</span>
+          </li>
+        </ul>
+        <Button size="main" disabled={form.working || form.button !== "share"} onClick={form.share}>
+          {form.working ? form.workingLabel : LABELS[form.button]}
+        </Button>
+      </section>
+
+      <section aria-label={copy.listTitle} className="flex flex-col gap-3">
+        <h2 className="px-2 text-xl font-semibold">{copy.listTitle}</h2>
+        {form.owner && form.shared.list.length > 0 ? (
+          <ul className="rounded-[24px] bg-surface p-2 shadow-card">
+            {form.shared.list.map((delegate) =>
+              form.owner ? (
+                <AccessRow
+                  key={delegate}
+                  owner={form.owner}
+                  delegate={delegate}
+                  onForget={form.shared.remove}
+                />
+              ) : null
+            )}
+          </ul>
+        ) : (
+          <p className="rounded-[24px] bg-surface px-5 py-6 text-center text-sm text-muted-foreground shadow-card">
+            {copy.listEmpty}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
