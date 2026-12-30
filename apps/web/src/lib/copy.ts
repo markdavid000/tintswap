@@ -19,6 +19,8 @@ export const errorCopy = {
       "We can't send test BNB right now. Get some from the official BNB Chain faucet.",
     EnforcedPause: "The faucet is paused for a moment. Try again later.",
     TokenNotListed: "This token isn't in the faucet.",
+    BalanceNotShared: "Your balance changed while you were confirming. Try again.",
+    TooManyPending: "Lots of proofs are waiting to be checked. Try again in a few minutes.",
   } as Record<string, string>,
   sharingRefusals: {
     DELEGATION_SELF_NOT_ALLOWED: "You can't share with your own wallet.",

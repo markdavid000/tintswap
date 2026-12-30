@@ -137,6 +137,39 @@ describe("buildStatement", () => {
   });
 });
 
+describe("buildStatement with balance proofs", () => {
+  it("writes the amount proved, never the balance", () => {
+    const csv = buildStatement(
+      {
+        entries: [
+          {
+            kind: "proof",
+            hash: hash(5),
+            time: NOW,
+            tokens: [usdt],
+            threshold: 1_000_000_000n,
+            proofId: 3n,
+          },
+        ],
+        balances: [],
+        generatedAt: NOW,
+      },
+      labels
+    );
+    expect(rows(csv)[1]).toBe(
+      [
+        "2026-12-30T12:00:00.000Z",
+        labels.kinds.proof,
+        "USDT",
+        "1000",
+        labels.notes.atLeast,
+        "",
+        explorerReceiptUrl(hash(5)),
+      ].join(",")
+    );
+  });
+});
+
 describe("statementFileName", () => {
   it("names the file after the short wallet and the local date", () => {
     expect(

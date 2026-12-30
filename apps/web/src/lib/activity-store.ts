@@ -12,6 +12,7 @@ interface Stored {
   hidden?: boolean;
   amount?: string;
   to?: string;
+  proofId?: string;
 }
 
 function storageKey(user: Address) {
@@ -32,6 +33,9 @@ function toStored(entry: Activity): Stored {
       ? { amount: entry.amount.toString() }
       : {}),
     ...(entry.kind === "send" ? { to: entry.to } : {}),
+    ...(entry.kind === "proof"
+      ? { amount: entry.threshold.toString(), proofId: entry.proofId.toString() }
+      : {}),
   };
 }
 
@@ -77,6 +81,23 @@ function fromStored(value: unknown, tokens: readonly AppToken[]): Activity | nul
       tokens: [found[0]],
       amount: BigInt(item.amount),
       to: item.to,
+    };
+  }
+  if (
+    item.kind === "proof" &&
+    found.length === 1 &&
+    typeof item.amount === "string" &&
+    /^\d+$/.test(item.amount) &&
+    typeof item.proofId === "string" &&
+    /^\d+$/.test(item.proofId)
+  ) {
+    return {
+      kind: "proof",
+      hash: item.hash,
+      time: item.time,
+      tokens: [found[0]],
+      threshold: BigInt(item.amount),
+      proofId: BigInt(item.proofId),
     };
   }
   if (item.kind === "claim" && typeof item.hidden === "boolean") {
