@@ -80,12 +80,13 @@ interface ActivityRowProps {
   now: number;
   size?: keyof typeof SIZES;
   time?: "ago" | "clock";
+  detail?: string;
 }
 
-export function ActivityRow({ entry, now, size = "sm", time = "ago" }: ActivityRowProps) {
+export function ActivityRow({ entry, now, size = "sm", time = "ago", detail }: ActivityRowProps) {
   const shown = entry.kind === "bnb" ? [] : entry.tokens.slice(0, 2);
   const title = activityTitle(entry);
-  const detail = activityDetail(entry);
+  const shownDetail = detail ?? activityDetail(entry);
   const look = SIZES[size];
   return (
     <li>
@@ -93,7 +94,7 @@ export function ActivityRow({ entry, now, size = "sm", time = "ago" }: ActivityR
         href={explorerReceiptUrl(entry.hash)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${title}, ${detail}. ${copy.view}`}
+        aria-label={`${title}, ${shownDetail}. ${copy.view}`}
         className="group/row flex items-center gap-3 rounded-[16px] px-2 py-2.5 transition-colors outline-none hover:bg-surface-2 focus-visible:ring-4 focus-visible:ring-accent/25"
       >
         <span className={cn("relative flex shrink-0 items-center", look.box)}>
@@ -119,7 +120,9 @@ export function ActivityRow({ entry, now, size = "sm", time = "ago" }: ActivityR
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn("block truncate font-semibold", look.title)}>{title}</span>
-          <span className={cn("block truncate text-muted-foreground", look.detail)}>{detail}</span>
+          <span className={cn("block truncate text-muted-foreground", look.detail)}>
+            {shownDetail}
+          </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
           {time === "clock" ? clockTime(entry.time) : timeAgo(entry.time, now)}

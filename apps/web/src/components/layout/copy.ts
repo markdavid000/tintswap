@@ -7,6 +7,12 @@ export const layoutCopy = {
     label: "Trade options",
     swap: "Swap",
   },
+  privacy: "Privacy",
+  privacyMenu: {
+    label: "Privacy options",
+    whatOthersSee: "What others see",
+    sharing: "Sharing",
+  },
   shield: "Shield",
   faucet: "Faucet",
   connect: "Connect",

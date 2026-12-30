@@ -7,7 +7,13 @@ import {
   encodeErrorResult,
   parseAbi,
 } from "viem";
-import { SigningRejectedError } from "@zama-fhe/sdk";
+import {
+  DelegationCooldownError,
+  DelegationNotFoundError,
+  DelegationSelfNotAllowedError,
+  RelayerRequestFailedError,
+  SigningRejectedError,
+} from "@zama-fhe/sdk";
 import { errorCopy } from "./copy";
 import { FeeDripUnavailableError, NoWalletError, RefusedError, explainProblem } from "./errors";
 
@@ -28,6 +34,20 @@ describe("explainProblem", () => {
       kind: "cancelled",
       reason: errorCopy.cancelled,
     });
+  });
+
+  it("explains a sharing refusal in plain words, without offering a retry", () => {
+    expect(explainProblem(new DelegationSelfNotAllowedError("self"))).toEqual({
+      kind: "refused",
+      reason: errorCopy.sharingRefusals.DELEGATION_SELF_NOT_ALLOWED,
+    });
+    expect(explainProblem(new DelegationCooldownError("cooldown")).reason).toBe(
+      errorCopy.sharingRefusals.DELEGATION_COOLDOWN
+    );
+    expect(explainProblem(new DelegationNotFoundError("missing")).reason).toBe(
+      errorCopy.sharingRefusals.DELEGATION_NOT_FOUND
+    );
+    expect(explainProblem(new RelayerRequestFailedError("down")).kind).toBe("failed");
   });
 
   it("names a missing fee and a missing wallet in plain words", () => {
