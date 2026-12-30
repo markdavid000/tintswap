@@ -57,6 +57,31 @@ const all = [swap, shield, claim, received, sent, app];
 
 const ids = (keep: (item: ActivityItem) => boolean) => all.filter(keep).map((item) => item.id);
 
+describe("proof entries", () => {
+  const proof: ActivityItem = {
+    id: "proof",
+    source: "app",
+    hash: hash("9"),
+    time: NOW - 30,
+    entry: {
+      kind: "proof",
+      hash: hash("9"),
+      time: NOW - 30,
+      tokens: [usdt],
+      threshold: 25_000_000n,
+      proofId: 3n,
+    },
+  };
+
+  it("counts a balance proof under Other and shows only the amount asked", () => {
+    expect(matchesType(proof, "other")).toBe(true);
+    expect(matchesType(proof, "shield")).toBe(false);
+    const view = describeItem(proof);
+    expect(view.title).toBe("Proved a balance");
+    expect(view.amount).toEqual({ kind: "label", label: "At least 25 USDT" });
+  });
+});
+
 describe("activity filters", () => {
   it("filters by type", () => {
     expect(ids((item) => matchesType(item, "all"))).toHaveLength(6);

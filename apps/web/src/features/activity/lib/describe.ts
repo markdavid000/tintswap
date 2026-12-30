@@ -1,3 +1,4 @@
+import { formatAmount } from "@/lib/amount";
 import { type AppToken, findToken } from "@/config/tokens";
 import { shortAddress } from "@/lib/address";
 import { activityCopy } from "../copy";
@@ -100,6 +101,20 @@ function describeApp(item: Extract<ActivityItem, { source: "app" }>): ItemView {
         },
         symbols: [copy.amounts.testBnb, "BNB"],
       };
+    case "proof": {
+      const [token] = entry.tokens;
+      return {
+        ...base,
+        title: copy.kinds.proof,
+        icon: "shield",
+        tokens: entry.tokens,
+        amount: {
+          kind: "label",
+          label: copy.amounts.atLeast(formatAmount(entry.threshold, token.decimals), token.symbol),
+        },
+        symbols: tokenSymbols(entry.tokens),
+      };
+    }
     case "shield":
     case "unshield":
     case "send": {

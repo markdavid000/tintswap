@@ -32,6 +32,8 @@ function itemType(item: ActivityItem): Exclude<TypeFilter, "all"> {
     case "claim":
     case "bnb":
       return "claim";
+    case "proof":
+      return "other";
   }
 }
 
