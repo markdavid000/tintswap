@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CURRENCY_KEY } from "@/config/currency";
+import { sharedCopy } from "@/components/shared/copy";
 import { layoutCopy } from "./copy";
 import type { WalletView } from "./use-wallet-menu";
 import { WalletPanel } from "./wallet-panel";
@@ -64,7 +65,28 @@ describe("WalletPanel", () => {
       "/shield"
     );
     expect(screen.getByRole("region", { name: layoutCopy.recentActivity })).toHaveTextContent(
-      layoutCopy.noActivity
+      sharedCopy.activity.empty
+    );
+  });
+
+  it("shows the latest five entries with a link to see all", () => {
+    activity.value = {
+      status: "ready",
+      checkedAt: 10_000,
+      entries: Array.from({ length: 7 }, (_, index) => ({
+        kind: "bnb" as const,
+        hash: `0x${String(index).repeat(64)}` as const,
+        time: 9_000 - index,
+        amount: 10n ** 16n,
+      })),
+    };
+    render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
+    expect(screen.getAllByRole("link", { name: new RegExp(sharedCopy.activity.bnb) })).toHaveLength(
+      5
+    );
+    expect(screen.getByRole("link", { name: layoutCopy.seeAll })).toHaveAttribute(
+      "href",
+      "/activity"
     );
   });
 
@@ -140,16 +162,16 @@ describe("WalletPanel", () => {
     };
     render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
     const swap = screen.getByRole("link", {
-      name: new RegExp(layoutCopy.activitySwap(usdt.symbol, btc.symbol)),
+      name: new RegExp(sharedCopy.activity.swap(usdt.symbol, btc.symbol)),
     });
     expect(swap).toHaveAttribute("href", `https://testnet.bscscan.com/tx/${hash}`);
-    expect(swap).toHaveTextContent(layoutCopy.activitySwapDetail);
-    expect(swap).toHaveTextContent(layoutCopy.justNow);
+    expect(swap).toHaveTextContent(sharedCopy.activity.swapDetail);
+    expect(swap).toHaveTextContent(sharedCopy.activity.justNow);
     expect(
-      screen.getByRole("link", { name: new RegExp(layoutCopy.activityHiddenClaim) })
-    ).toHaveTextContent(layoutCopy.activityMore(1));
+      screen.getByRole("link", { name: new RegExp(sharedCopy.activity.hiddenClaim) })
+    ).toHaveTextContent(sharedCopy.activity.more(1));
     expect(
-      screen.getByRole("link", { name: new RegExp(layoutCopy.activityBnb) })
+      screen.getByRole("link", { name: new RegExp(sharedCopy.activity.bnb) })
     ).toHaveTextContent("0.005 tBNB");
   });
 
@@ -163,8 +185,8 @@ describe("WalletPanel", () => {
     const retry = vi.fn();
     activity.value = { status: "failed", retry };
     render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
-    expect(screen.getByRole("alert")).toHaveTextContent(layoutCopy.activityFailed);
-    fireEvent.click(screen.getByRole("button", { name: layoutCopy.activityRetry }));
+    expect(screen.getByRole("alert")).toHaveTextContent(sharedCopy.activity.failed);
+    fireEvent.click(screen.getByRole("button", { name: sharedCopy.activity.retry }));
     expect(retry).toHaveBeenCalled();
   });
 });

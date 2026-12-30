@@ -104,6 +104,9 @@ export function useSendCard() {
   }
 
   return {
+    account,
+    recipient: isAddress(recipient, { strict: false }) ? getAddress(recipient) : null,
+    amount,
     token,
     text,
     type,

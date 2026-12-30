@@ -20,15 +20,14 @@ function TradeMenu() {
       <div className="invisible absolute top-full left-0 pt-2 opacity-0 transition-[opacity,visibility,translate] duration-200 ease-(--ease-out-soft) group-focus-within/trade:visible group-focus-within/trade:opacity-100 group-hover/trade:visible group-hover/trade:opacity-100">
         <ul
           aria-label={layoutCopy.tradeMenu.label}
-          className="w-60 rounded-[20px] border border-border bg-surface p-2 shadow-float"
+          className="w-44 rounded-[20px] border border-border bg-surface p-2 shadow-float"
         >
           <li>
             <Link
               href="/swap"
-              className="flex flex-col rounded-2xl px-3 py-2.5 outline-none hover:bg-surface-2 focus-visible:bg-surface-2"
+              className="flex rounded-2xl px-3 py-2.5 font-semibold text-foreground outline-none hover:bg-surface-2 focus-visible:bg-surface-2"
             >
-              <span className="font-semibold text-foreground">{layoutCopy.tradeMenu.swap}</span>
-              <span className="text-sm text-muted-foreground">{layoutCopy.tradeMenu.swapHelp}</span>
+              {layoutCopy.tradeMenu.swap}
             </Link>
           </li>
         </ul>

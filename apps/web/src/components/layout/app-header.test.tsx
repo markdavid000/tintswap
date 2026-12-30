@@ -14,7 +14,7 @@ describe("AppHeader", () => {
     expect(nav.getByRole("link", { name: layoutCopy.send })).toHaveAttribute("href", "/send");
     expect(nav.getByRole("link", { name: layoutCopy.faucet })).toHaveAttribute("href", "/faucet");
     const menu = within(nav.getByRole("list", { name: layoutCopy.tradeMenu.label }));
-    expect(menu.getByRole("link", { name: new RegExp(layoutCopy.tradeMenu.swap) })).toHaveAttribute(
+    expect(menu.getByRole("link", { name: layoutCopy.tradeMenu.swap })).toHaveAttribute(
       "href",
       "/swap"
     );

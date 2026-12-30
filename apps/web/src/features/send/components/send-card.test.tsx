@@ -98,6 +98,25 @@ describe("SendCard", () => {
     expect(mainButton(sendCopy.button.connect)).toBeEnabled();
   });
 
+  it("asks for the wallet address before the amount", () => {
+    renderCard();
+    const to = screen.getByLabelText(sendCopy.toField);
+    const amount = screen.getByLabelText(sendCopy.amountField);
+    expect(to.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows who sees the amount: you and them, hidden from everyone else", () => {
+    state.wallet = { status: "connected", address: ME };
+    renderCard();
+    const who = screen.getByRole("complementary", { name: sendCopy.whoTitle });
+    expect(who).toHaveTextContent(sendCopy.whoThemEmpty);
+    typeAmount("10");
+    typeTo(FRIEND);
+    expect(who).toHaveTextContent("0x8B42…57f2");
+    expect(who).toHaveTextContent(sendCopy.whoEveryone);
+    expect(who).toHaveTextContent(sendCopy.balance("10", "USDT"));
+  });
+
   it("asks to switch network on the wrong chain", () => {
     state.wallet = { status: "wrong-network", address: ME };
     renderCard();

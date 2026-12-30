@@ -2,7 +2,7 @@ import { SendCard } from "@/features/send";
 
 export default function SendPage() {
   return (
-    <main className="px-4 pt-14 pb-24 sm:pt-[120px]">
+    <main className="px-4 pt-6 pb-16 sm:pt-10">
       <SendCard />
     </main>
   );
