@@ -29,15 +29,13 @@ export interface FaucetRow {
   token: AppToken;
   drop: bigint;
   state: RowState;
-  busy: boolean;
+  selected: boolean;
 }
 
-export type FaucetButton =
-  | { kind: "connect" }
-  | { kind: "switch" }
-  | { kind: "loading" }
-  | { kind: "claim-all"; count: number }
-  | { kind: "all-claimed" };
+export type FaucetBar =
+  | { kind: "connect"; count: number }
+  | { kind: "switch"; count: number }
+  | { kind: "claim"; count: number };
 
 const FAUCET = bscTestnetDeployment.faucet;
 
@@ -61,7 +59,7 @@ export function useFaucet() {
   const now = useNow();
   const [mode, setMode] = useState<FaucetMode>("hidden");
   const [connectOpen, setConnectOpen] = useState(false);
-  const [claimingKeys, setClaimingKeys] = useState<readonly string[]>([]);
+  const [selectedKeys, setSelectedKeys] = useState<readonly string[]>([]);
 
   const account = wallet.state.status === "connected" ? wallet.state.address : undefined;
   const query = {
@@ -158,7 +156,7 @@ export function useFaucet() {
       });
     },
     onDone: () => {
-      setClaimingKeys([]);
+      setSelectedKeys([]);
       void nextClaims.refetch();
       void walletBalance.refetch();
     },
@@ -193,27 +191,31 @@ export function useFaucet() {
 
   const rows: FaucetRow[] = faucetTokens.map(({ token, drop }, index) => {
     const nextAt = claimTimes?.[index];
+    const state: RowState =
+      account === undefined && wallet.state.status !== "loading"
+        ? { kind: "ready" }
+        : nextAt === undefined || now === 0n
+          ? { kind: "loading" }
+          : claimState(nextAt, now);
     return {
       token,
       drop,
-      state:
-        account === undefined && wallet.state.status !== "loading"
-          ? { kind: "ready" }
-          : nextAt === undefined || now === 0n
-            ? { kind: "loading" }
-            : claimState(nextAt, now),
-      busy: claim.working && claimingKeys.includes(token.key),
+      state,
+      selected: state.kind === "ready" && selectedKeys.includes(token.key),
     };
   });
   const ready = rows.filter((row) => row.state.kind === "ready").map((row) => row.token);
+  const selected = rows.filter((row) => row.selected).map((row) => row.token);
+  const loading =
+    wallet.state.status === "loading" || rows.some((row) => row.state.kind === "loading");
 
-  let button: FaucetButton;
-  if (wallet.state.status === "disconnected") button = { kind: "connect" };
-  else if (wallet.state.status === "wrong-network") button = { kind: "switch" };
-  else if (wallet.state.status === "loading" || rows.some((row) => row.state.kind === "loading"))
-    button = { kind: "loading" };
-  else if (ready.length > 0) button = { kind: "claim-all", count: ready.length };
-  else button = { kind: "all-claimed" };
+  let bar: FaucetBar | null = null;
+  const count = selected.length;
+  if (count > 0) {
+    if (wallet.state.status === "disconnected") bar = { kind: "connect", count };
+    else if (wallet.state.status === "wrong-network") bar = { kind: "switch", count };
+    else if (wallet.state.status === "connected") bar = { kind: "claim", count };
+  }
 
   let fee: FeeTopUp | "loading" = "loading";
   const [used, settings] = dripReading ?? [];
@@ -231,15 +233,18 @@ export function useFaucet() {
     });
   }
 
-  function claimTokens(tokens: readonly AppToken[]) {
-    setClaimingKeys(tokens.map((token) => token.key));
-    claim.start(tokens);
+  function toggle(token: AppToken) {
+    if (!ready.some((item) => item.key === token.key)) return;
+    setSelectedKeys((keys) =>
+      keys.includes(token.key) ? keys.filter((key) => key !== token.key) : [...keys, token.key]
+    );
   }
 
   function press() {
-    if (button.kind === "connect") setConnectOpen(true);
-    else if (button.kind === "switch") wallet.switchNetwork();
-    else if (button.kind === "claim-all") claimTokens(ready);
+    if (!bar) return;
+    if (bar.kind === "connect") setConnectOpen(true);
+    else if (bar.kind === "switch") wallet.switchNetwork();
+    else claim.start(selected);
   }
 
   return {
@@ -249,11 +254,15 @@ export function useFaucet() {
     mode,
     setMode,
     rows,
-    button,
+    loading,
+    readyCount: ready.length,
+    bar,
+    toggle,
+    selectReady: () => setSelectedKeys(ready.map((token) => token.key)),
+    clearSelection: () => setSelectedKeys([]),
     claiming: claim.working,
     claimLabel: claim.label,
     press,
-    claimOne: (token: AppToken) => (account ? claimTokens([token]) : press()),
     fee,
     feeAmount: settings?.[0] ?? null,
     toppingUp: topUp.working,

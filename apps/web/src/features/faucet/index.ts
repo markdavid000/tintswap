@@ -1,1 +1,1 @@
-export { FaucetCard } from "./components/faucet-card";
+export { Faucet } from "./components/faucet";

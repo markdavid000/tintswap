@@ -89,15 +89,17 @@ describe("useFaucet", () => {
     });
   });
 
-  it("asks a visitor without a wallet to connect, and hides the fee top-up", () => {
+  it("lets a visitor pick tokens, then asks them to connect, and hides the fee top-up", () => {
     state.wallet = { status: "disconnected" };
     const { result } = renderHook(() => useFaucet());
-    expect(result.current.button).toEqual({ kind: "connect" });
     expect(result.current.fee).toBe("hidden");
     expect(result.current.rows.every((row) => row.state.kind === "ready")).toBe(true);
+    expect(result.current.bar).toBeNull();
     const usdt = findToken("USDT");
     if (!usdt) throw new Error("USDT is missing.");
-    act(() => result.current.claimOne(usdt));
+    act(() => result.current.toggle(usdt));
+    expect(result.current.bar).toEqual({ kind: "connect", count: 1 });
+    act(() => result.current.press());
     expect(result.current.connectOpen).toBe(true);
     expect(state.simulate).not.toHaveBeenCalled();
   });
@@ -105,21 +107,38 @@ describe("useFaucet", () => {
   it("waits for the claim times before offering anything", () => {
     state.nextClaims = undefined;
     const { result } = renderHook(() => useFaucet());
-    expect(result.current.button).toEqual({ kind: "loading" });
+    expect(result.current.loading).toBe(true);
     expect(result.current.rows.every((row) => row.state.kind === "loading")).toBe(true);
   });
 
-  it("counts only the tokens that are ready, and says when everything is claimed", () => {
+  it("selects only ready tokens, and counts what is ready", () => {
     state.nextClaims = Array.from({ length: TOKENS }, (_, index) => (index < 3 ? 0n : NOW + 60n));
-    const { result, rerender } = renderHook(() => useFaucet());
-    expect(result.current.button).toEqual({ kind: "claim-all", count: 3 });
-    state.nextClaims = Array.from({ length: TOKENS }, () => NOW + 60n);
-    rerender();
-    expect(result.current.button).toEqual({ kind: "all-claimed" });
+    const { result } = renderHook(() => useFaucet());
+    expect(result.current.readyCount).toBe(3);
+    const waiting = result.current.rows[5]?.token;
+    if (!waiting) throw new Error("Row 5 is missing.");
+    act(() => result.current.toggle(waiting));
+    expect(result.current.bar).toBeNull();
+    act(() => result.current.selectReady());
+    expect(result.current.rows.filter((row) => row.selected)).toHaveLength(3);
+    expect(result.current.bar).toEqual({ kind: "claim", count: 3 });
+    act(() => result.current.clearSelection());
+    expect(result.current.bar).toBeNull();
   });
 
-  it("claims every ready token in one go, hidden by default", async () => {
+  it("toggles a token on and off", () => {
+    const usdt = findToken("USDT");
+    if (!usdt) throw new Error("USDT is missing.");
     const { result } = renderHook(() => useFaucet());
+    act(() => result.current.toggle(usdt));
+    expect(result.current.rows.find((row) => row.token.key === "USDT")?.selected).toBe(true);
+    act(() => result.current.toggle(usdt));
+    expect(result.current.rows.find((row) => row.token.key === "USDT")?.selected).toBe(false);
+  });
+
+  it("claims the selected tokens in one go, hidden by default, then clears the selection", async () => {
+    const { result } = renderHook(() => useFaucet());
+    act(() => result.current.selectReady());
     await act(async () => result.current.press());
     const request = state.simulate.mock.calls[0]?.[1];
     expect(request.functionName).toBe("claimMany");
@@ -127,31 +146,35 @@ describe("useFaucet", () => {
     expect(request.args[1]).toBe(true);
     expect(request.account).toBe(ACCOUNT);
     expect(state.wait).toHaveBeenCalledWith({}, { hash: "0xabc" });
+    expect(result.current.bar).toBeNull();
   });
 
-  it("asks the wallet for the network's own fee, so it doesn't overcharge", async () => {
-    const { result } = renderHook(() => useFaucet());
-    await act(async () => result.current.press());
-    expect(state.write.mock.calls[0]?.[1]).toMatchObject({
-      functionName: "claimMany",
-      maxFeePerGas: 110_000_000n,
-      maxPriorityFeePerGas: 110_000_000n,
-    });
-  });
-
-  it("claims a single token hidden or visible, as chosen", async () => {
+  it("claims a single selected token hidden or visible, as chosen", async () => {
     const usdt = findToken("USDT");
     if (!usdt) throw new Error("USDT is missing.");
     const { result } = renderHook(() => useFaucet());
-    await act(async () => result.current.claimOne(usdt));
+    act(() => result.current.toggle(usdt));
+    await act(async () => result.current.press());
     expect(state.simulate.mock.calls[0]?.[1]).toMatchObject({
       functionName: "claimConfidential",
       args: [usdt.address],
     });
     act(() => result.current.setMode("visible"));
     await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
-    await act(async () => result.current.claimOne(usdt));
+    act(() => result.current.toggle(usdt));
+    await act(async () => result.current.press());
     expect(state.simulate.mock.calls[1]?.[1]).toMatchObject({ functionName: "claim" });
+  });
+
+  it("asks the wallet for the network's own fee, so it doesn't overcharge", async () => {
+    const { result } = renderHook(() => useFaucet());
+    act(() => result.current.selectReady());
+    await act(async () => result.current.press());
+    expect(state.write.mock.calls[0]?.[1]).toMatchObject({
+      functionName: "claimMany",
+      maxFeePerGas: 110_000_000n,
+      maxPriorityFeePerGas: 110_000_000n,
+    });
   });
 
   it("offers the fee top-up only to a wallet that needs it, and sends it with nothing to confirm", async () => {
@@ -199,7 +222,7 @@ describe("useFaucet", () => {
     state.placeholder = true;
     const { result } = renderHook(() => useFaucet());
     expect(result.current.fee).toBe("loading");
-    expect(result.current.button).toEqual({ kind: "loading" });
+    expect(result.current.loading).toBe(true);
     state.placeholder = false;
   });
 });
