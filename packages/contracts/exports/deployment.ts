@@ -32,6 +32,7 @@ export const bscTestnetDeployment = {
   chainId: record.chainId,
   startBlock: BigInt(record.startBlock),
   faucet: checked(record.faucet, "faucet"),
+  bnbShield: checked(record.bnbShield, "BNB shield"),
   pool: checked(record.pool, "pool"),
   prices: checked(record.prices, "prices"),
   tokens,
