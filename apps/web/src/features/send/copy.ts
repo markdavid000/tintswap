@@ -8,8 +8,6 @@ export const sendCopy = {
   whoYou: "You",
   whoThem: "The person you send to",
   whoThemEmpty: "Add their wallet address in step 1",
-  whoSeesIt: "Sees the amount",
-  whoPlaceholder: "88.88 USDT",
   whoEveryone: "Everyone else",
   whoEveryoneHelp: "They only see that your two wallets sent something.",
   amountLabel: "You send",
