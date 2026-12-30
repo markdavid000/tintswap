@@ -1,6 +1,6 @@
 # A Portfolio page like Uniswap's, in plain English
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Technical version:** [ADR-2026-12-31-portfolio.md](ADR-2026-12-31-portfolio.md)
 
 ## What is the problem?

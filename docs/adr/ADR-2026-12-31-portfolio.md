@@ -1,7 +1,7 @@
 # ADR-2026-12-31: Portfolio with overview, tokens and full wallet activity
 
-- **Status:** Proposed
-- **Approved by:** (name, date; filled in by the maintainer)
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2026-12-31 (Portfolio in the header as a dropdown with Overview, Tokens and Activity; /portfolio stays and shows the overview; Developers is a main feature in the header)
 - **Companion:** [ADR-2026-12-31-portfolio-for-dummies.md](ADR-2026-12-31-portfolio-for-dummies.md)
 
 ## Context
@@ -40,7 +40,7 @@ No key, but no native BNB transfers and only a short block window.
 
 Option B, with Option C's log reading kept as the fallback when the key is missing or NodeReal fails (the page says the list may be incomplete).
 
-1. Routes `/portfolio` (Overview), `/portfolio/tokens`, `/portfolio/activity`. `/activity` is removed and the wallet panel's "See all" points to `/portfolio/activity`. Header gets a "Portfolio" link.
+1. Routes `/portfolio` and `/portfolio/overview` (Overview), `/portfolio/tokens`, `/portfolio/activity`. `/activity` is removed and the wallet panel's "See all" points to `/portfolio/activity`. The header gets a "Portfolio" hover menu (Overview, Tokens, Activity, centred like Trade and Privacy) and a top-level "Developers" link.
 2. Overview: total value in the local currency (visible balances plus revealed hidden balances, priced with the live price book; hidden balances not yet revealed are counted as "hidden" with a reveal button, never guessed), action tiles Send, Receive, Shield, Swap, the top five tokens and the latest five activity entries with "View all". No balance chart: there is no free history of past balances, and drawing one from guesses would be fake data.
 3. Tokens: one table, columns Token, Price, Visible balance, Hidden balance (tinted until revealed), Value, Allocation; tokens you don't hold are collected under a collapsed "Tokens you don't hold (n)".
 4. Activity: table Time, Type, Amount (with value), Address; filters for type and time range; search by token or address. Rows open a details window built from the receipt and transaction (`getTransaction`, `getTransactionReceipt`): type, date and time, amount and value (hidden amounts stay hidden), network "BNB Chain testnet", from or to, network cost (gas used times effective price, valued in the local currency), the receipt link to BscScan, submitted time, Close, and a "⋯" menu with "Copy receipt ID". Statements keep working from the same entries.
