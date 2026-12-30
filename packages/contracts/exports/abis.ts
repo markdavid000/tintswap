@@ -836,7 +836,11 @@ export const tintSwapPoolAbi = [
 ] as const;
 
 export const tintPricesAbi = [
-  { inputs: [], stateMutability: "nonpayable", type: "constructor" },
+  {
+    inputs: [{ internalType: "contract IPythPro", name: "pythPro_", type: "address" }],
+    stateMutability: "nonpayable",
+    type: "constructor",
+  },
   {
     inputs: [{ internalType: "address", name: "target", type: "address" }],
     name: "AddressEmptyCode",
@@ -886,6 +890,7 @@ export const tintPricesAbi = [
     name: "PriceUnavailable",
     type: "error",
   },
+  { inputs: [], name: "ReentrancyGuardReentrantCall", type: "error" },
   { inputs: [], name: "UUPSUnauthorizedCallContext", type: "error" },
   {
     inputs: [{ internalType: "bytes32", name: "slot", type: "bytes32" }],
@@ -953,12 +958,6 @@ export const tintPricesAbi = [
   },
   {
     anonymous: false,
-    inputs: [{ indexed: true, internalType: "address", name: "pythPro", type: "address" }],
-    name: "PythProSet",
-    type: "event",
-  },
-  {
-    anonymous: false,
     inputs: [
       { indexed: true, internalType: "address", name: "token", type: "address" },
       { indexed: false, internalType: "bytes32", name: "priceId", type: "bytes32" },
@@ -995,6 +994,13 @@ export const tintPricesAbi = [
   },
   {
     inputs: [],
+    name: "PYTH_PRO",
+    outputs: [{ internalType: "contract IPythPro", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
     name: "UPGRADE_INTERFACE_VERSION",
     outputs: [{ internalType: "string", name: "", type: "string" }],
     stateMutability: "view",
@@ -1015,10 +1021,7 @@ export const tintPricesAbi = [
     type: "function",
   },
   {
-    inputs: [
-      { internalType: "address", name: "initialOwner", type: "address" },
-      { internalType: "contract IPythPro", name: "pythPro_", type: "address" },
-    ],
+    inputs: [{ internalType: "address", name: "initialOwner", type: "address" }],
     name: "initialize",
     outputs: [],
     stateMutability: "nonpayable",
@@ -1056,13 +1059,6 @@ export const tintPricesAbi = [
     type: "function",
   },
   {
-    inputs: [],
-    name: "pythPro",
-    outputs: [{ internalType: "address", name: "", type: "address" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
     inputs: [{ internalType: "bytes[]", name: "updates", type: "bytes[]" }],
     name: "pythUpdateFee",
     outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
@@ -1089,13 +1085,6 @@ export const tintPricesAbi = [
       { internalType: "uint64", name: "price", type: "uint64" },
     ],
     name: "setFixedSource",
-    outputs: [],
-    stateMutability: "nonpayable",
-    type: "function",
-  },
-  {
-    inputs: [{ internalType: "contract IPythPro", name: "pythPro_", type: "address" }],
-    name: "setPythPro",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",
