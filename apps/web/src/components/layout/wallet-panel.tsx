@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import {
   ArrowLeftIcon,
+  ArrowRightUpIcon,
   CopyIcon,
   CurrencyIcon,
   MoonIcon,
@@ -16,13 +17,23 @@ import {
   SunIcon,
   SwitchIcon,
   WrenchIcon,
+  EyeClosedIcon,
+  EyeIcon,
 } from "@/components/ui/icons";
+import { getAddress } from "viem";
 import { AddressAvatar } from "@/components/shared/address-avatar";
+import { TokenIcon } from "@/components/shared/token-icon";
+import { explorerReceiptUrl } from "@/config/chain";
+import { useRecentActivity } from "@/hooks/use-recent-activity";
+import type { Activity } from "@/lib/activity";
+import { formatAmount } from "@/lib/amount";
+import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/shared/segmented";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { LocalCurrency } from "@/config/currency";
 import type { ThemeChoice } from "@/config/theme";
 import { useLocalCurrency } from "@/hooks/use-local-currency";
+import { useRevealPermit } from "@/hooks/use-reveal-permit";
 import { useTheme } from "@/hooks/use-theme";
 import { layoutCopy } from "./copy";
 import type { WalletView } from "./use-wallet-menu";
@@ -121,6 +132,33 @@ function SettingRow({
   );
 }
 
+function BalancesSetting() {
+  const permit = useRevealPermit();
+  if (permit.status !== "granted" && permit.status !== "needed") return null;
+  const granted = permit.status === "granted";
+  return (
+    <SettingRow
+      icon={
+        granted ? (
+          <EyeIcon className="icon-tinted text-muted-foreground" />
+        ) : (
+          <EyeClosedIcon className="icon-tinted text-muted-foreground" />
+        )
+      }
+      label={layoutCopy.balances}
+    >
+      <Button
+        variant="soft"
+        size="chip"
+        disabled={permit.granting}
+        onClick={granted ? permit.hide : permit.grant}
+      >
+        {granted ? layoutCopy.hideBalances : layoutCopy.revealBalances}
+      </Button>
+    </SettingRow>
+  );
+}
+
 function SettingsView({ onBack }: { onBack: () => void }) {
   const { theme, setTheme } = useTheme();
   const { currency, setCurrency } = useLocalCurrency();
@@ -147,6 +185,7 @@ function SettingsView({ onBack }: { onBack: () => void }) {
           onChange={setCurrency}
         />
       </SettingRow>
+      <BalancesSetting />
     </div>
   );
 }
@@ -274,13 +313,129 @@ function HomeView({
           <span className="text-lg font-semibold">{layoutCopy.receive}</span>
         </button>
       </div>
-      <section aria-label={layoutCopy.recentActivity} className="mt-6">
-        <h3 className="px-1 text-base font-semibold">{layoutCopy.recentActivity}</h3>
+      <ActivitySection address={address} />
+    </div>
+  );
+}
+
+function timeAgo(seconds: number, now: number) {
+  const elapsed = Math.max(0, now - seconds);
+  if (elapsed < 60) return layoutCopy.justNow;
+  const format = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
+  if (elapsed < 3600) return format.format(-Math.floor(elapsed / 60), "minute");
+  return format.format(-Math.floor(elapsed / 3600), "hour");
+}
+
+function ActivityRow({ entry, now }: { entry: Activity; now: number }) {
+  const shown = entry.kind === "bnb" ? [] : entry.tokens.slice(0, 2);
+  const title =
+    entry.kind === "swap"
+      ? layoutCopy.activitySwap(entry.tokens[0].symbol, entry.tokens[1].symbol)
+      : entry.kind === "bnb"
+        ? layoutCopy.activityBnb
+        : entry.hidden
+          ? layoutCopy.activityHiddenClaim
+          : layoutCopy.activityClaim;
+  const detail =
+    entry.kind === "swap"
+      ? layoutCopy.activitySwapDetail
+      : entry.kind === "bnb"
+        ? `${formatAmount(entry.amount, 18)} tBNB`
+        : [
+            entry.tokens
+              .slice(0, 3)
+              .map((token) => token.symbol)
+              .join(", "),
+            entry.tokens.length > 3 ? layoutCopy.activityMore(entry.tokens.length - 3) : null,
+          ]
+            .filter(Boolean)
+            .join(" ");
+  return (
+    <li>
+      <a
+        href={explorerReceiptUrl(entry.hash)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${title}, ${detail}. ${layoutCopy.activityView}`}
+        className="flex items-center gap-3 rounded-[16px] px-2 py-2.5 transition-colors outline-none hover:bg-surface-2 focus-visible:ring-4 focus-visible:ring-accent/25"
+      >
+        <span className="relative flex h-9 w-11 shrink-0 items-center">
+          {shown.length === 0 ? (
+            <Image
+              unoptimized
+              src="/tokens/bnb.svg"
+              alt=""
+              width={36}
+              height={36}
+              className="rounded-full"
+            />
+          ) : (
+            shown.map((token, index) => (
+              <TokenIcon
+                key={token.key}
+                token={token}
+                size={shown.length === 1 ? 36 : 28}
+                className={cn(index === 1 && "absolute right-0 bottom-0 ring-2 ring-surface")}
+              />
+            ))
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{title}</span>
+          <span className="block truncate text-xs text-muted-foreground">{detail}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          {timeAgo(entry.time, now)}
+          <ArrowRightUpIcon className="size-3.5" />
+        </span>
+      </a>
+    </li>
+  );
+}
+
+function ActivitySection({ address }: { address: string }) {
+  const activity = useRecentActivity(getAddress(address));
+  return (
+    <section aria-label={layoutCopy.recentActivity} className="mt-6">
+      <h3 className="px-1 text-base font-semibold">{layoutCopy.recentActivity}</h3>
+      {activity.status === "loading" && (
+        <div aria-busy className="mt-2 space-y-2">
+          {[0, 1, 2].map((row) => (
+            <div
+              key={row}
+              className="h-14 animate-pulse rounded-[16px] bg-surface-2 motion-reduce:animate-none"
+            />
+          ))}
+        </div>
+      )}
+      {activity.status === "failed" && (
+        <div
+          role="alert"
+          className="mt-2 flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-4 text-sm text-muted-foreground"
+        >
+          {layoutCopy.activityFailed}
+          <Button size="chip" variant="outline" onClick={activity.retry}>
+            {layoutCopy.activityRetry}
+          </Button>
+        </div>
+      )}
+      {activity.status === "ready" && activity.entries.length === 0 && (
         <p className="mt-2 rounded-[18px] bg-surface-2 px-4 py-5 text-center text-sm text-muted-foreground">
           {layoutCopy.noActivity}
         </p>
-      </section>
-    </div>
+      )}
+      {activity.status === "ready" && activity.entries.length > 0 && (
+        <ul className="mt-1 max-h-72 overflow-y-auto">
+          {activity.entries.map((entry) => (
+            <ActivityRow
+              key={`${entry.kind}:${entry.hash}`}
+              entry={entry}
+              now={activity.checkedAt}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

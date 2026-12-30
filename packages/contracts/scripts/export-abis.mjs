@@ -1,12 +1,18 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
-const CONTRACTS = [["TintFaucet", "tintFaucetAbi"]];
+const CONTRACTS = [
+  ["TintFaucet", "tintFaucetAbi"],
+  ["TintSwapPool", "tintSwapPoolAbi"],
+  ["TintPrices", "tintPricesAbi"],
+  ["tokens/ConfidentialToken", "confidentialTokenAbi"],
+];
 const OUTPUT = "exports/abis.ts";
 
 const body = CONTRACTS.map(([contract, name]) => {
+  const file = contract.split("/").at(-1);
   const artifact = JSON.parse(
-    readFileSync(`artifacts/contracts/${contract}.sol/${contract}.json`, "utf8")
+    readFileSync(`artifacts/contracts/${contract}.sol/${file}.json`, "utf8")
   );
   return `export const ${name} = ${JSON.stringify(artifact.abi)} as const;\n`;
 }).join("\n");

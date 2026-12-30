@@ -7,6 +7,7 @@ import { injected } from "wagmi/connectors";
 import { Toaster } from "@/components/shared/toaster";
 import { appChain } from "@/config/chain";
 import { createQueryClient } from "@/lib/query-client";
+import { AppZamaProvider } from "./zama-provider";
 
 const wagmiConfig = createConfig({
   chains: [appChain],
@@ -20,8 +21,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        {children}
-        <Toaster />
+        <AppZamaProvider wagmiConfig={wagmiConfig}>
+          {children}
+          <Toaster />
+        </AppZamaProvider>
       </QueryClientProvider>
     </WagmiProvider>
   );

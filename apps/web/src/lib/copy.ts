@@ -21,3 +21,11 @@ export const errorCopy = {
     TokenNotListed: "This token isn't in the faucet.",
   } as Record<string, string>,
 };
+
+export const revealCopy = {
+  working: "Getting your balances ready…",
+  confirmInWallet: "Confirm twice in your wallet. It's free and lasts a year",
+  done: "Your balances are ready",
+  hiding: "Hiding your balances…",
+  hidden: "Your balances are hidden again",
+};

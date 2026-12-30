@@ -44,6 +44,12 @@ importers:
       '@tintswap/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@zama-fhe/react-sdk':
+        specifier: 3.10.0
+        version: 3.10.0(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(@zama-fhe/sdk@3.10.0(@tanstack/query-core@5.108.7)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7)))(react@19.3.1)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))(wagmi@3.7.12(@tanstack/query-core@5.108.7)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7)))
+      '@zama-fhe/sdk':
+        specifier: 3.10.0
+        version: 3.10.0(@tanstack/query-core@5.108.7)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -746,6 +752,21 @@ packages:
 
   '@fhevm/host-contracts-cleartext@0.14.2':
     resolution: {integrity: sha512-I4hW4a2cw25b80kFs56kFwxxchDL2xRB/RkC8KkFb+Gewtoep5OaoedT90JZBxGUFyj1jraySN1mWgm8G4VVew==}
+
+  '@fhevm/sdk@0.13.9':
+    resolution: {integrity: sha512-Uzqa+avfadwmpfSBNTGBErolx8edqJPYq58Hl61StiINYR1tHbZa7iCukg7N85s5bX2EMelebK1hV20jCS4BLA==}
+    engines: {node: '>=22.0'}
+    peerDependencies:
+      ethers: '>=6.8.0'
+      typescript: '>=5.0.4'
+      viem: '>=2'
+    peerDependenciesMeta:
+      ethers:
+        optional: true
+      typescript:
+        optional: true
+      viem:
+        optional: true
 
   '@fhevm/sdk@0.14.10':
     resolution: {integrity: sha512-4Awvnzao8m8yl88/OVAa4ZWDpzf4xG3q8nPg2C7WQGagkbaB8Ki4Y9o3uwLEac7wVJE81LUfp+ZYIS+0V22Reg==}
@@ -2927,6 +2948,34 @@ packages:
       accounts:
         optional: true
       typescript:
+        optional: true
+
+  '@zama-fhe/react-sdk@3.10.0':
+    resolution: {integrity: sha512-z0zWdyDVjGbNUN10ZMMD/bD/ZAksaijUPd8FVDJsMaqMCqDEA7GA4ha3DpDntvG0aDuzhJhqhwoB9p7PtBwy5w==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@tanstack/react-query': '>=5'
+      '@zama-fhe/sdk': ^3.10.0
+      react: '>=18'
+      viem: '>=2.42.0'
+      wagmi: '>=2'
+    peerDependenciesMeta:
+      wagmi:
+        optional: true
+
+  '@zama-fhe/sdk@3.10.0':
+    resolution: {integrity: sha512-55GgzutMp6XGs/oXrnw3QSqq2rYPUFW9rlyFs2xN6qJ5JG2gfskgd5rxS+QqGGdBgjIgmVIVM0aiXzTK6E5SnQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@tanstack/query-core': '>=5'
+      ethers: '>=6'
+      viem: '>=2.58.13'
+    peerDependenciesMeta:
+      '@tanstack/query-core':
+        optional: true
+      ethers:
+        optional: true
+      viem:
         optional: true
 
   abitype@1.2.3:
@@ -6418,6 +6467,15 @@ snapshots:
       '@openzeppelin/contracts': 5.1.0
       '@openzeppelin/contracts-upgradeable': 5.1.0(@openzeppelin/contracts@5.1.0)
 
+  '@fhevm/sdk@0.13.9(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))':
+    dependencies:
+      '@noble/curves': 2.0.1
+      '@noble/hashes': 2.0.1
+      wasm-feature-detect: 1.8.0
+    optionalDependencies:
+      typescript: 5.9.3
+      viem: 2.58.15(typescript@5.9.3)(zod@4.6.7)
+
   '@fhevm/sdk@0.14.10(typescript@5.9.3)(viem@2.55.19(typescript@5.9.3)(zod@3.25.76))':
     dependencies:
       '@noble/curves': 2.0.1
@@ -8361,6 +8419,25 @@ snapshots:
       - immer
       - react
       - use-sync-external-store
+
+  '@zama-fhe/react-sdk@3.10.0(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(@zama-fhe/sdk@3.10.0(@tanstack/query-core@5.108.7)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7)))(react@19.3.1)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))(wagmi@3.7.12(@tanstack/query-core@5.108.7)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7)))':
+    dependencies:
+      '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
+      '@zama-fhe/sdk': 3.10.0(@tanstack/query-core@5.108.7)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))
+      react: 19.3.1
+      viem: 2.58.15(typescript@5.9.3)(zod@4.6.7)
+    optionalDependencies:
+      wagmi: 3.7.12(@tanstack/query-core@5.108.7)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))
+
+  '@zama-fhe/sdk@3.10.0(@tanstack/query-core@5.108.7)(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))':
+    dependencies:
+      '@fhevm/sdk': 0.13.9(typescript@5.9.3)(viem@2.58.15(typescript@5.9.3)(zod@4.6.7))
+      zod: 4.6.7
+    optionalDependencies:
+      '@tanstack/query-core': 5.108.7
+      viem: 2.58.15(typescript@5.9.3)(zod@4.6.7)
+    transitivePeerDependencies:
+      - typescript
 
   abitype@1.2.3(typescript@5.9.3)(zod@3.25.76):
     optionalDependencies:

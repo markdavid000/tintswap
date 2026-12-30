@@ -30,6 +30,9 @@ const tokens: Record<string, TokenAddresses> = Object.fromEntries(
 
 export const bscTestnetDeployment = {
   chainId: record.chainId,
+  startBlock: BigInt(record.startBlock),
   faucet: checked(record.faucet, "faucet"),
+  pool: checked(record.pool, "pool"),
+  prices: checked(record.prices, "prices"),
   tokens,
 };

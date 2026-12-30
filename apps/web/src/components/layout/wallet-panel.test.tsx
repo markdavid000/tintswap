@@ -5,8 +5,28 @@ import { CURRENCY_KEY } from "@/config/currency";
 import { layoutCopy } from "./copy";
 import type { WalletView } from "./use-wallet-menu";
 import { WalletPanel } from "./wallet-panel";
+import { findToken } from "@/config/tokens";
+import type { RecentActivity } from "@/hooks/use-recent-activity";
 
 const ADDRESS = "0x300F00000000000000000000000000000000Ac77";
+
+const permit = vi.hoisted(() => ({
+  value: { status: "granted", grant: vi.fn(), granting: false, hide: vi.fn(), retry: vi.fn() } as {
+    status: string;
+    grant: () => void;
+    granting: boolean;
+    hide: () => void;
+    retry: () => void;
+  },
+}));
+
+vi.mock("@/hooks/use-reveal-permit", () => ({ useRevealPermit: () => permit.value }));
+
+const activity = vi.hoisted(() => ({
+  value: { status: "ready", entries: [], checkedAt: 10_000 } as RecentActivity,
+}));
+
+vi.mock("@/hooks/use-recent-activity", () => ({ useRecentActivity: () => activity.value }));
 
 function Harness(props: { onCopy: () => void; onDisconnect: () => void }) {
   const [view, setView] = useState<WalletView>("home");
@@ -27,6 +47,7 @@ function Harness(props: { onCopy: () => void; onDisconnect: () => void }) {
 
 describe("WalletPanel", () => {
   beforeEach(() => {
+    activity.value = { status: "ready", entries: [], checkedAt: 10_000 };
     window.localStorage.clear();
     document.documentElement.classList.remove("dark");
   });
@@ -40,6 +61,23 @@ describe("WalletPanel", () => {
     expect(screen.getByRole("region", { name: layoutCopy.recentActivity })).toHaveTextContent(
       layoutCopy.noActivity
     );
+  });
+
+  it("hides revealed balances again from settings, and reveals hidden ones", () => {
+    const hide = vi.fn();
+    permit.value = { status: "granted", grant: vi.fn(), granting: false, hide, retry: vi.fn() };
+    const { unmount } = render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.settings }));
+    expect(screen.getByText(layoutCopy.balances)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.hideBalances }));
+    expect(hide).toHaveBeenCalledOnce();
+    unmount();
+    const grant = vi.fn();
+    permit.value = { status: "needed", grant, granting: false, hide: vi.fn(), retry: vi.fn() };
+    render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.settings }));
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.revealBalances }));
+    expect(grant).toHaveBeenCalledOnce();
   });
 
   it("changes the theme and the local currency in settings", () => {
@@ -66,5 +104,55 @@ describe("WalletPanel", () => {
     fireEvent.pointerEnter(screen.getByRole("button", { name: layoutCopy.walletOptions }));
     fireEvent.click(screen.getByRole("button", { name: layoutCopy.disconnect }));
     expect(onDisconnect).toHaveBeenCalled();
+  });
+
+  it("lists recent swaps, claims and free test BNB with links to their receipts", () => {
+    const usdt = findToken("USDT");
+    const btc = findToken("BTC");
+    if (!usdt || !btc) throw new Error("tokens missing");
+    const hash = `0x${"a".repeat(64)}` as const;
+    activity.value = {
+      status: "ready",
+      checkedAt: 10_000,
+      entries: [
+        { kind: "swap", hash, time: 9_970, tokens: [usdt, btc] },
+        {
+          kind: "claim",
+          hash: `0x${"b".repeat(64)}`,
+          time: 9_000,
+          hidden: true,
+          tokens: [usdt, btc, usdt, btc],
+        },
+        { kind: "bnb", hash: `0x${"c".repeat(64)}`, time: 2_000, amount: 5n * 10n ** 15n },
+      ],
+    };
+    render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
+    const swap = screen.getByRole("link", {
+      name: new RegExp(layoutCopy.activitySwap(usdt.symbol, btc.symbol)),
+    });
+    expect(swap).toHaveAttribute("href", `https://testnet.bscscan.com/tx/${hash}`);
+    expect(swap).toHaveTextContent(layoutCopy.activitySwapDetail);
+    expect(swap).toHaveTextContent(layoutCopy.justNow);
+    expect(
+      screen.getByRole("link", { name: new RegExp(layoutCopy.activityHiddenClaim) })
+    ).toHaveTextContent(layoutCopy.activityMore(1));
+    expect(
+      screen.getByRole("link", { name: new RegExp(layoutCopy.activityBnb) })
+    ).toHaveTextContent("0.005 tBNB");
+  });
+
+  it("shows loading, then lets me retry when activity fails", () => {
+    activity.value = { status: "loading" };
+    const { unmount } = render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
+    expect(
+      screen.getByRole("region", { name: layoutCopy.recentActivity }).querySelector("[aria-busy]")
+    ).not.toBeNull();
+    unmount();
+    const retry = vi.fn();
+    activity.value = { status: "failed", retry };
+    render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(layoutCopy.activityFailed);
+    fireEvent.click(screen.getByRole("button", { name: layoutCopy.activityRetry }));
+    expect(retry).toHaveBeenCalled();
   });
 });
