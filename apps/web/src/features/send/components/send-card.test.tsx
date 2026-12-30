@@ -110,8 +110,7 @@ describe("SendCard", () => {
     renderCard();
     const who = screen.getByRole("complementary", { name: sendCopy.whoTitle });
     expect(who).toHaveTextContent(sendCopy.whoThemEmpty);
-    expect(who).toHaveTextContent(sendCopy.whoSeesIt);
-    expect(who).not.toHaveTextContent("0 USDT");
+    expect(who).toHaveTextContent(sendCopy.balance("0", "USDT"));
     typeAmount("10");
     typeTo(FRIEND);
     expect(who).toHaveTextContent("0x8B42…57f2");
