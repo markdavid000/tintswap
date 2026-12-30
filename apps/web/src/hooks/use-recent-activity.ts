@@ -1,7 +1,7 @@
 "use client";
 
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Address } from "viem";
+import { type Address, zeroAddress } from "viem";
 import { appTokens } from "@/config/tokens";
 import { type Activity, toActivity } from "@/lib/activity";
 import { fetchActivityLogs } from "@/lib/activity-logs";
@@ -29,8 +29,8 @@ export type RecentActivity =
   | { status: "ready"; entries: Activity[]; checkedAt: number }
   | { status: "failed"; retry: () => void };
 
-export function useRecentActivity(user: Address): RecentActivity {
-  const query = useQuery(activityQuery(user));
+export function useRecentActivity(user: Address | null): RecentActivity {
+  const query = useQuery({ ...activityQuery(user ?? zeroAddress), enabled: user !== null });
   if (query.data) {
     return {
       status: "ready",

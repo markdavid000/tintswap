@@ -7,6 +7,7 @@ import {
   encodeErrorResult,
   parseAbi,
 } from "viem";
+import { SigningRejectedError } from "@zama-fhe/sdk";
 import { errorCopy } from "./copy";
 import { FeeDripUnavailableError, NoWalletError, RefusedError, explainProblem } from "./errors";
 
@@ -17,6 +18,13 @@ describe("explainProblem", () => {
     });
     expect(explainProblem(rejected)).toEqual({ kind: "cancelled", reason: errorCopy.cancelled });
     expect(explainProblem({ code: 4001 })).toEqual({
+      kind: "cancelled",
+      reason: errorCopy.cancelled,
+    });
+  });
+
+  it("treats a cancel inside the hidden token steps as cancelled", () => {
+    expect(explainProblem(new SigningRejectedError("User rejected"))).toEqual({
       kind: "cancelled",
       reason: errorCopy.cancelled,
     });

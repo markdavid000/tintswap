@@ -2,10 +2,10 @@
 
 import { cn } from "cn";
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArrowLeftIcon,
-  ArrowRightUpIcon,
   CopyIcon,
   CurrencyIcon,
   MoonIcon,
@@ -22,11 +22,7 @@ import {
 } from "@/components/ui/icons";
 import { getAddress } from "viem";
 import { AddressAvatar } from "@/components/shared/address-avatar";
-import { TokenIcon } from "@/components/shared/token-icon";
-import { explorerReceiptUrl } from "@/config/chain";
 import { useRecentActivity } from "@/hooks/use-recent-activity";
-import type { Activity } from "@/lib/activity";
-import { formatAmount } from "@/lib/amount";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/shared/segmented";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -35,12 +31,11 @@ import type { ThemeChoice } from "@/config/theme";
 import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useRevealPermit } from "@/hooks/use-reveal-permit";
 import { useTheme } from "@/hooks/use-theme";
+import { ActivityRow } from "@/components/shared/activity-row";
+import { sharedCopy } from "@/components/shared/copy";
+import { shortAddress } from "@/lib/address";
 import { layoutCopy } from "./copy";
 import type { WalletView } from "./use-wallet-menu";
-
-export function shortAddress(address: string) {
-  return `${address.slice(0, 6)}…${address.slice(-4)}`;
-}
 
 interface PowerMenu {
   open: boolean;
@@ -58,7 +53,11 @@ interface WalletPanelProps {
   onCopy: () => void;
   onSwitchWallet: () => void;
   onDisconnect: () => void;
+  onNavigate: () => void;
 }
+
+const TILE =
+  "flex h-[104px] cursor-pointer flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent transition-[background-color,scale] outline-none hover:bg-accent/15 focus-visible:ring-4 focus-visible:ring-accent/25 active:scale-[0.98]";
 
 const ROUND_BUTTON =
   "inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-surface-2 hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25 data-[state=open]:bg-surface-2";
@@ -231,6 +230,7 @@ function HomeView({
   onCopy,
   onSwitchWallet,
   onDisconnect,
+  onNavigate,
 }: WalletPanelProps) {
   return (
     <div className={cn("px-4 pt-4 pb-4", view === "home" && "animate-view-back")}>
@@ -292,112 +292,41 @@ function HomeView({
         {shortAddress(address)}
         <CopyIcon className="size-[18px] text-muted-foreground opacity-0 transition-opacity group-hover/address:opacity-100 group-focus-visible/address:opacity-100" />
       </button>
-      <div className="mt-5 grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          disabled
-          className="relative flex h-[104px] cursor-default flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent opacity-60"
-        >
+      <div className="mt-5 grid grid-cols-3 gap-2.5">
+        <Link href="/send" onClick={onNavigate} className={TILE}>
           <SendIcon className="size-7" />
           <span className="text-lg font-semibold">{layoutCopy.send}</span>
-          <span className="absolute top-3 right-3 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-            {layoutCopy.soon}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onView("receive")}
-          className="flex h-[104px] cursor-pointer flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent transition-[background-color,scale] hover:bg-accent/15 active:scale-[0.98]"
-        >
+        </Link>
+        <button type="button" onClick={() => onView("receive")} className={TILE}>
           <ReceiveIcon className="size-7" />
           <span className="text-lg font-semibold">{layoutCopy.receive}</span>
         </button>
+        <Link href="/shield" onClick={onNavigate} className={TILE}>
+          <EyeClosedIcon className="size-7" />
+          <span className="text-lg font-semibold">{layoutCopy.shield}</span>
+        </Link>
       </div>
-      <ActivitySection address={address} />
+      <ActivitySection address={address} onNavigate={onNavigate} />
     </div>
   );
 }
 
-function timeAgo(seconds: number, now: number) {
-  const elapsed = Math.max(0, now - seconds);
-  if (elapsed < 60) return layoutCopy.justNow;
-  const format = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
-  if (elapsed < 3600) return format.format(-Math.floor(elapsed / 60), "minute");
-  return format.format(-Math.floor(elapsed / 3600), "hour");
-}
+const PANEL_ROWS = 5;
 
-function ActivityRow({ entry, now }: { entry: Activity; now: number }) {
-  const shown = entry.kind === "bnb" ? [] : entry.tokens.slice(0, 2);
-  const title =
-    entry.kind === "swap"
-      ? layoutCopy.activitySwap(entry.tokens[0].symbol, entry.tokens[1].symbol)
-      : entry.kind === "bnb"
-        ? layoutCopy.activityBnb
-        : entry.hidden
-          ? layoutCopy.activityHiddenClaim
-          : layoutCopy.activityClaim;
-  const detail =
-    entry.kind === "swap"
-      ? layoutCopy.activitySwapDetail
-      : entry.kind === "bnb"
-        ? `${formatAmount(entry.amount, 18)} tBNB`
-        : [
-            entry.tokens
-              .slice(0, 3)
-              .map((token) => token.symbol)
-              .join(", "),
-            entry.tokens.length > 3 ? layoutCopy.activityMore(entry.tokens.length - 3) : null,
-          ]
-            .filter(Boolean)
-            .join(" ");
-  return (
-    <li>
-      <a
-        href={explorerReceiptUrl(entry.hash)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${title}, ${detail}. ${layoutCopy.activityView}`}
-        className="flex items-center gap-3 rounded-[16px] px-2 py-2.5 transition-colors outline-none hover:bg-surface-2 focus-visible:ring-4 focus-visible:ring-accent/25"
-      >
-        <span className="relative flex h-9 w-11 shrink-0 items-center">
-          {shown.length === 0 ? (
-            <Image
-              unoptimized
-              src="/tokens/bnb.svg"
-              alt=""
-              width={36}
-              height={36}
-              className="rounded-full"
-            />
-          ) : (
-            shown.map((token, index) => (
-              <TokenIcon
-                key={token.key}
-                token={token}
-                size={shown.length === 1 ? 36 : 28}
-                className={cn(index === 1 && "absolute right-0 bottom-0 ring-2 ring-surface")}
-              />
-            ))
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{title}</span>
-          <span className="block truncate text-xs text-muted-foreground">{detail}</span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-          {timeAgo(entry.time, now)}
-          <ArrowRightUpIcon className="size-3.5" />
-        </span>
-      </a>
-    </li>
-  );
-}
-
-function ActivitySection({ address }: { address: string }) {
+function ActivitySection({ address, onNavigate }: { address: string; onNavigate: () => void }) {
   const activity = useRecentActivity(getAddress(address));
   return (
     <section aria-label={layoutCopy.recentActivity} className="mt-6">
-      <h3 className="px-1 text-base font-semibold">{layoutCopy.recentActivity}</h3>
+      <div className="flex items-center justify-between px-1">
+        <h3 className="text-base font-semibold">{layoutCopy.recentActivity}</h3>
+        <Link
+          href="/activity"
+          onClick={onNavigate}
+          className="rounded-full text-sm font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25"
+        >
+          {layoutCopy.seeAll}
+        </Link>
+      </div>
       {activity.status === "loading" && (
         <div aria-busy className="mt-2 space-y-2">
           {[0, 1, 2].map((row) => (
@@ -413,20 +342,20 @@ function ActivitySection({ address }: { address: string }) {
           role="alert"
           className="mt-2 flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-4 text-sm text-muted-foreground"
         >
-          {layoutCopy.activityFailed}
+          {sharedCopy.activity.failed}
           <Button size="chip" variant="outline" onClick={activity.retry}>
-            {layoutCopy.activityRetry}
+            {sharedCopy.activity.retry}
           </Button>
         </div>
       )}
       {activity.status === "ready" && activity.entries.length === 0 && (
         <p className="mt-2 rounded-[18px] bg-surface-2 px-4 py-5 text-center text-sm text-muted-foreground">
-          {layoutCopy.noActivity}
+          {sharedCopy.activity.empty}
         </p>
       )}
       {activity.status === "ready" && activity.entries.length > 0 && (
-        <ul className="mt-1 max-h-72 overflow-y-auto">
-          {activity.entries.map((entry) => (
+        <ul className="mt-1">
+          {activity.entries.slice(0, PANEL_ROWS).map((entry) => (
             <ActivityRow
               key={`${entry.kind}:${entry.hash}`}
               entry={entry}

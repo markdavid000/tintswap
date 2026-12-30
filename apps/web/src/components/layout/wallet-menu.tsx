@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { layoutCopy } from "./copy";
 import { useWalletMenu } from "./use-wallet-menu";
-import { WalletPanel, shortAddress } from "./wallet-panel";
+import { shortAddress } from "@/lib/address";
+import { WalletPanel } from "./wallet-panel";
 
 export function WalletMenu() {
   const {
@@ -83,6 +84,7 @@ export function WalletMenu() {
           onCopy={() => void copyAddress(state.address)}
           onSwitchWallet={switchWallet}
           onDisconnect={disconnect}
+          onNavigate={() => setAccountOpen(false)}
         />
       </PopoverContent>
     </Popover>

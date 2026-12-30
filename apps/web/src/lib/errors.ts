@@ -1,3 +1,4 @@
+import { SigningRejectedError } from "@zama-fhe/sdk";
 import {
   BaseError,
   ContractFunctionRevertedError,
@@ -40,6 +41,8 @@ function codeOf(error: unknown): unknown {
 
 export function explainProblem(error: unknown): ActionProblem {
   if (error instanceof NoWalletError) return { kind: "failed", reason: errorCopy.noWallet };
+  if (error instanceof SigningRejectedError)
+    return { kind: "cancelled", reason: errorCopy.cancelled };
   if (error instanceof FeeDripUnavailableError) {
     return { kind: "failed", reason: errorCopy.feeDripUnavailable };
   }

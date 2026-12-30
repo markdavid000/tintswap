@@ -6,6 +6,8 @@ const CONTRACTS = [
   ["TintSwapPool", "tintSwapPoolAbi"],
   ["TintPrices", "tintPricesAbi"],
   ["tokens/ConfidentialToken", "confidentialTokenAbi"],
+  ["BnbShield", "bnbShieldAbi"],
+  ["interfaces/IWBNB", "wbnbAbi"],
 ];
 const OUTPUT = "exports/abis.ts";
 
