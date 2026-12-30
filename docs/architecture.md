@@ -130,17 +130,19 @@ src/features/<name>/
 
 The planned features:
 
-| Feature        | User area                                                        |
-| -------------- | ---------------------------------------------------------------- |
-| `landing`      | The front page that explains TintSwap                            |
-| `account`      | Connecting a wallet and switching to BSC testnet                 |
-| `faucet`       | Claiming test tokens and seeing when the next claim is available |
-| `shield`       | Moving tokens between public and confidential balances           |
-| `swap`         | Choosing two tokens and an amount, seeing the price, swapping    |
-| `portfolio`    | Confidential balances, hidden by default and revealed on request |
-| `developers`   | Addresses, the token list and a code example for other teams     |
-| `stats`        | Wallets and projects using TintSwap, read from contract events   |
-| `how-it-works` | What stays hidden, what stays public, and how to check it        |
+| Feature        | User area                                                         |
+| -------------- | ----------------------------------------------------------------- |
+| `landing`      | The front page that explains TintSwap                             |
+| `account`      | Connecting a wallet and switching to BSC testnet                  |
+| `faucet`       | Claiming test tokens and seeing when the next claim is available  |
+| `shield`       | Moving tokens between public and confidential balances            |
+| `swap`         | Choosing two tokens and an amount, seeing the price, swapping     |
+| `portfolio`    | Confidential balances, hidden by default and revealed on request  |
+| `developers`   | Addresses, the token list and a code example for other teams      |
+| `stats`        | Wallets and projects using TintSwap, read from contract events    |
+| `how-it-works` | What stays hidden, what stays public, and how to check it         |
+| `privacy`      | What you see next to what everyone else sees, and who sees what   |
+| `sharing`      | Letting another wallet see your hidden balances, and reading them |
 
 A feature folder is created by the change that first needs it.
 

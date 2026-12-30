@@ -2,11 +2,13 @@
 
 import { cn } from "cn";
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArrowLeftIcon,
   CopyIcon,
   CurrencyIcon,
+  DangerCircleIcon,
   MoonIcon,
   PaletteIcon,
   PowerIcon,
@@ -16,20 +18,25 @@ import {
   SunIcon,
   SwitchIcon,
   WrenchIcon,
+  EyeClosedIcon,
+  EyeIcon,
 } from "@/components/ui/icons";
+import { getAddress } from "viem";
 import { AddressAvatar } from "@/components/shared/address-avatar";
+import { useRecentActivity } from "@/hooks/use-recent-activity";
+import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/shared/segmented";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { LocalCurrency } from "@/config/currency";
 import type { ThemeChoice } from "@/config/theme";
 import { useLocalCurrency } from "@/hooks/use-local-currency";
+import { useRevealPermit } from "@/hooks/use-reveal-permit";
 import { useTheme } from "@/hooks/use-theme";
+import { ActivityRow } from "@/components/shared/activity-row";
+import { sharedCopy } from "@/components/shared/copy";
+import { shortAddress } from "@/lib/address";
 import { layoutCopy } from "./copy";
 import type { WalletView } from "./use-wallet-menu";
-
-export function shortAddress(address: string) {
-  return `${address.slice(0, 6)}…${address.slice(-4)}`;
-}
 
 interface PowerMenu {
   open: boolean;
@@ -38,16 +45,26 @@ interface PowerMenu {
   release: () => void;
 }
 
+interface GuestAccount {
+  forgetting: boolean;
+  onForget: () => void;
+}
+
 interface WalletPanelProps {
   address: string;
   activeWallet: { name: string; icon: string | null } | null;
+  guest: GuestAccount | null;
   view: WalletView;
   onView: (view: WalletView) => void;
   power: PowerMenu;
   onCopy: () => void;
   onSwitchWallet: () => void;
   onDisconnect: () => void;
+  onNavigate: () => void;
 }
+
+const TILE =
+  "flex h-[104px] cursor-pointer flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent transition-[background-color,scale] outline-none hover:bg-accent/15 focus-visible:ring-4 focus-visible:ring-accent/25 active:scale-[0.98]";
 
 const ROUND_BUTTON =
   "inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-surface-2 hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25 data-[state=open]:bg-surface-2";
@@ -121,6 +138,33 @@ function SettingRow({
   );
 }
 
+function BalancesSetting() {
+  const permit = useRevealPermit();
+  if (permit.status !== "granted" && permit.status !== "needed") return null;
+  const granted = permit.status === "granted";
+  return (
+    <SettingRow
+      icon={
+        granted ? (
+          <EyeIcon className="icon-tinted text-muted-foreground" />
+        ) : (
+          <EyeClosedIcon className="icon-tinted text-muted-foreground" />
+        )
+      }
+      label={layoutCopy.balances}
+    >
+      <Button
+        variant="soft"
+        size="chip"
+        disabled={permit.granting}
+        onClick={granted ? permit.hide : permit.grant}
+      >
+        {granted ? layoutCopy.hideBalances : layoutCopy.revealBalances}
+      </Button>
+    </SettingRow>
+  );
+}
+
 function SettingsView({ onBack }: { onBack: () => void }) {
   const { theme, setTheme } = useTheme();
   const { currency, setCurrency } = useLocalCurrency();
@@ -147,6 +191,7 @@ function SettingsView({ onBack }: { onBack: () => void }) {
           onChange={setCurrency}
         />
       </SettingRow>
+      <BalancesSetting />
     </div>
   );
 }
@@ -183,15 +228,44 @@ function ReceiveView({
   );
 }
 
+function ForgetView({ guest, onBack }: { guest: GuestAccount; onBack: () => void }) {
+  return (
+    <div className="flex animate-view-forward flex-col items-center px-4 pt-3 pb-5">
+      <div className="w-full">
+        <SubHeader title={layoutCopy.forgetGuest} onBack={onBack} />
+      </div>
+      <span className="mt-4 inline-flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger">
+        <DangerCircleIcon className="size-7" />
+      </span>
+      <p className="mt-4 max-w-72 text-center text-sm text-muted-foreground">
+        {layoutCopy.forgetWarning}
+      </p>
+      <button
+        type="button"
+        disabled={guest.forgetting}
+        onClick={guest.onForget}
+        className="mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-danger-soft font-semibold text-danger transition-[background-color,scale] outline-none hover:bg-danger/20 focus-visible:ring-4 focus-visible:ring-danger/25 active:scale-[0.98] disabled:cursor-default disabled:opacity-60"
+      >
+        {layoutCopy.forgetConfirm}
+      </button>
+      <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>
+        {layoutCopy.keepGuest}
+      </Button>
+    </div>
+  );
+}
+
 function HomeView({
   address,
   activeWallet,
+  guest,
   view,
   onView,
   power,
   onCopy,
   onSwitchWallet,
   onDisconnect,
+  onNavigate,
 }: WalletPanelProps) {
   return (
     <div className={cn("px-4 pt-4 pb-4", view === "home" && "animate-view-back")}>
@@ -240,6 +314,19 @@ function HomeView({
                 <PowerIcon />
                 {layoutCopy.disconnect}
               </button>
+              {guest && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    power.setOpen(false);
+                    onView("forget");
+                  }}
+                  className="flex h-12 cursor-pointer items-center gap-3 rounded-xl px-3 font-semibold transition-colors hover:bg-danger-soft hover:text-danger"
+                >
+                  <DangerCircleIcon />
+                  {layoutCopy.forgetGuest}
+                </button>
+              )}
             </PopoverContent>
           </Popover>
         </div>
@@ -253,34 +340,85 @@ function HomeView({
         {shortAddress(address)}
         <CopyIcon className="size-[18px] text-muted-foreground opacity-0 transition-opacity group-hover/address:opacity-100 group-focus-visible/address:opacity-100" />
       </button>
-      <div className="mt-5 grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          disabled
-          className="relative flex h-[104px] cursor-default flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent opacity-60"
-        >
+      {guest && (
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
+          <WrenchIcon className="size-3.5" />
+          {layoutCopy.guestLabel}
+        </p>
+      )}
+      <div className="mt-5 grid grid-cols-3 gap-2.5">
+        <Link href="/send" onClick={onNavigate} className={TILE}>
           <SendIcon className="size-7" />
           <span className="text-lg font-semibold">{layoutCopy.send}</span>
-          <span className="absolute top-3 right-3 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-            {layoutCopy.soon}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onView("receive")}
-          className="flex h-[104px] cursor-pointer flex-col justify-between rounded-[20px] bg-accent-soft p-4 text-left text-accent transition-[background-color,scale] hover:bg-accent/15 active:scale-[0.98]"
-        >
+        </Link>
+        <button type="button" onClick={() => onView("receive")} className={TILE}>
           <ReceiveIcon className="size-7" />
           <span className="text-lg font-semibold">{layoutCopy.receive}</span>
         </button>
+        <Link href="/shield" onClick={onNavigate} className={TILE}>
+          <EyeClosedIcon className="size-7" />
+          <span className="text-lg font-semibold">{layoutCopy.shield}</span>
+        </Link>
       </div>
-      <section aria-label={layoutCopy.recentActivity} className="mt-6">
-        <h3 className="px-1 text-base font-semibold">{layoutCopy.recentActivity}</h3>
-        <p className="mt-2 rounded-[18px] bg-surface-2 px-4 py-5 text-center text-sm text-muted-foreground">
-          {layoutCopy.noActivity}
-        </p>
-      </section>
+      <ActivitySection address={address} onNavigate={onNavigate} />
     </div>
+  );
+}
+
+const PANEL_ROWS = 5;
+
+function ActivitySection({ address, onNavigate }: { address: string; onNavigate: () => void }) {
+  const activity = useRecentActivity(getAddress(address));
+  return (
+    <section aria-label={layoutCopy.recentActivity} className="mt-6">
+      <div className="flex items-center justify-between px-1">
+        <h3 className="text-base font-semibold">{layoutCopy.recentActivity}</h3>
+        <Link
+          href="/activity"
+          onClick={onNavigate}
+          className="rounded-full text-sm font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25"
+        >
+          {layoutCopy.seeAll}
+        </Link>
+      </div>
+      {activity.status === "loading" && (
+        <div aria-busy className="mt-2 space-y-2">
+          {[0, 1, 2].map((row) => (
+            <div
+              key={row}
+              className="h-14 animate-pulse rounded-[16px] bg-surface-2 motion-reduce:animate-none"
+            />
+          ))}
+        </div>
+      )}
+      {activity.status === "failed" && (
+        <div
+          role="alert"
+          className="mt-2 flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-4 text-sm text-muted-foreground"
+        >
+          {sharedCopy.activity.failed}
+          <Button size="chip" variant="outline" onClick={activity.retry}>
+            {sharedCopy.activity.retry}
+          </Button>
+        </div>
+      )}
+      {activity.status === "ready" && activity.entries.length === 0 && (
+        <p className="mt-2 rounded-[18px] bg-surface-2 px-4 py-5 text-center text-sm text-muted-foreground">
+          {sharedCopy.activity.empty}
+        </p>
+      )}
+      {activity.status === "ready" && activity.entries.length > 0 && (
+        <ul className="mt-1">
+          {activity.entries.slice(0, PANEL_ROWS).map((entry) => (
+            <ActivityRow
+              key={`${entry.kind}:${entry.hash}`}
+              entry={entry}
+              now={activity.checkedAt}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -301,6 +439,9 @@ export function WalletPanel(props: WalletPanelProps) {
           onCopy={props.onCopy}
           onBack={() => props.onView("home")}
         />
+      )}
+      {props.view === "forget" && props.guest && (
+        <ForgetView guest={props.guest} onBack={() => props.onView("home")} />
       )}
       {props.view === "home" && <HomeView {...props} />}
     </div>

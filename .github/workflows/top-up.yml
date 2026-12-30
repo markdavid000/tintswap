@@ -25,4 +25,5 @@ jobs:
         env:
           TOP_UP_MNEMONIC: ${{ secrets.TOP_UP_MNEMONIC }}
           BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
+          KEEPER_ADDRESS: ${{ vars.KEEPER_ADDRESS }}
         run: pnpm --filter @tintswap/contracts top-up:bsc-testnet

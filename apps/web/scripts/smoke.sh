@@ -3,7 +3,7 @@ set -euo pipefail
 
 PORT="${SMOKE_PORT:-3099}"
 BASE="http://localhost:$PORT"
-OPEN_ROUTES=("/")
+OPEN_ROUTES=("/" "/how-it-works" "/developers")
 LOG="$(mktemp)"
 
 pnpm exec next start --port "$PORT" >"$LOG" 2>&1 &
@@ -26,7 +26,7 @@ for route in "${OPEN_ROUTES[@]}"; do
   [ "$status" = "200" ] || FAILED=1
 done
 
-LANDING_LIMIT_KB=400
+LANDING_LIMIT_KB=600
 LANDING_KB=0
 for script in $(curl -s --max-time 30 "$BASE/" | grep -o 'src="/_next/static/[^"]*\.js"' | sed 's/src="//;s/"$//' | sort -u); do
   LANDING_KB=$((LANDING_KB + $(curl -s --max-time 30 "$BASE$script" | gzip -9 | wc -c) / 1024))

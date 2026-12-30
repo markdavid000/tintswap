@@ -1,4 +1,5 @@
-type PriceSource = { kind: "fixed"; usd: string } | { kind: "pyth"; priceId: `0x${string}` };
+type PriceSource =
+  { kind: "fixed"; usd: string } | { kind: "pyth"; priceId: `0x${string}`; proId: number };
 
 export type TokenConfig = {
   key: string;
@@ -21,6 +22,7 @@ function stock(
   display: string,
   company: string,
   priceId: `0x${string}`,
+  proId: number,
   kind = "Stock"
 ): TokenConfig {
   return {
@@ -34,7 +36,7 @@ function stock(
     confidentialSymbol: `ct${key}`,
     drop: "10",
     seed: "20000",
-    price: { kind: "pyth", priceId },
+    price: { kind: "pyth", priceId, proId },
   };
 }
 
@@ -79,6 +81,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+      proId: 1,
     },
   },
   {
@@ -95,6 +98,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+      proId: 2,
     },
   },
   {
@@ -111,6 +115,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0x2f95862b045670cd22bee3114c39763a4a08beeb663b145d283c31d7d1101c4f",
+      proId: 15,
     },
   },
   {
@@ -127,6 +132,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0x765d2ba906dbc32ca17cc11f5310a89e9ee1f6420508c63861f2f8ba4ee34bb2",
+      proId: 346,
     },
   },
   {
@@ -143,6 +149,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      proId: 6,
     },
   },
   {
@@ -159,6 +166,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0xec5d399846a9209f3fe5881d70aae9268c94339ff9817e8d18ff19fa05eea1c8",
+      proId: 14,
     },
   },
   {
@@ -175,6 +183,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0xdcef50dd0a4cd2dcc17e45df1676dcb336a11a61c69df7a0299b0150c672d25c",
+      proId: 13,
     },
   },
   {
@@ -191,6 +200,7 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0xf2fb02c32b055c805e7238d628e5e9dadef274376114eb1f012337cabe93871e",
+      proId: 345,
     },
   },
   {
@@ -207,19 +217,22 @@ export const TOKENS: TokenConfig[] = [
     price: {
       kind: "pyth",
       priceId: "0xa995d00bb36a63cef7fd2c287dc105fc8f3d93779f062f09551b0af3e81ec30b",
+      proId: 327,
     },
   },
   stock(
     "TSLA",
     "Tesla",
     "Tesla",
-    "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1"
+    "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1",
+    1435
   ),
   stock(
     "VOO",
     "S&P 500 fund",
     "S&P 500",
     "0x236b30dd09a9c00dfeec156c7b1efd646c0f01825a1758e3e4a0679e3bdff179",
+    1472,
     "Fund"
   ),
   stock(
@@ -227,6 +240,7 @@ export const TOKENS: TokenConfig[] = [
     "Nasdaq 100 fund",
     "Nasdaq 100",
     "0x9695e2b96ea7b3859da9ed25b7a46a920a776e2fdae19a7bcfdf2b219230452d",
+    1363,
     "Fund"
   ),
 ];

@@ -193,6 +193,76 @@ void describe("TintFaucet", async () => {
     );
   });
 
+  void it("lets only the relayer claim the fee drip for a near-empty wallet, under the same rules", async () => {
+    const wallets = await env.viem.getWalletClients();
+    const relayer = wallets[8].account;
+    const user = wallets[9].account;
+    const rich = wallets[10].account;
+    await env.networkHelpers.time.increase(DAY);
+    await faucet.write.setFeeDrip([parseEther("0.005"), parseEther("0.01"), parseEther("0.002")]);
+    await env.networkHelpers.setBalance(user.address, 0n);
+    await assertions.revertWithCustomError(
+      faucet.write.claimFeeDripFor([user.address], { account: relayer }),
+      faucet,
+      "NotRelayer"
+    );
+    await assertions.revertWithCustomError(
+      faucet.write.setRelayer([relayer.address], { account: alice }),
+      faucet,
+      "OwnableUnauthorizedAccount"
+    );
+    await assertions.emitWithArgs(
+      faucet.write.setRelayer([relayer.address]),
+      faucet,
+      "RelayerChanged",
+      [ZERO, relayer.address]
+    );
+    assert.equal((await faucet.read.relayer()).toLowerCase(), relayer.address.toLowerCase());
+    await assertions.revertWithCustomError(
+      faucet.write.claimFeeDripFor([user.address], { account: alice }),
+      faucet,
+      "NotRelayer"
+    );
+    await assertions.emitWithArgs(
+      faucet.write.claimFeeDripFor([user.address], { account: relayer }),
+      faucet,
+      "FeeDripped",
+      [user.address, parseEther("0.005")]
+    );
+    assert.equal(
+      await env.viem.getPublicClient().then((c) => c.getBalance({ address: user.address })),
+      parseEther("0.005")
+    );
+    assert.equal(await faucet.read.feeDripUsed([user.address]), true);
+    assert.equal(await faucet.read.feeDripUsed([relayer.address]), false);
+    await assertions.revertWithCustomError(
+      faucet.write.claimFeeDripFor([user.address], { account: relayer }),
+      faucet,
+      "FeeDripAlreadyUsed"
+    );
+    await assertions.revertWithCustomError(
+      faucet.write.claimFeeDripFor([rich.address], { account: relayer }),
+      faucet,
+      "FeeDripBalanceTooHigh"
+    );
+    await faucet.write.pause();
+    await assertions.revertWithCustomError(
+      faucet.write.claimFeeDripFor([rich.address], { account: relayer }),
+      faucet,
+      "EnforcedPause"
+    );
+    await faucet.write.unpause();
+    await assertions.emitWithArgs(faucet.write.setRelayer([ZERO]), faucet, "RelayerChanged", [
+      relayer.address,
+      ZERO,
+    ]);
+    await assertions.revertWithCustomError(
+      faucet.write.claimFeeDripFor([rich.address], { account: relayer }),
+      faucet,
+      "NotRelayer"
+    );
+  });
+
   void it("lets only the owner change settings, pause, withdraw and upgrade", async () => {
     await assertions.revertWithCustomError(
       faucet.write.setCooldown([1n], { account: alice }),
@@ -230,7 +300,7 @@ void describe("TintFaucet", async () => {
       [alice.address, 1n]
     );
     assert.equal((await faucet.read.dropOf([usdt.address])).amount, drop);
-    assert.equal(await faucet.read.version(), "1.0.0");
+    assert.equal(await faucet.read.version(), "1.1.0");
     const next = await env.viem.deployContract("TintFaucet");
     await assertions.revertWithCustomError(
       faucet.write.upgradeToAndCall([next.address, "0x"], { account: alice }),

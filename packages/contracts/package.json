@@ -15,19 +15,24 @@
     "slither": "./scripts/slither.sh",
     "deploy:local": "hardhat run scripts/deploy.ts --network hardhatMainnet",
     "deploy:bsc-testnet": "hardhat run scripts/deploy.ts --network bscTestnetOwner",
+    "deploy-privacy:bsc-testnet": "hardhat run scripts/deploy-privacy.ts --network bscTestnetOwner",
     "seed:bsc-testnet": "hardhat run scripts/seed.ts --network bscTestnetOwner",
     "transfer-ownership:bsc-testnet": "hardhat run scripts/transfer-ownership.ts",
+    "upgrade-faucet:bsc-testnet": "hardhat run scripts/upgrade-faucet.ts --network bscTestnetOwner",
+    "upgrade-prices:bsc-testnet": "hardhat run scripts/upgrade-prices.ts --network bscTestnetOwner",
+    "upgrade-pool:bsc-testnet": "hardhat run scripts/upgrade-pool.ts --network bscTestnetOwner",
     "top-up:bsc-testnet": "hardhat run --no-compile scripts/top-up.ts",
+    "keeper:bsc-testnet": "hardhat run --no-compile scripts/keeper.ts",
     "validate-upgrades": "hardhat run scripts/validate-upgrades.ts --network hardhatMainnet",
     "tokenlist": "hardhat run scripts/tokenlist.ts",
+    "export-abis": "hardhat build --quiet && node scripts/export-abis.mjs",
     "wallet:new": "node scripts/new-wallet.mjs"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",
     "@openzeppelin/confidential-contracts": "0.5.3",
     "@openzeppelin/contracts": "5.7.0",
-    "@openzeppelin/contracts-upgradeable": "5.7.0",
-    "@pythnetwork/pyth-sdk-solidity": "4.3.1"
+    "@openzeppelin/contracts-upgradeable": "5.7.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

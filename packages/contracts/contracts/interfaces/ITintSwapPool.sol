@@ -14,6 +14,16 @@ interface ITintSwapPool {
         externalEuint64 minOutB;
     }
 
+    struct SwapRequestEncrypted {
+        address tokenA;
+        address tokenB;
+        uint64 deadline;
+        euint64 amountA;
+        euint64 amountB;
+        euint64 minOutA;
+        euint64 minOutB;
+    }
+
     event TokenListed(address indexed token);
     event TokenDelisted(address indexed token);
     event Swapped(address indexed user, address indexed tokenA, address indexed tokenB);
@@ -30,10 +40,16 @@ interface ITintSwapPool {
     error FeeTooHigh(uint16 feeBps);
     error RefundFailed();
     error UpdateFeeTooLow(uint256 sent, uint256 required);
+    error HandleNotAllowed(euint64 handle);
 
     function swap(
         SwapRequest calldata request,
         bytes calldata proof,
+        bytes[] calldata priceUpdates
+    ) external payable returns (euint64 outA, euint64 outB);
+
+    function swapEncrypted(
+        SwapRequestEncrypted calldata request,
         bytes[] calldata priceUpdates
     ) external payable returns (euint64 outA, euint64 outB);
 
@@ -42,6 +58,8 @@ interface ITintSwapPool {
     function listedTokens() external view returns (address[] memory);
 
     function feeBps() external view returns (uint16);
+
+    function prices() external view returns (address);
 
     function reserveOf(address token) external view returns (euint64);
 }

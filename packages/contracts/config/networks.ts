@@ -11,7 +11,7 @@ export const BSC_TESTNET: ExternalContracts = {
   usdcMock: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
   confidentialUsdcMock: "0xbD875FBC6048461f703691793049Da082CeF9e78",
   wbnb: "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
-  pyth: "0x5744Cbf430D99456a0A8771208b674F27f8EF0Fb",
+  pyth: "0xACeA761c27A909d4D3895128EBe6370FDE2dF481",
 };
 
 const RECORD_NAMES: Record<string, string> = { bscTestnetOwner: "bscTestnet" };

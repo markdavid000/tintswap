@@ -1,19 +1,28 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { type AppToken, type TokenGroup, appTokens } from "@/config/tokens";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SearchIcon } from "@/components/ui/icons";
+import { type HiddenBalances, useHiddenBalances } from "@/hooks/use-hidden-balances";
+import { visibleSymbol } from "@/hooks/use-public-balance";
+import { type PublicBalances, usePublicBalances } from "@/hooks/use-public-balances";
+import { formatAmount } from "@/lib/amount";
 import { sharedCopy } from "./copy";
+import { Tint } from "./tint";
 import { TokenIcon } from "./token-icon";
 
 const GROUP_ORDER: readonly TokenGroup[] = ["dollars", "crypto", "metals", "currencies", "stocks"];
+
+type TokenSide = "hidden" | "visible";
 
 interface TokenPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selected: string | null;
   onPick: (token: AppToken) => void;
+  side?: TokenSide;
 }
 
 function matches(token: AppToken, search: string) {
@@ -24,13 +33,158 @@ function matches(token: AppToken, search: string) {
   );
 }
 
-export function TokenPicker({ open, onOpenChange, selected, onPick }: TokenPickerProps) {
-  const [search, setSearch] = useState("");
-  const shown = appTokens.filter((token) => matches(token, search));
+interface TokenRowProps {
+  token: AppToken;
+  side: TokenSide;
+  selected: boolean;
+  amount: bigint | "sealed" | undefined;
+  onPick: () => void;
+}
 
+function TokenRow({ token, side, selected, amount, onPick }: TokenRowProps) {
+  return (
+    <li>
+      <button
+        type="button"
+        aria-current={selected}
+        onClick={onPick}
+        className="flex h-[58px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3 text-left transition-colors hover:bg-surface-2 aria-[current=true]:bg-accent-soft"
+      >
+        <TokenIcon token={token} size={36} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-semibold">{token.name}</span>
+          <span className="text-sm text-muted-foreground">
+            {side === "visible" ? visibleSymbol(token) : token.symbol}
+          </span>
+        </span>
+        {amount === "sealed" && (
+          <Tint sealed className="font-semibold">
+            {null}
+          </Tint>
+        )}
+        {typeof amount === "bigint" && (
+          <span className="font-semibold tabular-nums">{formatAmount(amount, token.decimals)}</span>
+        )}
+      </button>
+    </li>
+  );
+}
+
+function heldVisible(holdings: PublicBalances, token: AppToken): bigint | undefined {
+  if (holdings.status !== "ready") return undefined;
+  const amount = holdings.amounts.get(token.key);
+  return amount !== undefined && amount > 0n ? amount : undefined;
+}
+
+function held(holdings: HiddenBalances, token: AppToken): bigint | "sealed" | undefined {
+  if (holdings.status === "sealed") return holdings.held.has(token.key) ? "sealed" : undefined;
+  if (holdings.status !== "revealed") return undefined;
+  const amount = holdings.amounts.get(token.key);
+  return amount !== undefined && amount > 0n ? amount : undefined;
+}
+
+const heading =
+  "px-3 pt-3 pb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground";
+
+interface TokenListProps {
+  side: TokenSide;
+  search: string;
+  selected: string | null;
+  onPick: (token: AppToken) => void;
+}
+
+function HiddenTokenList(props: Omit<TokenListProps, "side">) {
+  const holdings = useHiddenBalances();
+  return (
+    <TokenList
+      {...props}
+      side="hidden"
+      empty={holdings.status === "empty"}
+      amountOf={(token) => held(holdings, token)}
+    />
+  );
+}
+
+function VisibleTokenList(props: Omit<TokenListProps, "side">) {
+  const holdings = usePublicBalances();
+  return (
+    <TokenList
+      {...props}
+      side="visible"
+      empty={holdings.status === "empty"}
+      amountOf={(token) => heldVisible(holdings, token)}
+    />
+  );
+}
+
+function TokenList({
+  side,
+  search,
+  selected,
+  onPick,
+  empty,
+  amountOf,
+}: TokenListProps & {
+  empty: boolean;
+  amountOf: (token: AppToken) => bigint | "sealed" | undefined;
+}) {
+  const shown = appTokens.filter((token) => matches(token, search));
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      {empty && (
+        <div className="mx-3 mt-1 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+          <span className="text-muted-foreground">
+            {side === "visible" ? sharedCopy.noVisibleHoldings : sharedCopy.noHoldings}
+          </span>
+          <Link href="/faucet" className="shrink-0 font-semibold text-foreground hover:underline">
+            {sharedCopy.getTokens}
+          </Link>
+        </div>
+      )}
+      {shown.length === 0 && (
+        <p className="px-3 py-8 text-center text-muted-foreground">{sharedCopy.noTokenFound}</p>
+      )}
+      {GROUP_ORDER.map((group) => {
+        const tokens = shown.filter((token) => token.group === group);
+        if (tokens.length === 0) return null;
+        return (
+          <section key={group} aria-label={sharedCopy.groups[group]}>
+            <h3 className={heading}>{sharedCopy.groups[group]}</h3>
+            <ul>
+              {tokens.map((token) => (
+                <TokenRow
+                  key={token.key}
+                  token={token}
+                  side={side}
+                  amount={amountOf(token)}
+                  selected={token.key === selected}
+                  onPick={() => onPick(token)}
+                />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+export function TokenPicker({
+  open,
+  onOpenChange,
+  selected,
+  onPick,
+  side = "hidden",
+}: TokenPickerProps) {
+  const [search, setSearch] = useState("");
   function change(next: boolean) {
     if (!next) setSearch("");
     onOpenChange(next);
+  }
+
+  function pick(token: AppToken) {
+    onPick(token);
+    change(false);
   }
 
   return (
@@ -51,43 +205,11 @@ export function TokenPicker({ open, onOpenChange, selected, onPick }: TokenPicke
             />
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-          {shown.length === 0 && (
-            <p className="px-3 py-8 text-center text-muted-foreground">{sharedCopy.noTokenFound}</p>
-          )}
-          {GROUP_ORDER.map((group) => {
-            const tokens = shown.filter((token) => token.group === group);
-            if (tokens.length === 0) return null;
-            return (
-              <section key={group} aria-label={sharedCopy.groups[group]}>
-                <h3 className="px-3 pt-3 pb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground">
-                  {sharedCopy.groups[group]}
-                </h3>
-                <ul>
-                  {tokens.map((token) => (
-                    <li key={token.key}>
-                      <button
-                        type="button"
-                        aria-current={token.key === selected}
-                        onClick={() => {
-                          onPick(token);
-                          change(false);
-                        }}
-                        className="flex h-[58px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3 text-left transition-colors hover:bg-surface-2 aria-[current=true]:bg-accent-soft"
-                      >
-                        <TokenIcon token={token} size={36} />
-                        <span className="flex min-w-0 flex-col">
-                          <span className="truncate font-semibold">{token.name}</span>
-                          <span className="text-sm text-muted-foreground">{token.symbol}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+        {side === "visible" ? (
+          <VisibleTokenList search={search} selected={selected} onPick={pick} />
+        ) : (
+          <HiddenTokenList search={search} selected={selected} onPick={pick} />
+        )}
       </DialogContent>
     </Dialog>
   );

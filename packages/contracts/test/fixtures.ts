@@ -6,9 +6,25 @@ import { parseUnits } from "viem";
 export const DAY = 24n * 60n * 60n;
 export const PRICE = (usd: string) => parseUnits(usd, 8);
 
+let manifestQueue: Promise<unknown> = Promise.resolve();
+
+function oneAtATime<Deploy extends (...args: never[]) => Promise<unknown>>(deploy: Deploy): Deploy {
+  const queued = (...args: Parameters<Deploy>) => {
+    const next = manifestQueue.then(() => deploy(...args));
+    manifestQueue = Promise.allSettled([next]);
+    return next;
+  };
+  return queued as unknown as Deploy;
+}
+
 export async function connect() {
   const connection = await network.create();
-  const api = await upgrades(hre, connection);
+  const upgradesApi = await upgrades(hre, connection);
+  const api = {
+    deployProxy: oneAtATime(upgradesApi.deployProxy.bind(upgradesApi)),
+    deployBeacon: oneAtATime(upgradesApi.deployBeacon.bind(upgradesApi)),
+    deployBeaconProxy: oneAtATime(upgradesApi.deployBeaconProxy.bind(upgradesApi)),
+  };
   const { viem, fhevm, networkHelpers } = connection;
   const [owner, alice, bob, carol] = await viem.getWalletClients();
   return { connection, api, viem, fhevm, networkHelpers, owner, alice, bob, carol };
