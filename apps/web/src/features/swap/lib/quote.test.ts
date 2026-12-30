@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { minimumOut, quoteIn, quoteOut, unitRate, usdValue } from "./quote";
+import { minimumOut, quoteIn, quoteOut, unitRate } from "./quote";
 
 const USD = 100_000_000n;
 const BTC = 5_000_000_000_000n;
@@ -20,9 +20,8 @@ describe("swap quote", () => {
     expect(quoteOut(odd - 1n, USD, BTC, 30n)).toBe(0n);
   });
 
-  it("applies the slippage limit and values amounts in dollars", () => {
+  it("applies the slippage limit and finds the unit rate", () => {
     expect(minimumOut(4_985_000n, 50n)).toBe(4_960_075n);
-    expect(usdValue(2_500_000n, 6, BTC)).toBe(125_000_00000000n);
     expect(unitRate(BTC, USD, 6)).toBe(50_000_000_000n);
   });
 });

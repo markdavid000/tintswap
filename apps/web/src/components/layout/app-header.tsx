@@ -5,7 +5,7 @@ import { layoutCopy } from "./copy";
 import { WalletMenu } from "./wallet-menu";
 
 const link =
-  "rounded-full text-lg text-foreground outline-none focus-visible:ring-4 focus-visible:ring-accent/25";
+  "rounded-full text-base text-foreground outline-none xl:text-lg focus-visible:ring-4 focus-visible:ring-accent/25";
 
 interface NavMenuProps {
   href: string;
@@ -46,6 +46,11 @@ function NavMenu({ href, label, listLabel, items }: NavMenuProps) {
 }
 
 const TRADE_ITEMS = [{ href: "/swap", label: layoutCopy.tradeMenu.swap }] as const;
+const PORTFOLIO_ITEMS = [
+  { href: "/portfolio/overview", label: layoutCopy.portfolioMenu.overview },
+  { href: "/portfolio/tokens", label: layoutCopy.portfolioMenu.tokens },
+  { href: "/portfolio/activity", label: layoutCopy.portfolioMenu.activity },
+] as const;
 const PRIVACY_ITEMS = [
   { href: "/privacy", label: layoutCopy.privacyMenu.whatOthersSee },
   { href: "/sharing", label: layoutCopy.privacyMenu.sharing },
@@ -62,7 +67,7 @@ export function AppHeader() {
         >
           <BrandWordmark {...layoutCopy.brand} />
         </Link>
-        <nav aria-label={layoutCopy.nav} className="hidden items-center gap-5 sm:flex">
+        <nav aria-label={layoutCopy.nav} className="hidden items-center gap-4 md:flex xl:gap-5">
           <NavMenu
             href="/swap"
             label={layoutCopy.trade}
@@ -75,15 +80,24 @@ export function AppHeader() {
           <Link href="/send" className={link}>
             {layoutCopy.send}
           </Link>
-          <Link href="/faucet" className={link}>
-            {layoutCopy.faucet}
-          </Link>
+          <NavMenu
+            href="/portfolio"
+            label={layoutCopy.portfolio}
+            listLabel={layoutCopy.portfolioMenu.label}
+            items={PORTFOLIO_ITEMS}
+          />
           <NavMenu
             href="/privacy"
             label={layoutCopy.privacy}
             listLabel={layoutCopy.privacyMenu.label}
             items={PRIVACY_ITEMS}
           />
+          <Link href="/developers" className={`${link} max-lg:hidden`}>
+            {layoutCopy.developers}
+          </Link>
+          <Link href="/faucet" className={`${link} max-lg:hidden`}>
+            {layoutCopy.faucet}
+          </Link>
         </nav>
       </div>
       <WalletMenu />
