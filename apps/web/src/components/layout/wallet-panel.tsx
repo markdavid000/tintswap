@@ -8,6 +8,7 @@ import {
   ArrowLeftIcon,
   CopyIcon,
   CurrencyIcon,
+  DangerCircleIcon,
   MoonIcon,
   PaletteIcon,
   PowerIcon,
@@ -44,9 +45,15 @@ interface PowerMenu {
   release: () => void;
 }
 
+interface GuestAccount {
+  forgetting: boolean;
+  onForget: () => void;
+}
+
 interface WalletPanelProps {
   address: string;
   activeWallet: { name: string; icon: string | null } | null;
+  guest: GuestAccount | null;
   view: WalletView;
   onView: (view: WalletView) => void;
   power: PowerMenu;
@@ -221,9 +228,37 @@ function ReceiveView({
   );
 }
 
+function ForgetView({ guest, onBack }: { guest: GuestAccount; onBack: () => void }) {
+  return (
+    <div className="flex animate-view-forward flex-col items-center px-4 pt-3 pb-5">
+      <div className="w-full">
+        <SubHeader title={layoutCopy.forgetGuest} onBack={onBack} />
+      </div>
+      <span className="mt-4 inline-flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger">
+        <DangerCircleIcon className="size-7" />
+      </span>
+      <p className="mt-4 max-w-72 text-center text-sm text-muted-foreground">
+        {layoutCopy.forgetWarning}
+      </p>
+      <button
+        type="button"
+        disabled={guest.forgetting}
+        onClick={guest.onForget}
+        className="mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-danger-soft font-semibold text-danger transition-[background-color,scale] outline-none hover:bg-danger/20 focus-visible:ring-4 focus-visible:ring-danger/25 active:scale-[0.98] disabled:cursor-default disabled:opacity-60"
+      >
+        {layoutCopy.forgetConfirm}
+      </button>
+      <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>
+        {layoutCopy.keepGuest}
+      </Button>
+    </div>
+  );
+}
+
 function HomeView({
   address,
   activeWallet,
+  guest,
   view,
   onView,
   power,
@@ -279,6 +314,19 @@ function HomeView({
                 <PowerIcon />
                 {layoutCopy.disconnect}
               </button>
+              {guest && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    power.setOpen(false);
+                    onView("forget");
+                  }}
+                  className="flex h-12 cursor-pointer items-center gap-3 rounded-xl px-3 font-semibold transition-colors hover:bg-danger-soft hover:text-danger"
+                >
+                  <DangerCircleIcon />
+                  {layoutCopy.forgetGuest}
+                </button>
+              )}
             </PopoverContent>
           </Popover>
         </div>
@@ -292,6 +340,12 @@ function HomeView({
         {shortAddress(address)}
         <CopyIcon className="size-[18px] text-muted-foreground opacity-0 transition-opacity group-hover/address:opacity-100 group-focus-visible/address:opacity-100" />
       </button>
+      {guest && (
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
+          <WrenchIcon className="size-3.5" />
+          {layoutCopy.guestLabel}
+        </p>
+      )}
       <div className="mt-5 grid grid-cols-3 gap-2.5">
         <Link href="/send" onClick={onNavigate} className={TILE}>
           <SendIcon className="size-7" />
@@ -385,6 +439,9 @@ export function WalletPanel(props: WalletPanelProps) {
           onCopy={props.onCopy}
           onBack={() => props.onView("home")}
         />
+      )}
+      {props.view === "forget" && props.guest && (
+        <ForgetView guest={props.guest} onBack={() => props.onView("home")} />
       )}
       {props.view === "home" && <HomeView {...props} />}
     </div>

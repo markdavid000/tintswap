@@ -2,7 +2,9 @@
 
 import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
 import { appChain } from "@/config/chain";
+import { GUEST_CONNECTOR_ID } from "@/lib/guest-connector";
 import { useAction } from "./use-action";
+import { type GuestCopy, useGuestAccount } from "./use-guest-account";
 
 export interface WalletOption {
   id: string;
@@ -20,6 +22,7 @@ const GENERIC_WALLET_ID = "injected";
 
 interface WalletCopy {
   browserWallet: string;
+  guestAccount: string;
   connecting: string;
   connected: string;
   switching: string;
@@ -27,6 +30,7 @@ interface WalletCopy {
   disconnecting: string;
   disconnected: string;
   confirmInWallet: string;
+  guest: GuestCopy;
 }
 
 export function useWallet(copy: WalletCopy) {
@@ -35,6 +39,7 @@ export function useWallet(copy: WalletCopy) {
   const { mutateAsync: connectAsync } = useConnect();
   const { mutateAsync: switchAsync } = useSwitchChain();
   const { mutateAsync: disconnectAsync } = useDisconnect();
+  const guest = useGuestAccount(copy.guest);
 
   const connect = useAction({
     id: "wallet-connect",
@@ -70,14 +75,13 @@ export function useWallet(copy: WalletCopy) {
     },
   });
 
-  const discovered = connectors.filter((connector) => connector.id !== GENERIC_WALLET_ID);
-  const wallets: WalletOption[] = (discovered.length > 0 ? discovered : connectors).map(
-    (connector) => ({
-      id: connector.id,
-      name: connector.id === GENERIC_WALLET_ID ? copy.browserWallet : connector.name,
-      icon: connector.icon ?? null,
-    })
-  );
+  const real = connectors.filter((connector) => connector.id !== GUEST_CONNECTOR_ID);
+  const discovered = real.filter((connector) => connector.id !== GENERIC_WALLET_ID);
+  const wallets: WalletOption[] = (discovered.length > 0 ? discovered : real).map((connector) => ({
+    id: connector.id,
+    name: connector.id === GENERIC_WALLET_ID ? copy.browserWallet : connector.name,
+    icon: connector.icon ?? null,
+  }));
 
   let state: WalletState;
   if (connection.status === "connecting" || connection.status === "reconnecting") {
@@ -91,16 +95,23 @@ export function useWallet(copy: WalletCopy) {
     state = { status: "disconnected" };
   }
 
+  const isGuest = connection.connector?.id === GUEST_CONNECTOR_ID;
   const activeWallet = connection.connector
-    ? { name: connection.connector.name, icon: connection.connector.icon ?? null }
+    ? {
+        name: isGuest ? copy.guestAccount : connection.connector.name,
+        icon: connection.connector.icon ?? null,
+      }
     : null;
 
   return {
     state,
     activeWallet,
+    isGuest,
     wallets,
-    connecting: connect.working,
-    connect: connect.start,
+    connecting: connect.working || guest.starting,
+    connect: (id: string) => (id === GUEST_CONNECTOR_ID ? guest.start() : connect.start(id)),
+    forgettingGuest: guest.forgetting,
+    forgetGuest: guest.forget,
     switching: switchNetwork.working,
     switchNetwork: switchNetwork.start,
     disconnecting: disconnect.working,

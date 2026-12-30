@@ -43,7 +43,7 @@ vi.mock("@/hooks/use-wallet", () => ({
   }),
 }));
 vi.mock("./use-now", () => ({ useNow: () => NOW }));
-vi.mock("../lib/relay", () => ({ requestFeeDrip: state.relay }));
+vi.mock("@/lib/fee-drip", () => ({ requestFeeDrip: state.relay }));
 vi.mock("wagmi", () => ({
   useConfig: () => ({}),
   useReadContracts: ({ contracts }: { contracts: { functionName: string }[] }) => ({

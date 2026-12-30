@@ -40,6 +40,7 @@ export const sharedCopy = {
     none: "No browser wallet found. Install MetaMask, Rabby or another wallet, then come back.",
     getWallet: "Get MetaMask",
     browserWallet: "Browser wallet",
+    guestAccount: "Test account in this browser",
     connecting: "Connecting your wallet…",
     connected: "Wallet connected",
     switching: "Switching to BNB Chain testnet…",
@@ -47,5 +48,16 @@ export const sharedCopy = {
     disconnecting: "Disconnecting…",
     disconnected: "Wallet disconnected",
     confirmInWallet: "Confirm in your wallet",
+    guest: {
+      try: "Try without a wallet",
+      note: "We make a test account that lives only in this browser, with free test BNB. It's for testing, so don't keep anything you care about in it.",
+      starting: "Setting up your test account…",
+      started: "Test account connected",
+      funded: "Your test account is ready, with free test BNB for fees",
+      unfunded:
+        "Your test account is ready. We can't send test BNB right now. Get some from the official BNB Chain faucet",
+      forgetting: "Forgetting your test account…",
+      forgotten: "Test account forgotten",
+    },
   },
 };

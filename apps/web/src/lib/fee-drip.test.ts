@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { requestFeeDrip } from "./relay";
+import { requestFeeDrip } from "./fee-drip";
 
 const ACCOUNT = "0x00000000000000000000000000000000000000aa";
 
