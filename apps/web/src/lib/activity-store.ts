@@ -1,0 +1,78 @@
+import { isHash, type Address } from "viem";
+import type { AppToken } from "@/config/tokens";
+import type { Activity } from "./activity";
+
+const LIMIT = 50;
+
+interface Stored {
+  kind: Activity["kind"];
+  hash: string;
+  time: number;
+  tokens?: string[];
+  hidden?: boolean;
+  amount?: string;
+}
+
+function storageKey(user: Address) {
+  return `tintswap:activity:${user.toLowerCase()}`;
+}
+
+function toStored(entry: Activity): Stored {
+  if (entry.kind === "bnb") {
+    return { kind: "bnb", hash: entry.hash, time: entry.time, amount: entry.amount.toString() };
+  }
+  return {
+    kind: entry.kind,
+    hash: entry.hash,
+    time: entry.time,
+    tokens: entry.tokens.map((token) => token.key),
+    ...(entry.kind === "claim" ? { hidden: entry.hidden } : {}),
+  };
+}
+
+function fromStored(value: unknown, tokens: readonly AppToken[]): Activity | null {
+  if (typeof value !== "object" || value === null) return null;
+  const item = value as Partial<Stored>;
+  if (typeof item.hash !== "string" || !isHash(item.hash) || typeof item.time !== "number") {
+    return null;
+  }
+  if (item.kind === "bnb") {
+    return typeof item.amount === "string" && /^\d+$/.test(item.amount)
+      ? { kind: "bnb", hash: item.hash, time: item.time, amount: BigInt(item.amount) }
+      : null;
+  }
+  const found = (item.tokens ?? []).flatMap((key) => tokens.filter((token) => token.key === key));
+  if (found.length === 0 || found.length !== item.tokens?.length) return null;
+  if (item.kind === "swap" && found.length === 2) {
+    return { kind: "swap", hash: item.hash, time: item.time, tokens: [found[0], found[1]] };
+  }
+  if (item.kind === "claim" && typeof item.hidden === "boolean") {
+    return { kind: "claim", hash: item.hash, time: item.time, hidden: item.hidden, tokens: found };
+  }
+  return null;
+}
+
+export function loadActivity(user: Address, tokens: readonly AppToken[]): Activity[] {
+  const raw = window.localStorage.getItem(storageKey(user));
+  if (raw === null) return [];
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.flatMap((item) => {
+    const entry = fromStored(item, tokens);
+    return entry ? [entry] : [];
+  });
+}
+
+export function mergeActivity(...lists: Activity[][]): Activity[] {
+  const seen = new Map<string, Activity>();
+  for (const entry of lists.flat()) {
+    const key = `${entry.kind}:${entry.hash}`;
+    if (!seen.has(key)) seen.set(key, entry);
+  }
+  return [...seen.values()].sort((a, b) => b.time - a.time);
+}
+
+export function saveActivity(user: Address, entry: Activity, tokens: readonly AppToken[]) {
+  const next = mergeActivity([entry], loadActivity(user, tokens)).slice(0, LIMIT);
+  window.localStorage.setItem(storageKey(user), JSON.stringify(next.map(toStored)));
+}
