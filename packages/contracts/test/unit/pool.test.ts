@@ -284,6 +284,54 @@ void describe("TintSwapPool", async () => {
     }
   });
 
+  void it("takes hidden amounts from a caller only when the caller may read them", async () => {
+    await give(env, usdt, cusdt, bob.address, 1_000_000n);
+    const own = await cusdt.read.confidentialBalanceOf([alice.address]);
+    const other = await cusdt.read.confidentialBalanceOf([bob.address]);
+    const [tokenA, tokenB] =
+      BigInt(cusdt.address) < BigInt(cbtc.address) ? [cusdt, cbtc] : [cbtc, cusdt];
+    const fields = ["amountA", "amountB", "minOutA", "minOutB"] as const;
+    for (const field of fields) {
+      const request = {
+        tokenA: tokenA.address,
+        tokenB: tokenB.address,
+        deadline: FAR_FUTURE,
+        amountA: own,
+        amountB: own,
+        minOutA: own,
+        minOutB: own,
+        [field]: other,
+      };
+      await assertions.revertWithCustomErrorWithArgs(
+        pool.write.swapEncrypted([request, []], { account: alice }),
+        pool,
+        "HandleNotAllowed",
+        [other]
+      );
+    }
+    await pool.write.pause();
+    await assertions.revertWithCustomError(
+      pool.write.swapEncrypted(
+        [
+          {
+            tokenA: tokenA.address,
+            tokenB: tokenB.address,
+            deadline: FAR_FUTURE,
+            amountA: own,
+            amountB: own,
+            minOutA: own,
+            minOutB: own,
+          },
+          [],
+        ],
+        { account: alice }
+      ),
+      pool,
+      "EnforcedPause"
+    );
+    await pool.write.unpause();
+  });
+
   void it("refuses a price more than a minute old", async () => {
     await refreshBitcoin(s);
     await env.networkHelpers.time.increase(61);
@@ -483,6 +531,6 @@ void describe("TintSwapPool administration", async () => {
     assert.equal(await upgraded.read.feeBps(), 50);
     assert.equal((await upgraded.read.prices()).toLowerCase(), s.prices.address.toLowerCase());
     assert.equal(await reserve(s, cusdt), 600_000n);
-    assert.equal(await upgraded.read.version(), "1.0.0");
+    assert.equal(await upgraded.read.version(), "1.1.0");
   });
 });

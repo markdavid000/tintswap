@@ -13,6 +13,12 @@ function checked(value: unknown, name: string): Address {
   return value;
 }
 
+function optional(value: unknown, name: string): Address | null {
+  return value === undefined ? null : checked(value, name);
+}
+
+const fields: Record<string, unknown> = record;
+
 export interface TokenAddresses {
   underlying: Address;
   confidential: Address;
@@ -35,5 +41,8 @@ export const bscTestnetDeployment = {
   bnbShield: checked(record.bnbShield, "BNB shield"),
   pool: checked(record.pool, "pool"),
   prices: checked(record.prices, "prices"),
+  plans: optional(fields.plans, "plans"),
+  limitOrders: optional(fields.limitOrders, "limit orders"),
+  proofs: optional(fields.proofs, "proofs"),
   tokens,
 };

@@ -10,7 +10,14 @@ await api.deployImplementation("TintPrices", {
   constructorArgs: [BSC_TESTNET.pyth],
 });
 console.log("upgrade safe: TintPrices (uups)");
-for (const name of ["TintFaucet", "BnbShield", "TintSwapPool"] as const) {
+for (const name of [
+  "TintFaucet",
+  "BnbShield",
+  "TintSwapPool",
+  "TintPlans",
+  "TintLimitOrders",
+  "TintProofs",
+] as const) {
   await api.validateImplementation(name, { kind: "uups" });
   console.log(`upgrade safe: ${name} (uups)`);
 }

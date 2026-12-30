@@ -95,6 +95,38 @@ void describe("deciding a top-up", () => {
     );
   });
 
+  void it("refills the keeper after the relayer, before the pool", () => {
+    const plan = planTopUp({
+      funding: ether("1"),
+      faucet: ether("1"),
+      relayer: ether("1"),
+      keeper: ether("0.01"),
+      poolDue: true,
+    });
+    assert.equal(plan.keeper, TOP_UP.keeperTarget - ether("0.01"));
+    assert.equal(plan.pool, TOP_UP.poolAmount);
+    const short = TOP_UP.fundingReserve + TOP_UP.faucetTarget + ether("0.003");
+    const tight = planTopUp({
+      funding: short,
+      faucet: 0n,
+      relayer: null,
+      keeper: 0n,
+      poolDue: true,
+    });
+    assert.equal(tight.keeper, ether("0.003"));
+    assert.equal(tight.pool, 0n);
+    assert.equal(
+      planTopUp({
+        funding: ether("1"),
+        faucet: ether("1"),
+        relayer: null,
+        keeper: TOP_UP.keeperFloor,
+        poolDue: false,
+      }).keeper,
+      0n
+    );
+  });
+
   void it("opens the pool window at the start of each week, for a few hours", () => {
     assert.deepEqual(poolWindow(MONDAY), { open: true, start: MONDAY });
     assert.deepEqual(poolWindow(MONDAY + HOUR * 2n), { open: true, start: MONDAY });
@@ -146,6 +178,14 @@ void describe("running a top-up", async () => {
     assert.equal(await balance(relayer), TOP_UP.relayerTarget);
     await env.networkHelpers.setBalance(relayer, 0n);
     assert.equal((await runTopUp(publicClient, funder, { ...targets, relayer: null })).relayer, 0n);
+  });
+
+  void it("refills the keeper wallet when it runs low", async () => {
+    const keeper = (await env.viem.getWalletClients())[12].account.address;
+    await env.networkHelpers.setBalance(keeper, ether("0.001"));
+    const result = await runTopUp(publicClient, funder, { ...targets, keeper });
+    assert.equal(result.keeper, TOP_UP.keeperTarget - ether("0.001"));
+    assert.equal(await balance(keeper), TOP_UP.keeperTarget);
   });
 
   void it("wraps again the next week", async () => {

@@ -1,5 +1,13 @@
 import { readFileSync } from "node:fs";
-import { createPublicClient, createWalletClient, http, parseAbi, zeroAddress } from "viem";
+import {
+  createPublicClient,
+  createWalletClient,
+  getAddress,
+  http,
+  isAddress,
+  parseAbi,
+  zeroAddress,
+} from "viem";
 import { mnemonicToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { deploymentFile } from "../config/networks.js";
@@ -19,6 +27,10 @@ const rpcUrl = process.env.BSC_TESTNET_RPC_URL;
 if (!mnemonic || !rpcUrl) {
   throw new Error("Set TOP_UP_MNEMONIC and BSC_TESTNET_RPC_URL.");
 }
+
+const keeperInput = process.env.KEEPER_ADDRESS;
+if (keeperInput && !isAddress(keeperInput)) throw new Error("KEEPER_ADDRESS is not an address.");
+const keeper = keeperInput ? getAddress(keeperInput) : null;
 
 const record = JSON.parse(readFileSync(deploymentFile("bscTestnet"), "utf8")) as Deployment;
 if (record.chainId !== bscTestnet.id)
@@ -55,6 +67,7 @@ await runTopUp(publicClient, wallet, {
   faucet: record.faucet,
   pool: record.pool,
   relayer: relayer === zeroAddress ? null : relayer,
+  keeper,
   wbnb: record.tokens.BNB.underlying,
   cwbnb: record.tokens.BNB.confidential,
 });

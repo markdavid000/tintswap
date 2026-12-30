@@ -8,6 +8,9 @@ const CONTRACTS = [
   ["tokens/ConfidentialToken", "confidentialTokenAbi"],
   ["BnbShield", "bnbShieldAbi"],
   ["interfaces/IWBNB", "wbnbAbi"],
+  ["TintPlans", "tintPlansAbi"],
+  ["TintLimitOrders", "tintLimitOrdersAbi"],
+  ["TintProofs", "tintProofsAbi"],
 ];
 const OUTPUT = "exports/abis.ts";
 
