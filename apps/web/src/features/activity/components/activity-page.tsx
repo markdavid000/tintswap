@@ -1,23 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ActivityRow } from "@/components/shared/activity-row";
-import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { sharedCopy } from "@/components/shared/copy";
-import { Segmented } from "@/components/shared/segmented";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { ReceiveIcon } from "@/components/ui/icons";
+import { InfoCircleIcon, ReceiveIcon } from "@/components/ui/icons";
 import { activityCopy } from "../copy";
 import { useActivityPage } from "../hooks/use-activity-page";
-import { type ActivityFilter, dayLabel } from "../lib/group";
-
-const FILTERS: readonly { value: ActivityFilter; label: string; icon: string }[] = (
-  ["all", "swap", "send", "shield", "claim"] as const
-).map((value) => ({
-  value,
-  label: activityCopy.filters[value],
-  icon: activityCopy.filters[value],
-}));
+import { ActivityDetails } from "./activity-details";
+import { ActivityFilters } from "./activity-filters";
+import { ActivityTable } from "./activity-table";
 
 const card = "rounded-[24px] bg-surface p-2 shadow-card";
 
@@ -46,126 +37,98 @@ function Notice({ children }: { children: ReactNode }) {
 
 export function ActivityPage() {
   const page = useActivityPage();
-  const status = page.wallet.state.status;
+  if (!page.address) return null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold text-foreground">{activityCopy.title}</h1>
-          <p className="text-muted-foreground">{activityCopy.intro}</p>
-        </div>
-        {status === "connected" && (
-          <div className="flex items-center gap-3">
-            {page.activity.status === "ready" && page.total > 0 && (
-              <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-                {activityCopy.count(page.total)}
-              </span>
-            )}
-            <Button
-              variant="outline"
-              className="disabled:text-muted-foreground disabled:hover:bg-surface"
-              onClick={page.statement.start}
-              disabled={page.statement.disabled}
-              aria-busy={page.statement.working || undefined}
-              aria-describedby="statement-hint"
-            >
-              <ReceiveIcon />
-              {activityCopy.statement.download}
-            </Button>
-            <span id="statement-hint" className="sr-only">
-              {activityCopy.statement.hint}
-            </span>
-          </div>
-        )}
-      </header>
-
-      {status === "connected" && (
-        <div className="overflow-x-auto">
-          <Segmented
-            label={activityCopy.filterLabel}
-            value={page.filter}
-            options={FILTERS}
-            onChange={page.setFilter}
-            className="min-w-[420px]"
+    <section
+      aria-labelledby="activity-title"
+      className="mx-auto flex w-full max-w-[960px] flex-col gap-4"
+    >
+      <h2 id="activity-title" className="sr-only">
+        {activityCopy.title}
+      </h2>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex-1">
+          <ActivityFilters
+            type={page.filters.type}
+            time={page.filters.time}
+            search={page.filters.search}
+            onType={page.setType}
+            onTime={page.setTime}
+            onSearch={page.setSearch}
           />
         </div>
-      )}
+        <div className="flex items-center justify-between gap-3 lg:justify-end">
+          {page.status === "ready" && page.total > 0 && (
+            <span className="text-sm font-semibold text-muted-foreground tabular-nums">
+              {activityCopy.count(page.total)}
+            </span>
+          )}
+          <Button
+            variant="outline"
+            className="disabled:text-muted-foreground disabled:hover:bg-surface"
+            onClick={page.statement.start}
+            disabled={page.statement.disabled}
+            aria-busy={page.statement.working || undefined}
+            aria-describedby="statement-hint"
+          >
+            <ReceiveIcon />
+            {activityCopy.statement.download}
+          </Button>
+          <span id="statement-hint" className="sr-only">
+            {activityCopy.statement.hint}
+          </span>
+        </div>
+      </div>
 
-      {(status === "disconnected" || status === "loading") && (
-        <Notice>
-          <p className="text-lg font-semibold text-foreground">{activityCopy.connectTitle}</p>
-          <Button onClick={() => page.setConnectOpen(true)}>{activityCopy.connect}</Button>
-        </Notice>
-      )}
+      {page.status === "loading" && <Skeleton />}
 
-      {status === "wrong-network" && (
-        <Notice>
-          <Button onClick={page.wallet.switchNetwork}>{activityCopy.switchNetwork}</Button>
-        </Notice>
-      )}
-
-      {status === "connected" && page.activity.status === "loading" && <Skeleton />}
-
-      {status === "connected" && page.activity.status === "failed" && (
+      {page.retry && (
         <div
           role="alert"
           className={`${card} flex items-center justify-between gap-3 px-5 py-5 text-sm text-muted-foreground`}
         >
           {sharedCopy.activity.failed}
-          <Button size="chip" variant="outline" onClick={page.activity.retry}>
+          <Button size="chip" variant="outline" onClick={page.retry}>
             {sharedCopy.activity.retry}
           </Button>
         </div>
       )}
 
-      {status === "connected" && page.activity.status === "ready" && page.total === 0 && (
+      {page.status === "ready" && page.incomplete && (
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-[18px] bg-surface-2 px-4 py-3 text-sm text-muted-foreground"
+        >
+          <InfoCircleIcon className="mt-0.5 size-4 shrink-0" />
+          {activityCopy.incomplete}
+        </p>
+      )}
+
+      {page.status === "ready" && page.total === 0 && (
         <Notice>
           <p>{sharedCopy.activity.empty}</p>
           <ButtonLink href="/faucet">{sharedCopy.getTokens}</ButtonLink>
         </Notice>
       )}
 
-      {status === "connected" &&
-        page.activity.status === "ready" &&
-        page.total > 0 &&
-        page.days.length === 0 && (
-          <Notice>
-            <p>{activityCopy.noneOfKind}</p>
-          </Notice>
-        )}
-
-      {status === "connected" && page.activity.status === "ready" && page.days.length > 0 && (
-        <div key={page.filter} className="flex motion-swap flex-col gap-5">
-          {page.days.map((day) => {
-            const label = dayLabel(day.time, page.now, activityCopy);
-            return (
-              <section key={day.key} aria-label={label} className="flex flex-col gap-2">
-                <h2 className="px-2 text-sm font-semibold text-muted-foreground">{label}</h2>
-                <ul className={card}>
-                  {day.entries.map((entry) => (
-                    <ActivityRow
-                      key={`${entry.kind}:${entry.hash}`}
-                      entry={entry}
-                      now={day.time}
-                      size="md"
-                      time="clock"
-                    />
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+      {page.status === "ready" && page.total > 0 && page.lines.length === 0 && (
+        <Notice>
+          <p>{activityCopy.noneMatch}</p>
+        </Notice>
       )}
 
-      <ConnectWalletDialog
-        open={page.connectOpen}
-        onOpenChange={page.setConnectOpen}
-        wallets={page.wallet.wallets}
-        connecting={page.wallet.connecting}
-        onConnect={page.wallet.connect}
+      {page.status === "ready" && page.lines.length > 0 && (
+        <ActivityTable lines={page.lines} now={page.now} onSelect={page.select} />
+      )}
+
+      <ActivityDetails
+        line={page.selected}
+        user={page.address}
+        prices={page.prices}
+        currency={page.currency}
+        onClose={() => page.select(null)}
       />
-    </div>
+    </section>
   );
 }

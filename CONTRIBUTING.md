@@ -269,6 +269,7 @@ TintSwap is for crypto-native users, including people who have never used a conf
   - `PYTH_API_KEY`: Pyth Pro, for prices and history.
   - `RELAYER_MNEMONIC`: the relayer wallet behind the gasless fee top-up (`/api/fee-drip`). It holds only its own fee money and can only ask the faucet for a top-up; never the owner's or the funding wallet's phrase.
   - `BSC_TESTNET_RPC_URL`: optional; without it the relayer uses the public BSC testnet RPC.
+  - `NODEREAL_API_KEY`: optional; a free NodeReal MegaNode key for the full wallet history on Portfolio Activity (`/api/wallet-history`). Without it the page shows TintSwap's own activity and says the list may be incomplete.
 - A secret never gets a `NEXT_PUBLIC_` prefix.
 
 ## Deployment
