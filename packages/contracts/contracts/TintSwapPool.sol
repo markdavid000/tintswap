@@ -65,19 +65,27 @@ contract TintSwapPool is
         bytes calldata proof,
         bytes[] calldata priceUpdates
     ) external payable whenNotPaused nonReentrant returns (euint64 outA, euint64 outB) {
-        TintSwapPoolStorage storage $ = _getTintSwapPoolStorage();
-        if (block.timestamp > request.deadline) revert Expired(request.deadline);
-        if (request.tokenA >= request.tokenB) revert UnorderedPair(request.tokenA, request.tokenB);
-        if (!$.listed.contains(request.tokenA)) revert TokenNotListed(request.tokenA);
-        if (!$.listed.contains(request.tokenB)) revert TokenNotListed(request.tokenB);
-        uint256 change = _applyPriceUpdates($.prices, priceUpdates);
-        Leg memory a = _leg($.prices, request.tokenA, request.amountA, request.minOutA, proof);
-        Leg memory b = _leg($.prices, request.tokenB, request.amountB, request.minOutB, proof);
-        a.received = _pull(a.token, a.received);
-        b.received = _pull(b.token, b.received);
-        (outA, outB) = _settle(a, b, $.feeBps);
-        emit Swapped(msg.sender, request.tokenA, request.tokenB);
-        _refund(change);
+        SwapRequestEncrypted memory converted = SwapRequestEncrypted({
+            tokenA: request.tokenA,
+            tokenB: request.tokenB,
+            deadline: request.deadline,
+            amountA: FHE.fromExternal(request.amountA, proof),
+            amountB: FHE.fromExternal(request.amountB, proof),
+            minOutA: FHE.fromExternal(request.minOutA, proof),
+            minOutB: FHE.fromExternal(request.minOutB, proof)
+        });
+        return _swap(converted, priceUpdates);
+    }
+
+    function swapEncrypted(
+        SwapRequestEncrypted calldata request,
+        bytes[] calldata priceUpdates
+    ) external payable whenNotPaused nonReentrant returns (euint64 outA, euint64 outB) {
+        _requireSenderAllowed(request.amountA);
+        _requireSenderAllowed(request.amountB);
+        _requireSenderAllowed(request.minOutA);
+        _requireSenderAllowed(request.minOutB);
+        return _swap(request, priceUpdates);
     }
 
     function listToken(address token) external onlyOwner {
@@ -143,7 +151,7 @@ contract TintSwapPool is
     }
 
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
@@ -158,18 +166,23 @@ contract TintSwapPool is
         return msg.value - fee;
     }
 
-    function _leg(
-        ITintPrices prices_,
-        address token,
-        externalEuint64 amount,
-        externalEuint64 minOut,
-        bytes calldata proof
-    ) private returns (Leg memory leg) {
-        leg.price = prices_.currentPrice(token);
-        leg.token = token;
-        leg.received = FHE.fromExternal(amount, proof);
-        leg.minOut = FHE.fromExternal(minOut, proof);
-        leg.reserve = IERC7984(token).confidentialBalanceOf(address(this));
+    function _swap(
+        SwapRequestEncrypted memory request,
+        bytes[] calldata priceUpdates
+    ) private returns (euint64 outA, euint64 outB) {
+        TintSwapPoolStorage storage $ = _getTintSwapPoolStorage();
+        if (block.timestamp > request.deadline) revert Expired(request.deadline);
+        if (request.tokenA >= request.tokenB) revert UnorderedPair(request.tokenA, request.tokenB);
+        if (!$.listed.contains(request.tokenA)) revert TokenNotListed(request.tokenA);
+        if (!$.listed.contains(request.tokenB)) revert TokenNotListed(request.tokenB);
+        uint256 change = _applyPriceUpdates($.prices, priceUpdates);
+        Leg memory a = _leg($.prices, request.tokenA, request.amountA, request.minOutA);
+        Leg memory b = _leg($.prices, request.tokenB, request.amountB, request.minOutB);
+        a.received = _pull(a.token, a.received);
+        b.received = _pull(b.token, b.received);
+        (outA, outB) = _settle(a, b, $.feeBps);
+        emit Swapped(msg.sender, request.tokenA, request.tokenB);
+        _refund(change);
     }
 
     function _settle(Leg memory a, Leg memory b, uint16 fee) private returns (euint64 outA, euint64 outB) {
@@ -208,6 +221,23 @@ contract TintSwapPool is
         if (feeBps_ > MAX_FEE_BPS) revert FeeTooHigh(feeBps_);
         _getTintSwapPoolStorage().feeBps = feeBps_;
         emit FeeSet(feeBps_);
+    }
+
+    function _leg(
+        ITintPrices prices_,
+        address token,
+        euint64 amount,
+        euint64 minOut
+    ) private view returns (Leg memory leg) {
+        leg.price = prices_.currentPrice(token);
+        leg.token = token;
+        leg.received = amount;
+        leg.minOut = minOut;
+        leg.reserve = IERC7984(token).confidentialBalanceOf(address(this));
+    }
+
+    function _requireSenderAllowed(euint64 handle) private view {
+        if (!FHE.isSenderAllowed(handle)) revert HandleNotAllowed(handle);
     }
 
     function _getTintSwapPoolStorage() private pure returns (TintSwapPoolStorage storage $) {

@@ -3,7 +3,10 @@ export {
   bnbShieldAbi,
   confidentialTokenAbi,
   tintFaucetAbi,
+  tintLimitOrdersAbi,
+  tintPlansAbi,
   tintPricesAbi,
+  tintProofsAbi,
   tintSwapPoolAbi,
   wbnbAbi,
 } from "./abis";

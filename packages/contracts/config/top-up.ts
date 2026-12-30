@@ -6,6 +6,8 @@ export const TOP_UP = {
   fundingReserve: parseEther("0.02"),
   relayerFloor: parseEther("0.005"),
   relayerTarget: parseEther("0.01"),
+  keeperFloor: parseEther("0.02"),
+  keeperTarget: parseEther("0.05"),
   poolAmount: parseEther("0.02"),
   weekSeconds: 7n * 24n * 60n * 60n,
   firstMonday: 345_600n,
