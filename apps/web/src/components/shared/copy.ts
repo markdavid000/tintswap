@@ -1,4 +1,5 @@
 export const sharedCopy = {
+  tradeTabs: { label: "Trade", swap: "Swap", shield: "Shield" },
   hiddenAmount: "Hidden amount",
   hiddenPlaceholder: "88,888.88",
   holdToReveal: "Press and hold to reveal",

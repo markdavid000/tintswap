@@ -333,23 +333,29 @@ function ActivityRow({ entry, now }: { entry: Activity; now: number }) {
       ? layoutCopy.activitySwap(entry.tokens[0].symbol, entry.tokens[1].symbol)
       : entry.kind === "bnb"
         ? layoutCopy.activityBnb
-        : entry.hidden
-          ? layoutCopy.activityHiddenClaim
-          : layoutCopy.activityClaim;
+        : entry.kind === "shield"
+          ? layoutCopy.activityShield(entry.tokens[0].symbol)
+          : entry.kind === "unshield"
+            ? layoutCopy.activityUnshield(entry.tokens[0].symbol)
+            : entry.hidden
+              ? layoutCopy.activityHiddenClaim
+              : layoutCopy.activityClaim;
   const detail =
     entry.kind === "swap"
       ? layoutCopy.activitySwapDetail
       : entry.kind === "bnb"
         ? `${formatAmount(entry.amount, 18)} tBNB`
-        : [
-            entry.tokens
-              .slice(0, 3)
-              .map((token) => token.symbol)
-              .join(", "),
-            entry.tokens.length > 3 ? layoutCopy.activityMore(entry.tokens.length - 3) : null,
-          ]
-            .filter(Boolean)
-            .join(" ");
+        : entry.kind === "shield" || entry.kind === "unshield"
+          ? `${formatAmount(entry.amount, entry.tokens[0].decimals)} ${entry.tokens[0].symbol}`
+          : [
+              entry.tokens
+                .slice(0, 3)
+                .map((token) => token.symbol)
+                .join(", "),
+              entry.tokens.length > 3 ? layoutCopy.activityMore(entry.tokens.length - 3) : null,
+            ]
+              .filter(Boolean)
+              .join(" ");
   return (
     <li>
       <a

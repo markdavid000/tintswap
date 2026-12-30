@@ -5,7 +5,9 @@ import type { AppToken } from "@/config/tokens";
 export type Activity =
   | { kind: "swap"; hash: Hash; time: number; tokens: [AppToken, AppToken] }
   | { kind: "claim"; hash: Hash; time: number; hidden: boolean; tokens: AppToken[] }
-  | { kind: "bnb"; hash: Hash; time: number; amount: bigint };
+  | { kind: "bnb"; hash: Hash; time: number; amount: bigint }
+  | { kind: "shield"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint }
+  | { kind: "unshield"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint };
 
 const ACTIVITY_ABI = [...tintSwapPoolAbi, ...tintFaucetAbi];
 export const ACTIVITY_EVENTS = ["Swapped", "Claimed", "ClaimedConfidential", "FeeDripped"] as const;

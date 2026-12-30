@@ -27,6 +27,9 @@ function toStored(entry: Activity): Stored {
     time: entry.time,
     tokens: entry.tokens.map((token) => token.key),
     ...(entry.kind === "claim" ? { hidden: entry.hidden } : {}),
+    ...(entry.kind === "shield" || entry.kind === "unshield"
+      ? { amount: entry.amount.toString() }
+      : {}),
   };
 }
 
@@ -45,6 +48,17 @@ function fromStored(value: unknown, tokens: readonly AppToken[]): Activity | nul
   if (found.length === 0 || found.length !== item.tokens?.length) return null;
   if (item.kind === "swap" && found.length === 2) {
     return { kind: "swap", hash: item.hash, time: item.time, tokens: [found[0], found[1]] };
+  }
+  if (
+    (item.kind === "shield" || item.kind === "unshield") &&
+    found.length === 1 &&
+    typeof item.amount === "string" &&
+    /^\d+$/.test(item.amount)
+  ) {
+    const moved = { hash: item.hash, time: item.time, amount: BigInt(item.amount) };
+    return item.kind === "shield"
+      ? { kind: "shield", ...moved, tokens: [found[0]] }
+      : { kind: "unshield", ...moved, tokens: [found[0]] };
   }
   if (item.kind === "claim" && typeof item.hidden === "boolean") {
     return { kind: "claim", hash: item.hash, time: item.time, hidden: item.hidden, tokens: found };
