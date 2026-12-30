@@ -49,7 +49,7 @@ export const activityCopy = {
       cancelled: "Closed a limit order",
     },
     plan: {
-      created: "Scheduled buys",
+      created: "Started scheduled buys",
       ran: "Scheduled buy",
       cancelled: "Stopped scheduled buys",
     },

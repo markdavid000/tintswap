@@ -73,6 +73,19 @@ function describeApp(item: Extract<ActivityItem, { source: "app" }>): ItemView {
         },
         symbols: tokenSymbols(entry.tokens),
       };
+    case "limit":
+    case "plan":
+      return {
+        ...base,
+        title: entry.kind === "limit" ? copy.kinds.limit[entry.step] : copy.kinds.plan[entry.step],
+        icon: "swap",
+        tokens: entry.tokens,
+        amount: {
+          kind: "hidden",
+          label: copy.amounts.swapPair(entry.tokens[0].symbol, entry.tokens[1].symbol),
+        },
+        symbols: tokenSymbols(entry.tokens),
+      };
     case "claim":
       return {
         ...base,
@@ -100,19 +113,6 @@ function describeApp(item: Extract<ActivityItem, { source: "app" }>): ItemView {
           direction: "in",
         },
         symbols: [copy.amounts.testBnb, "BNB"],
-      };
-    case "limit":
-    case "plan":
-      return {
-        ...base,
-        title: entry.kind === "limit" ? copy.kinds.limit[entry.step] : copy.kinds.plan[entry.step],
-        icon: "swap",
-        tokens: entry.tokens,
-        amount: {
-          kind: "hidden",
-          label: copy.amounts.swapPair(entry.tokens[0].symbol, entry.tokens[1].symbol),
-        },
-        symbols: tokenSymbols(entry.tokens),
       };
     case "proof": {
       const [token] = entry.tokens;

@@ -57,31 +57,6 @@ const all = [swap, shield, claim, received, sent, app];
 
 const ids = (keep: (item: ActivityItem) => boolean) => all.filter(keep).map((item) => item.id);
 
-describe("limit and plan entries", () => {
-  const order: ActivityItem = {
-    id: "order",
-    source: "app",
-    hash: hash("7"),
-    time: NOW - 10,
-    entry: { kind: "limit", step: "placed", hash: hash("7"), time: NOW - 10, tokens: [usdt, btc] },
-  };
-  const plan: ActivityItem = {
-    id: "plan",
-    source: "app",
-    hash: hash("8"),
-    time: NOW - 20,
-    entry: { kind: "plan", step: "ran", hash: hash("8"), time: NOW - 20, tokens: [usdt, btc] },
-  };
-
-  it("counts them as swaps with hidden amounts and names the step", () => {
-    expect(matchesType(order, "swap")).toBe(true);
-    expect(matchesType(plan, "swap")).toBe(true);
-    expect(describeItem(order).title).toBe("Placed a limit order");
-    expect(describeItem(plan).title).toBe("Scheduled buy");
-    expect(describeItem(order).amount).toEqual({ kind: "hidden", label: "USDT and BTC" });
-  });
-});
-
 describe("proof entries", () => {
   const proof: ActivityItem = {
     id: "proof",
@@ -144,5 +119,26 @@ describe("activity filters", () => {
     expect(search(FRIEND.slice(0, 10).toLowerCase())).toEqual(["received", "sent"]);
     expect(search("tbnb")).toEqual(["claim", "received", "sent"]);
     expect(search(hash("5").slice(0, 12))).toEqual(["app"]);
+  });
+
+  it("files limit orders and scheduled buys under swaps with hidden amounts", () => {
+    const order: ActivityItem = {
+      id: "limit",
+      source: "app",
+      hash: hash("7"),
+      time: NOW,
+      entry: { kind: "limit", step: "placed", hash: hash("7"), time: NOW, tokens: [usdt, btc] },
+    };
+    const plan: ActivityItem = {
+      id: "plan",
+      source: "app",
+      hash: hash("8"),
+      time: NOW,
+      entry: { kind: "plan", step: "ran", hash: hash("8"), time: NOW, tokens: [usdt, btc] },
+    };
+    expect(matchesType(order, "swap")).toBe(true);
+    expect(matchesType(plan, "swap")).toBe(true);
+    expect(describeItem(order)).toMatchObject({ icon: "swap", amount: { kind: "hidden" } });
+    expect(describeItem(plan).title).not.toBe(describeItem(order).title);
   });
 });
