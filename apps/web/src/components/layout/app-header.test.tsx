@@ -65,6 +65,10 @@ describe("AppHeader", () => {
       "href",
       "/sharing"
     );
+    expect(privacy.getByRole("link", { name: layoutCopy.privacyMenu.proofs })).toHaveAttribute(
+      "href",
+      "/proofs"
+    );
   });
 
   it("opens each list centered under its trigger", () => {

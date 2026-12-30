@@ -20,6 +20,7 @@ export const layoutCopy = {
     label: "Privacy options",
     whatOthersSee: "What others see",
     sharing: "Sharing",
+    proofs: "Prove a balance",
   },
   shield: "Shield",
   faucet: "Faucet",

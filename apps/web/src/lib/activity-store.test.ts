@@ -54,6 +54,37 @@ describe("activity store", () => {
     expect(loadActivity(USER, appTokens)).toEqual([entry]);
   });
 
+  it("keeps a balance proof with its amount and number", () => {
+    const entry = {
+      kind: "proof" as const,
+      hash: `0x${"5".repeat(64)}` as const,
+      time: 50,
+      tokens: [usdt] as [typeof usdt],
+      threshold: 1_000_000_000n,
+      proofId: 12n,
+    };
+    saveActivity(USER, entry, appTokens);
+    expect(loadActivity(USER, appTokens)).toEqual([entry]);
+  });
+
+  it("drops a balance proof without a readable number", () => {
+    window.localStorage.setItem(
+      `tintswap:activity:${USER.toLowerCase()}`,
+      JSON.stringify([
+        { kind: "proof", hash: `0x${"5".repeat(64)}`, time: 1, tokens: ["USDT"], amount: "1" },
+        {
+          kind: "proof",
+          hash: `0x${"6".repeat(64)}`,
+          time: 1,
+          tokens: ["USDT"],
+          amount: "1",
+          proofId: "x",
+        },
+      ])
+    );
+    expect(loadActivity(USER, appTokens)).toEqual([]);
+  });
+
   it("drops entries it can't read", () => {
     window.localStorage.setItem(
       `tintswap:activity:${USER.toLowerCase()}`,

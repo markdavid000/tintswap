@@ -54,6 +54,7 @@ const PORTFOLIO_ITEMS = [
 const PRIVACY_ITEMS = [
   { href: "/privacy", label: layoutCopy.privacyMenu.whatOthersSee },
   { href: "/sharing", label: layoutCopy.privacyMenu.sharing },
+  { href: "/proofs", label: layoutCopy.privacyMenu.proofs },
 ] as const;
 
 export function AppHeader() {

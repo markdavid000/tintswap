@@ -31,6 +31,8 @@ function activityTitle(entry: Activity) {
       return copy.unshield(entry.tokens[0].symbol);
     case "send":
       return copy.send(entry.tokens[0].symbol);
+    case "proof":
+      return copy.proof(entry.tokens[0].symbol);
     case "claim":
       return entry.hidden ? copy.hiddenClaim : copy.claim;
   }
@@ -50,6 +52,11 @@ function activityDetail(entry: Activity) {
         formatAmount(entry.amount, entry.tokens[0].decimals),
         entry.tokens[0].symbol,
         shortAddress(entry.to)
+      );
+    case "proof":
+      return copy.proofDetail(
+        formatAmount(entry.threshold, entry.tokens[0].decimals),
+        entry.tokens[0].symbol
       );
     case "claim":
       return [

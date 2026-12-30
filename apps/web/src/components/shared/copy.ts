@@ -13,6 +13,8 @@ export const sharedCopy = {
     unshield: (symbol: string) => `Unshielded ${symbol}`,
     send: (symbol: string) => `Sent ${symbol}`,
     sendDetail: (amount: string, symbol: string, to: string) => `${amount} ${symbol} to ${to}`,
+    proof: (symbol: string) => `Proved a ${symbol} balance`,
+    proofDetail: (amount: string, symbol: string) => `At least ${amount} ${symbol}`,
     more: (count: number) => `+${count} more`,
     view: "View on BscScan",
     justNow: "Just now",
