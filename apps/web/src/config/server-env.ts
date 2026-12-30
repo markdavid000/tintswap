@@ -1,4 +1,5 @@
 export const HERMES_URL = "https://hermes.pyth.network";
+export const PYTH_PRO_URL = "https://pyth-lazer.dourolabs.app/v1/latest_price";
 export const PYTH_HISTORY_URL = "https://pyth.dourolabs.app/v1/fixed_rate@200ms/history";
 
 export function pythApiKey(): string {

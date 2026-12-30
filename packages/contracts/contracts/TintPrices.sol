@@ -4,20 +4,32 @@ pragma solidity ^0.8.27;
 import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
-import {IPyth} from "@pythnetwork/pyth-sdk-solidity/IPyth.sol";
-import {PythStructs} from "@pythnetwork/pyth-sdk-solidity/PythStructs.sol";
+import {IPythPro} from "./interfaces/IPythPro.sol";
 import {ITintPrices} from "./interfaces/ITintPrices.sol";
 
 contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2StepUpgradeable {
     /// @custom:storage-location erc7201:tintswap.storage.TintPrices
     struct TintPricesStorage {
-        IPyth pyth;
+        IPythPro pyth;
         mapping(address token => Source) sources;
+        mapping(uint32 feedId => StoredPrice) stored;
+    }
+
+    struct StoredPrice {
+        int64 price;
+        int16 exponent;
+        uint64 confidence;
+        uint64 publishTime;
     }
 
     uint8 public constant PRICE_DECIMALS = 8;
     uint64 public constant MAX_PRICE_AGE = 120;
     uint64 private constant _MAX_CONFIDENCE_RATIO = 100;
+    uint32 private constant _PAYLOAD_MAGIC = 0x93c7d375;
+    bytes4 private constant _VERIFICATION_FEE = bytes4(keccak256("verification_fee()"));
+    uint8 private constant _PROPERTY_PRICE = 0;
+    uint8 private constant _PROPERTY_EXPONENT = 4;
+    uint8 private constant _PROPERTY_CONFIDENCE = 5;
 
     bytes32 private constant _TINT_PRICES_STORAGE_LOCATION =
         0xc36476af29b3740a1bd3743376337bb31b1a520374f0933943720fb1e8e31500;
@@ -27,11 +39,18 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
         _disableInitializers();
     }
 
-    function initialize(address initialOwner, IPyth pyth_) external initializer {
-        if (address(pyth_) == address(0)) revert ZeroAddress();
+    function initialize(address initialOwner, IPythPro pythPro_) external initializer {
+        if (address(pythPro_) == address(0)) revert ZeroAddress();
         __Ownable_init(initialOwner);
         __Ownable2Step_init();
-        _getTintPricesStorage().pyth = pyth_;
+        _getTintPricesStorage().pyth = pythPro_;
+        emit PythProSet(address(pythPro_));
+    }
+
+    function setPythPro(IPythPro pythPro_) external onlyOwner {
+        if (address(pythPro_) == address(0)) revert ZeroAddress();
+        _getTintPricesStorage().pyth = pythPro_;
+        emit PythProSet(address(pythPro_));
     }
 
     function setFixedSource(address token, uint64 price) external onlyOwner {
@@ -44,6 +63,7 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     function setPythSource(address token, bytes32 priceId, uint64 maxAge) external onlyOwner {
         if (token == address(0)) revert ZeroAddress();
         if (maxAge == 0 || maxAge > MAX_PRICE_AGE) revert InvalidMaxAge(maxAge);
+        if (priceId == bytes32(0) || uint256(priceId) > type(uint32).max) revert InvalidFeedId(priceId);
         _getTintPricesStorage().sources[token] = Source(SourceKind.Pyth, maxAge, 0, priceId);
         emit PythSourceSet(token, priceId, maxAge);
     }
@@ -55,10 +75,14 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function updatePyth(bytes[] calldata updates) external payable {
-        IPyth oracle = _getTintPricesStorage().pyth;
-        uint256 fee = oracle.getUpdateFee(updates);
+        IPythPro oracle = _getTintPricesStorage().pyth;
+        uint256 each = _verificationFee(oracle);
+        uint256 fee = each * updates.length;
         if (msg.value != fee) revert WrongUpdateFee(msg.value, fee);
-        oracle.updatePriceFeeds{value: fee}(updates);
+        for (uint256 i = 0; i < updates.length; ++i) {
+            (bytes memory payload, ) = oracle.verifyUpdate{value: each}(updates[i]);
+            _store(payload);
+        }
     }
 
     function priceOf(address token) external view returns (uint64 price, uint64 updatedAt) {
@@ -70,23 +94,50 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function pythUpdateFee(bytes[] calldata updates) external view returns (uint256) {
-        return _getTintPricesStorage().pyth.getUpdateFee(updates);
+        return _verificationFee(_getTintPricesStorage().pyth) * updates.length;
     }
 
     function sourceOf(address token) external view returns (Source memory) {
         return _getTintPricesStorage().sources[token];
     }
 
-    function pyth() external view returns (address) {
+    function pythPro() external view returns (address) {
         return address(_getTintPricesStorage().pyth);
     }
 
+    function storedPrice(uint32 feedId) external view returns (StoredPrice memory) {
+        return _getTintPricesStorage().stored[feedId];
+    }
+
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
         if (newImplementation == address(0)) revert ZeroAddress();
+    }
+
+    function _store(bytes memory payload) private {
+        uint256 pos = 0;
+        uint256 magic;
+        (magic, pos) = _read(payload, pos, 4);
+        if (magic != _PAYLOAD_MAGIC) revert UnreadableUpdate();
+        uint256 timestampUs;
+        (timestampUs, pos) = _read(payload, pos, 8);
+        uint256 feeds;
+        (feeds, pos) = _read(payload, pos + 1, 1);
+        uint64 publishTime = uint64(timestampUs / 1_000_000);
+        mapping(uint32 => StoredPrice) storage stored = _getTintPricesStorage().stored;
+        for (uint256 f = 0; f < feeds; ++f) {
+            uint32 feedId;
+            StoredPrice memory next;
+            (feedId, next, pos) = _readFeed(payload, pos, publishTime);
+            if (publishTime > stored[feedId].publishTime) {
+                stored[feedId] = next;
+                emit PriceStored(feedId, next.price, next.exponent, publishTime);
+            }
+        }
+        if (pos != payload.length) revert UnreadableUpdate();
     }
 
     function _priceOf(address token) private view returns (uint64, uint64) {
@@ -97,20 +148,25 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function _pythPrice(address token, Source memory source) private view returns (uint64, uint64) {
-        try _getTintPricesStorage().pyth.getPriceUnsafe(source.pythId) returns (PythStructs.Price memory latest) {
-            if (
-                latest.price <= 0 ||
-                latest.publishTime + source.maxAge < block.timestamp ||
-                latest.conf > uint64(latest.price) / _MAX_CONFIDENCE_RATIO
-            ) revert PriceUnavailable(token);
-            return (_normalise(token, uint256(uint64(latest.price)), latest.expo), uint64(latest.publishTime));
-        } catch {
-            revert PriceUnavailable(token);
-        }
+        uint256 feedId = uint256(source.pythId);
+        if (feedId > type(uint32).max) revert PriceUnavailable(token);
+        StoredPrice memory latest = _getTintPricesStorage().stored[uint32(feedId)];
+        if (
+            latest.price <= 0 ||
+            latest.publishTime + source.maxAge < block.timestamp ||
+            latest.confidence > uint64(latest.price) / _MAX_CONFIDENCE_RATIO
+        ) revert PriceUnavailable(token);
+        return (_normalise(token, uint256(uint64(latest.price)), latest.exponent), latest.publishTime);
     }
 
-    function _normalise(address token, uint256 value, int32 exponent) private pure returns (uint64) {
-        int32 shift = exponent + int32(uint32(PRICE_DECIMALS));
+    function _verificationFee(IPythPro oracle) private view returns (uint256) {
+        (bool ok, bytes memory answer) = address(oracle).staticcall(abi.encodeWithSelector(_VERIFICATION_FEE));
+        if (!ok || answer.length != 32) revert UnreadableUpdate();
+        return abi.decode(answer, (uint256));
+    }
+
+    function _normalise(address token, uint256 value, int16 exponent) private pure returns (uint64) {
+        int32 shift = int32(exponent) + int32(uint32(PRICE_DECIMALS));
         uint256 scaled;
         if (shift >= 0) {
             if (shift > 18) revert InvalidPrice(token);
@@ -121,6 +177,44 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
         }
         if (scaled == 0 || scaled > type(uint64).max) revert InvalidPrice(token);
         return uint64(scaled);
+    }
+
+    function _readFeed(
+        bytes memory payload,
+        uint256 start,
+        uint64 publishTime
+    ) private pure returns (uint32, StoredPrice memory next, uint256 pos) {
+        uint256 feedId;
+        uint256 properties;
+        (feedId, pos) = _read(payload, start, 4);
+        (properties, pos) = _read(payload, pos, 1);
+        next.publishTime = publishTime;
+        for (uint256 p = 0; p < properties; ++p) {
+            uint256 property;
+            uint256 value;
+            (property, pos) = _read(payload, pos, 1);
+            if (property == _PROPERTY_EXPONENT) {
+                (value, pos) = _read(payload, pos, 2);
+                next.exponent = int16(uint16(value));
+            } else if (property == _PROPERTY_PRICE) {
+                (value, pos) = _read(payload, pos, 8);
+                next.price = int64(uint64(value));
+            } else if (property == _PROPERTY_CONFIDENCE) {
+                (value, pos) = _read(payload, pos, 8);
+                next.confidence = uint64(value);
+            } else {
+                revert UnknownProperty(uint8(property));
+            }
+        }
+        return (uint32(feedId), next, pos);
+    }
+
+    function _read(bytes memory data, uint256 pos, uint256 size) private pure returns (uint256 value, uint256) {
+        if (pos + size > data.length) revert UnreadableUpdate();
+        for (uint256 i = 0; i < size; ++i) {
+            value = (value << 8) | uint8(data[pos + i]);
+        }
+        return (value, pos + size);
     }
 
     function _getTintPricesStorage() private pure returns (TintPricesStorage storage $) {

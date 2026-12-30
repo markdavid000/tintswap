@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { keccak256, toHex, zeroHash } from "viem";
 import { checkHandOver, finishHandOver, startHandOver } from "../../scripts/hand-over.js";
 import { connect, DAY, deployTestTokens } from "../fixtures.js";
+import { PYTH_SIGNER } from "../helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
 
@@ -17,7 +18,7 @@ void describe("handing ownership to the owner wallet", async () => {
   const faucetProxy = await env.api.deployProxy("TintFaucet", [deployer.account.address, DAY], {
     kind: "uups",
   });
-  const pyth = await env.viem.deployContract("PythMock", [60n, 1n]);
+  const pyth = await env.viem.deployContract("PythProMock", [1n, PYTH_SIGNER]);
   const pricesProxy = await env.api.deployProxy(
     "TintPrices",
     [deployer.account.address, pyth.address],

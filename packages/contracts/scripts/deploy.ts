@@ -77,7 +77,7 @@ async function externals(): Promise<ExternalContracts> {
     "cUSDCMock",
   ]);
   const wbnb = await viem.deployContract("MockWBNB");
-  const pyth = await viem.deployContract("PythMock", [60n, 1n]);
+  const pyth = await viem.deployContract("PythProMock", [1n, deployer.account.address]);
   return {
     usdcMock: usdc.address,
     confidentialUsdcMock: cusdc.address,
@@ -155,7 +155,13 @@ for (const token of TOKENS) {
     if (source.kind === "fixed")
       await wait(await prices.write.setFixedSource([confidential, parseUnits(source.usd, 8)]));
     if (source.kind === "pyth")
-      await wait(await prices.write.setPythSource([confidential, source.priceId, PYTH_MAX_AGE]));
+      await wait(
+        await prices.write.setPythSource([
+          confidential,
+          toHex(source.proId, { size: 32 }),
+          PYTH_MAX_AGE,
+        ])
+      );
   });
   const drop = token.drop;
   if (drop) {

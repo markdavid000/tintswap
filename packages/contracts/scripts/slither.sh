@@ -12,8 +12,7 @@ ENCRYPTED_TYPES="$(package_dir encrypted-types "$FHEVM")"
 OZ="$(package_dir @openzeppelin/contracts "$PWD")"
 OZ_UPGRADEABLE="$(package_dir @openzeppelin/contracts-upgradeable "$PWD")"
 OZ_CONFIDENTIAL="$(package_dir @openzeppelin/confidential-contracts "$PWD")"
-PYTH="$(package_dir @pythnetwork/pyth-sdk-solidity "$PWD")"
-REMAPS="@fhevm/solidity/=$FHEVM/ encrypted-types/=$ENCRYPTED_TYPES/ @openzeppelin/contracts/=$OZ/ @openzeppelin/contracts-upgradeable/=$OZ_UPGRADEABLE/ @openzeppelin/confidential-contracts/=$OZ_CONFIDENTIAL/ @pythnetwork/pyth-sdk-solidity/=$PYTH/"
+REMAPS="@fhevm/solidity/=$FHEVM/ encrypted-types/=$ENCRYPTED_TYPES/ @openzeppelin/contracts/=$OZ/ @openzeppelin/contracts-upgradeable/=$OZ_UPGRADEABLE/ @openzeppelin/confidential-contracts/=$OZ_CONFIDENTIAL/"
 ALLOWED="$(cd ../.. && pwd)/node_modules"
 
 solc-select install "$SOLC_VERSION" >/dev/null
