@@ -11,11 +11,11 @@ import {
   PRICE,
   type Env,
 } from "../fixtures.js";
-import { deployPrices, now, pythUpdate, ZERO } from "../helpers.js";
+import { deployPrices, feedId, now, pythUpdate, ZERO } from "../helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
-const TSLA = "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1" as const;
-const BTC = "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43" as const;
+const TSLA = feedId(1435);
+const BTC = feedId(1);
 const FAR_FUTURE = 2n ** 47n;
 const MAX_HCU_PER_TX = 20_000_000;
 const MAX_HCU_DEPTH_PER_TX = 5_000_000;
@@ -31,7 +31,7 @@ async function setup() {
   const cusdt = await deployWrapper(env, usdt.address, "Confidential Test USDT", "ctUSDT");
   const cbtc = await deployWrapper(env, btc.address, "Confidential Test BTC", "ctBTC");
   const ctsla = await deployWrapper(env, tsla.address, "Confidential Test Tesla", "ctTSLA");
-  const { pyth, prices } = await deployPrices(env, 3n);
+  const { prices } = await deployPrices(env, 3n);
   await prices.write.setFixedSource([cusdt.address, PRICE("1")]);
   await prices.write.setPythSource([cbtc.address, BTC, 60n]);
   await prices.write.setPythSource([ctsla.address, TSLA, 60n]);
@@ -44,7 +44,7 @@ async function setup() {
   );
   const pool = await env.viem.getContractAt("TintSwapPool", proxy.address);
   for (const token of [cusdt, cbtc, ctsla]) await pool.write.listToken([token.address]);
-  return { env, usdt, btc, tsla, cusdt, cbtc, ctsla, pyth, prices, pool };
+  return { env, usdt, btc, tsla, cusdt, cbtc, ctsla, prices, pool };
 }
 
 type Setup = Awaited<ReturnType<typeof setup>>;
@@ -124,7 +124,7 @@ async function request(
 }
 
 async function refreshBitcoin(s: Setup) {
-  const update = await pythUpdate(s.pyth, BTC, PRICE("50000"), -8, await now(s.env));
+  const update = pythUpdate(BTC, PRICE("50000"), -8, await now(s.env));
   await s.prices.write.updatePyth([[update]], {
     value: await s.prices.read.pythUpdateFee([[update]]),
   });
@@ -284,6 +284,54 @@ void describe("TintSwapPool", async () => {
     }
   });
 
+  void it("takes hidden amounts from a caller only when the caller may read them", async () => {
+    await give(env, usdt, cusdt, bob.address, 1_000_000n);
+    const own = await cusdt.read.confidentialBalanceOf([alice.address]);
+    const other = await cusdt.read.confidentialBalanceOf([bob.address]);
+    const [tokenA, tokenB] =
+      BigInt(cusdt.address) < BigInt(cbtc.address) ? [cusdt, cbtc] : [cbtc, cusdt];
+    const fields = ["amountA", "amountB", "minOutA", "minOutB"] as const;
+    for (const field of fields) {
+      const request = {
+        tokenA: tokenA.address,
+        tokenB: tokenB.address,
+        deadline: FAR_FUTURE,
+        amountA: own,
+        amountB: own,
+        minOutA: own,
+        minOutB: own,
+        [field]: other,
+      };
+      await assertions.revertWithCustomErrorWithArgs(
+        pool.write.swapEncrypted([request, []], { account: alice }),
+        pool,
+        "HandleNotAllowed",
+        [other]
+      );
+    }
+    await pool.write.pause();
+    await assertions.revertWithCustomError(
+      pool.write.swapEncrypted(
+        [
+          {
+            tokenA: tokenA.address,
+            tokenB: tokenB.address,
+            deadline: FAR_FUTURE,
+            amountA: own,
+            amountB: own,
+            minOutA: own,
+            minOutB: own,
+          },
+          [],
+        ],
+        { account: alice }
+      ),
+      pool,
+      "EnforcedPause"
+    );
+    await pool.write.unpause();
+  });
+
   void it("refuses a price more than a minute old", async () => {
     await refreshBitcoin(s);
     await env.networkHelpers.time.increase(61);
@@ -298,7 +346,7 @@ void describe("TintSwapPool", async () => {
 
   void it("refreshes a stock price in the same swap, charges Pyth's fee and refunds the rest", async () => {
     await give(env, s.tsla, s.ctsla, pool.address, parseUnits("100", 18));
-    const update = await pythUpdate(s.pyth, TSLA, 41_234_000n, -5, await now(env));
+    const update = pythUpdate(TSLA, 41_234_000n, -5, await now(env));
     const fee = await s.prices.read.pythUpdateFee([[update]]);
     const tslaBefore = await balance(s, s.ctsla, alice.address);
     await assertions.revertWithCustomErrorWithArgs(
@@ -483,6 +531,6 @@ void describe("TintSwapPool administration", async () => {
     assert.equal(await upgraded.read.feeBps(), 50);
     assert.equal((await upgraded.read.prices()).toLowerCase(), s.prices.address.toLowerCase());
     assert.equal(await reserve(s, cusdt), 600_000n);
-    assert.equal(await upgraded.read.version(), "1.0.0");
+    assert.equal(await upgraded.read.version(), "1.1.0");
   });
 });

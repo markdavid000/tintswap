@@ -12,6 +12,8 @@ import { type TopUpPlan, planTopUp, poolWindow } from "./top-up-plan.js";
 export interface TopUpTargets {
   faucet: Address;
   pool: Address;
+  relayer: Address | null;
+  keeper?: Address | null;
   wbnb: Address;
   cwbnb: Address;
 }
@@ -72,11 +74,16 @@ export async function runTopUp(
     window.open && !(await wrappedSince(publicClient, account.address, targets, window.start));
   const funding = await publicClient.getBalance({ address: account.address });
   const faucet = await publicClient.getBalance({ address: targets.faucet });
-  const plan = planTopUp({ funding, faucet, poolDue });
+  const relayer = targets.relayer
+    ? await publicClient.getBalance({ address: targets.relayer })
+    : null;
+  const keeperAddress = targets.keeper ?? null;
+  const keeper = keeperAddress ? await publicClient.getBalance({ address: keeperAddress }) : null;
+  const plan = planTopUp({ funding, faucet, relayer, keeper, poolDue });
   console.log(
-    `funding wallet ${formatEther(funding)}, faucet ${formatEther(faucet)}, pool top-up ${
-      window.open ? (poolDue ? "due" : "already done this week") : "not due"
-    }`
+    `funding wallet ${formatEther(funding)}, faucet ${formatEther(faucet)}, relayer ${
+      relayer === null ? "not set" : formatEther(relayer)
+    }, keeper ${keeper === null ? "not set" : formatEther(keeper)}, pool top-up ${window.open ? (poolDue ? "due" : "already done this week") : "not due"}`
   );
 
   if (plan.faucet > 0n) {
@@ -87,6 +94,24 @@ export async function runTopUp(
       value: plan.faucet,
     });
     await send(publicClient, hash, `sent ${formatEther(plan.faucet)} test BNB to the faucet`);
+  }
+  if (targets.relayer && plan.relayer > 0n) {
+    const hash = await wallet.sendTransaction({
+      account,
+      chain: wallet.chain,
+      to: targets.relayer,
+      value: plan.relayer,
+    });
+    await send(publicClient, hash, `sent ${formatEther(plan.relayer)} test BNB to the relayer`);
+  }
+  if (keeperAddress && plan.keeper > 0n) {
+    const hash = await wallet.sendTransaction({
+      account,
+      chain: wallet.chain,
+      to: keeperAddress,
+      value: plan.keeper,
+    });
+    await send(publicClient, hash, `sent ${formatEther(plan.keeper)} test BNB to the keeper`);
   }
   if (plan.pool > 0n) {
     const { chain } = wallet;
@@ -122,6 +147,7 @@ export async function runTopUp(
       `added ${formatEther(plan.pool)} test BNB to the pool's hidden reserve`
     );
   }
-  if (plan.faucet === 0n && plan.pool === 0n) console.log("nothing to send");
+  if (plan.faucet === 0n && plan.relayer === 0n && plan.keeper === 0n && plan.pool === 0n)
+    console.log("nothing to send");
   return plan;
 }

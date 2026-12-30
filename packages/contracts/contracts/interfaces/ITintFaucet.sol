@@ -18,6 +18,7 @@ interface ITintFaucet {
     event FeeDripSet(uint256 amount, uint256 dailyCap, uint256 maxRecipientBalance);
     event Funded(address indexed from, uint256 amount);
     event NativeWithdrawn(address indexed to, uint256 amount);
+    event RelayerChanged(address indexed previousRelayer, address indexed newRelayer);
 
     error ZeroAddress();
     error ZeroAmount();
@@ -31,6 +32,7 @@ interface ITintFaucet {
     error FeeDripEmpty();
     error NativeTransferFailed();
     error BadClaimCount(uint256 count);
+    error NotRelayer();
 
     function claim(address token) external;
 
@@ -39,6 +41,10 @@ interface ITintFaucet {
     function claimMany(address[] calldata tokens, bool confidential) external;
 
     function claimFeeDrip() external;
+
+    function claimFeeDripFor(address user) external;
+
+    function relayer() external view returns (address);
 
     function nextClaimAt(address user, address token) external view returns (uint64);
 

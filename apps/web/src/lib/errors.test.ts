@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { BaseError, InsufficientFundsError, UserRejectedRequestError } from "viem";
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  InsufficientFundsError,
+  UserRejectedRequestError,
+  encodeErrorResult,
+  parseAbi,
+} from "viem";
+import {
+  DelegationCooldownError,
+  DelegationNotFoundError,
+  DelegationSelfNotAllowedError,
+  RelayerRequestFailedError,
+  SigningRejectedError,
+} from "@zama-fhe/sdk";
 import { errorCopy } from "./copy";
-import { NoWalletError, explainProblem } from "./errors";
+import { FeeDripUnavailableError, NoWalletError, RefusedError, explainProblem } from "./errors";
 
 describe("explainProblem", () => {
   it("treats a wallet cancel as cancelled, never as a failure", () => {
@@ -15,16 +29,75 @@ describe("explainProblem", () => {
     });
   });
 
+  it("treats a cancel inside the hidden token steps as cancelled", () => {
+    expect(explainProblem(new SigningRejectedError("User rejected"))).toEqual({
+      kind: "cancelled",
+      reason: errorCopy.cancelled,
+    });
+  });
+
+  it("explains a sharing refusal in plain words, without offering a retry", () => {
+    expect(explainProblem(new DelegationSelfNotAllowedError("self"))).toEqual({
+      kind: "refused",
+      reason: errorCopy.sharingRefusals.DELEGATION_SELF_NOT_ALLOWED,
+    });
+    expect(explainProblem(new DelegationCooldownError("cooldown")).reason).toBe(
+      errorCopy.sharingRefusals.DELEGATION_COOLDOWN
+    );
+    expect(explainProblem(new DelegationNotFoundError("missing")).reason).toBe(
+      errorCopy.sharingRefusals.DELEGATION_NOT_FOUND
+    );
+    expect(explainProblem(new RelayerRequestFailedError("down")).kind).toBe("failed");
+  });
+
   it("names a missing fee and a missing wallet in plain words", () => {
     const poor = new BaseError("wrapped", { cause: new InsufficientFundsError() });
     expect(explainProblem(poor).reason).toBe(errorCopy.needsBnb);
     expect(explainProblem(new NoWalletError()).reason).toBe(errorCopy.noWallet);
   });
 
+  it("explains a refusal from our own contracts in words, without offering a retry", () => {
+    const abi = parseAbi(["error ClaimTooSoon(address token, uint64 nextAt)", "error Unknown()"]);
+    const refusal = (data: `0x${string}`) =>
+      new BaseError("wrapped", {
+        cause: new ContractFunctionRevertedError({ abi, functionName: "claim", data }),
+      });
+    const tooSoon = encodeErrorResult({
+      abi,
+      errorName: "ClaimTooSoon",
+      args: ["0x0000000000000000000000000000000000000001", 1n],
+    });
+    expect(explainProblem(refusal(tooSoon))).toEqual({
+      kind: "refused",
+      reason: errorCopy.refusals.ClaimTooSoon,
+    });
+    expect(explainProblem(refusal(encodeErrorResult({ abi, errorName: "Unknown" })))).toEqual({
+      kind: "failed",
+      reason: errorCopy.generic,
+    });
+  });
+
   it("falls back to a generic sentence", () => {
     expect(explainProblem(new Error("boom"))).toEqual({
       kind: "failed",
       reason: errorCopy.generic,
+    });
+  });
+  it("explains a refusal our server passed on, and an unknown one plainly", () => {
+    expect(explainProblem(new RefusedError("FeeDripAlreadyUsed"))).toEqual({
+      kind: "refused",
+      reason: errorCopy.refusals.FeeDripAlreadyUsed,
+    });
+    expect(explainProblem(new RefusedError("Unheard"))).toEqual({
+      kind: "failed",
+      reason: errorCopy.generic,
+    });
+  });
+
+  it("points to the official faucet when our server can't send test BNB", () => {
+    expect(explainProblem(new FeeDripUnavailableError())).toEqual({
+      kind: "failed",
+      reason: errorCopy.feeDripUnavailable,
     });
   });
 });

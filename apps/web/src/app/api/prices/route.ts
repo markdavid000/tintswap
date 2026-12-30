@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     : [...KNOWN_IDS];
   if (ids.length === 0) return Response.json({ prices: {}, updates: [] });
   try {
-    return Response.json(await fetchSnapshot(ids), {
+    return Response.json(await fetchSnapshot(ids, asked !== null), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

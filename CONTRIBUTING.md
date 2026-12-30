@@ -91,6 +91,8 @@ Contract commands run with `pnpm --filter @tintswap/contracts <command>`:
 | `deploy:local`                            | Deploy everything to an in-memory chain                                                          |
 | `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pool (owner only)                                        |
 | `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only) |
+| `upgrade-faucet:bsc-testnet`              | Upgrade the faucet and set its relayer from `RELAYER_ADDRESS` (owner only)                       |
+| `upgrade-prices:bsc-testnet`              | Upgrade the price contract to Pyth Pro and re-set every live price source (owner only)           |
 | `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                       |
 
 CI runs coverage, Slither and the upgrade checks on every pull request.
@@ -263,6 +265,10 @@ TintSwap is for crypto-native users, including people who have never used a conf
   - `BSC_TESTNET_MNEMONIC`: the funding wallet, which deployed the contracts. After the hand-over it owns nothing and only pays for top-ups.
   - `BSC_TESTNET_RPC_URL`: the RPC address.
 - The hourly `Top up` workflow needs two repository secrets: `TOP_UP_MNEMONIC` (the funding wallet's seed phrase, never the owner's; the script refuses it) and `BSC_TESTNET_RPC_URL`. Scheduled workflows run only from `main`.
+- The web app's server settings (Vercel, and `apps/web/.env.local` for local runs):
+  - `PYTH_API_KEY`: Pyth Pro, for prices and history.
+  - `RELAYER_MNEMONIC`: the relayer wallet behind the gasless fee top-up (`/api/fee-drip`). It holds only its own fee money and can only ask the faucet for a top-up; never the owner's or the funding wallet's phrase.
+  - `BSC_TESTNET_RPC_URL`: optional; without it the relayer uses the public BSC testnet RPC.
 - A secret never gets a `NEXT_PUBLIC_` prefix.
 
 ## Deployment

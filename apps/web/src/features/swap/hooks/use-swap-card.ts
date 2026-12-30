@@ -3,6 +3,7 @@
 import { useReducer, useState } from "react";
 import { type AppToken, POOL_FEE, PRICE_DECIMALS, findToken } from "@/config/tokens";
 import { CURRENCY_SYMBOLS, CURRENCY_TOKEN } from "@/config/currency";
+import { useHiddenBalance } from "@/hooks/use-hidden-balance";
 import { useLivePrices } from "@/hooks/use-live-prices";
 import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useWallet } from "@/hooks/use-wallet";
@@ -11,6 +12,8 @@ import { priceOf } from "@/lib/price-book";
 import { sharedCopy } from "@/components/shared/copy";
 import { minimumOut, quoteIn, quoteOut, unitRate, usdValue } from "../lib/quote";
 import { type EditedSide, initialSwapForm, swapFormReducer } from "../lib/swap-form";
+import { type SwapOutcome, useSwap } from "./use-swap";
+import { useSwapResult } from "./use-swap-result";
 
 export type SwapButton =
   | { kind: "select-token" }
@@ -19,6 +22,11 @@ export type SwapButton =
   | { kind: "prices-failed"; retry: () => void }
   | { kind: "no-price"; token: AppToken }
   | { kind: "too-small" }
+  | { kind: "not-enough"; token: AppToken }
+  | { kind: "get-tokens"; token: AppToken }
+  | { kind: "reveal"; reveal: () => void; revealing: boolean }
+  | { kind: "checking-balance" }
+  | { kind: "balance-failed"; retry: () => void }
   | { kind: "connect" }
   | { kind: "switch" }
   | { kind: "review" };
@@ -52,6 +60,7 @@ export function useSwapCard() {
   const [picking, setPicking] = useState<EditedSide | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [outcome, setOutcome] = useState<SwapOutcome | null>(null);
   const prices = useLivePrices();
   const wallet = useWallet(sharedCopy.wallet);
   const { currency } = useLocalCurrency();
@@ -60,6 +69,14 @@ export function useSwapCard() {
 
   const sellToken = findToken(form.sell);
   const buyToken = findToken(form.buy);
+  const balance = useHiddenBalance(sellToken);
+  const swap = useSwap((result) => {
+    setOutcome(result);
+    dispatch({ type: "type", side: "sell", amount: "" });
+  });
+  const result = useSwapResult(outcome);
+  const reviewLocked =
+    swap.working || result.status === "loading" || (result.status === "sealed" && result.revealing);
   const sellPrice = priced(sellToken, prices);
   const buyPrice = priced(buyToken, prices);
   const editedToken = form.edited === "sell" ? sellToken : buyToken;
@@ -126,13 +143,21 @@ export function useSwapCard() {
     .filter((token): token is AppToken => token !== null);
 
   let button: SwapButton;
-  if (!sellToken || !buyToken) button = { kind: "select-token" };
+  if (sellToken && balance.status === "revealed" && balance.amount === 0n)
+    button = { kind: "get-tokens", token: sellToken };
+  else if (!sellToken || !buyToken) button = { kind: "select-token" };
   else if (typed === null || typed === 0n) button = { kind: "enter-amount" };
   else if (prices.status === "loading") button = { kind: "loading-prices" };
   else if (prices.status === "failed") button = { kind: "prices-failed", retry: prices.retry };
   else if (!sellPrice) button = { kind: "no-price", token: sellToken };
   else if (!buyPrice) button = { kind: "no-price", token: buyToken };
   else if (!buyAmount || !sellAmount || minimum === 0n) button = { kind: "too-small" };
+  else if (balance.status === "sealed")
+    button = { kind: "reveal", reveal: balance.reveal, revealing: balance.revealing };
+  else if (balance.status === "loading") button = { kind: "checking-balance" };
+  else if (balance.status === "failed") button = { kind: "balance-failed", retry: balance.retry };
+  else if (balance.status === "revealed" && sellAmount > balance.amount)
+    button = { kind: "not-enough", token: sellToken };
   else if (wallet.state.status === "disconnected" || wallet.state.status === "loading")
     button = { kind: "connect" };
   else if (wallet.state.status === "wrong-network") button = { kind: "switch" };
@@ -142,10 +167,41 @@ export function useSwapCard() {
     if (isAmountInput(text)) dispatch({ type: "type", side: sideName, amount: text });
   }
 
+  function fillShare(percent: number) {
+    if (balance.status !== "revealed" || !sellToken || balance.amount === 0n) return;
+    const share = (balance.amount * BigInt(percent)) / 100n;
+    dispatch({
+      type: "type",
+      side: "sell",
+      amount: formatAmount(share, sellToken.decimals, sellToken.decimals).replaceAll(",", ""),
+    });
+  }
+
+  function confirm() {
+    if (button.kind !== "review" || !sellToken || !buyToken || !sellAmount || minimum === null) {
+      return;
+    }
+    swap.start({
+      sell: sellToken,
+      buy: buyToken,
+      amount: sellAmount,
+      minimum,
+      deadlineMinutes: form.deadlineMinutes,
+    });
+  }
+
+  function openReview(open: boolean) {
+    if (!open && reviewLocked) return;
+    setReviewOpen(open);
+    if (!open) setOutcome(null);
+  }
+
   function press() {
     if (button.kind === "connect") setConnectOpen(true);
     else if (button.kind === "switch") wallet.switchNetwork();
     else if (button.kind === "prices-failed") button.retry();
+    else if (button.kind === "reveal") button.reveal();
+    else if (button.kind === "balance-failed") button.retry();
     else if (button.kind === "review") setReviewOpen(true);
   }
 
@@ -165,7 +221,14 @@ export function useSwapCard() {
     connectOpen,
     setConnectOpen,
     reviewOpen,
-    setReviewOpen,
+    setReviewOpen: openReview,
     wallet,
+    balance,
+    fillShare,
+    swap,
+    confirm,
+    outcome,
+    result,
+    reviewLocked,
   };
 }

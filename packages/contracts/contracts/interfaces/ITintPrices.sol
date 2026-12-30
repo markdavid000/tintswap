@@ -18,6 +18,7 @@ interface ITintPrices {
     event FixedSourceSet(address indexed token, uint64 price);
     event PythSourceSet(address indexed token, bytes32 priceId, uint64 maxAge);
     event SourceRemoved(address indexed token);
+    event PriceStored(uint32 indexed feedId, int64 price, int16 exponent, uint64 publishTime);
 
     error ZeroAddress();
     error NoSource(address token);
@@ -25,6 +26,9 @@ interface ITintPrices {
     error PriceUnavailable(address token);
     error InvalidPrice(address token);
     error WrongUpdateFee(uint256 sent, uint256 required);
+    error InvalidFeedId(bytes32 priceId);
+    error UnreadableUpdate();
+    error UnknownProperty(uint8 property);
 
     function updatePyth(bytes[] calldata updates) external payable;
 
