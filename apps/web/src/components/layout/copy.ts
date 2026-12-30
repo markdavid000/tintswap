@@ -34,7 +34,8 @@ export const layoutCopy = {
   themeDark: "Dark",
   send: "Send",
   recentActivity: "Recent activity",
-  noActivity: "Your swaps, shields and free token claims show here. Only you can see swap amounts.",
+  noActivity:
+    "Your swaps, sends, shields and free token claims show here. Only you can see hidden amounts.",
   activityFailed: "Couldn't load your activity.",
   activityRetry: "Try again",
   activitySwap: (a: string, b: string) => `Swap between ${a} and ${b}`,
@@ -44,6 +45,9 @@ export const layoutCopy = {
   activityBnb: "Got free test BNB",
   activityShield: (symbol: string) => `Shielded ${symbol}`,
   activityUnshield: (symbol: string) => `Unshielded ${symbol}`,
+  activitySend: (symbol: string) => `Sent ${symbol}`,
+  activitySendDetail: (amount: string, symbol: string, to: string) =>
+    `${amount} ${symbol} to ${to}`,
   activityMore: (count: number) => `+${count} more`,
   activityView: "View on BscScan",
   justNow: "Just now",

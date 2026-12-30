@@ -336,9 +336,11 @@ function ActivityRow({ entry, now }: { entry: Activity; now: number }) {
           ? layoutCopy.activityShield(entry.tokens[0].symbol)
           : entry.kind === "unshield"
             ? layoutCopy.activityUnshield(entry.tokens[0].symbol)
-            : entry.hidden
-              ? layoutCopy.activityHiddenClaim
-              : layoutCopy.activityClaim;
+            : entry.kind === "send"
+              ? layoutCopy.activitySend(entry.tokens[0].symbol)
+              : entry.hidden
+                ? layoutCopy.activityHiddenClaim
+                : layoutCopy.activityClaim;
   const detail =
     entry.kind === "swap"
       ? layoutCopy.activitySwapDetail
@@ -346,15 +348,21 @@ function ActivityRow({ entry, now }: { entry: Activity; now: number }) {
         ? `${formatAmount(entry.amount, 18)} tBNB`
         : entry.kind === "shield" || entry.kind === "unshield"
           ? `${formatAmount(entry.amount, entry.tokens[0].decimals)} ${entry.tokens[0].symbol}`
-          : [
-              entry.tokens
-                .slice(0, 3)
-                .map((token) => token.symbol)
-                .join(", "),
-              entry.tokens.length > 3 ? layoutCopy.activityMore(entry.tokens.length - 3) : null,
-            ]
-              .filter(Boolean)
-              .join(" ");
+          : entry.kind === "send"
+            ? layoutCopy.activitySendDetail(
+                formatAmount(entry.amount, entry.tokens[0].decimals),
+                entry.tokens[0].symbol,
+                shortAddress(entry.to)
+              )
+            : [
+                entry.tokens
+                  .slice(0, 3)
+                  .map((token) => token.symbol)
+                  .join(", "),
+                entry.tokens.length > 3 ? layoutCopy.activityMore(entry.tokens.length - 3) : null,
+              ]
+                .filter(Boolean)
+                .join(" ");
   return (
     <li>
       <a

@@ -40,6 +40,20 @@ describe("activity store", () => {
     });
   });
 
+  it("keeps a send with its amount and who it went to", () => {
+    const to = "0x8B4214954FDE18BCF0b8d00D306cF654AD6c57f2" as const;
+    const entry = {
+      kind: "send" as const,
+      hash: `0x${"4".repeat(64)}` as const,
+      time: 40,
+      tokens: [usdt] as [typeof usdt],
+      amount: 9n,
+      to,
+    };
+    saveActivity(USER, entry, appTokens);
+    expect(loadActivity(USER, appTokens)).toEqual([entry]);
+  });
+
   it("drops entries it can't read", () => {
     window.localStorage.setItem(
       `tintswap:activity:${USER.toLowerCase()}`,

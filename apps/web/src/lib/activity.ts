@@ -1,4 +1,4 @@
-import { isAddressEqual, parseEventLogs, type Hash, type Log } from "viem";
+import { isAddressEqual, parseEventLogs, type Address, type Hash, type Log } from "viem";
 import { tintFaucetAbi, tintSwapPoolAbi } from "@tintswap/contracts";
 import type { AppToken } from "@/config/tokens";
 
@@ -7,7 +7,8 @@ export type Activity =
   | { kind: "claim"; hash: Hash; time: number; hidden: boolean; tokens: AppToken[] }
   | { kind: "bnb"; hash: Hash; time: number; amount: bigint }
   | { kind: "shield"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint }
-  | { kind: "unshield"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint };
+  | { kind: "unshield"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint }
+  | { kind: "send"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint; to: Address };
 
 const ACTIVITY_ABI = [...tintSwapPoolAbi, ...tintFaucetAbi];
 export const ACTIVITY_EVENTS = ["Swapped", "Claimed", "ClaimedConfidential", "FeeDripped"] as const;

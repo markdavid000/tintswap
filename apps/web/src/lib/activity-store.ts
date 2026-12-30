@@ -1,4 +1,4 @@
-import { isHash, type Address } from "viem";
+import { isAddress, isHash, type Address } from "viem";
 import type { AppToken } from "@/config/tokens";
 import type { Activity } from "./activity";
 
@@ -11,6 +11,7 @@ interface Stored {
   tokens?: string[];
   hidden?: boolean;
   amount?: string;
+  to?: string;
 }
 
 function storageKey(user: Address) {
@@ -27,9 +28,10 @@ function toStored(entry: Activity): Stored {
     time: entry.time,
     tokens: entry.tokens.map((token) => token.key),
     ...(entry.kind === "claim" ? { hidden: entry.hidden } : {}),
-    ...(entry.kind === "shield" || entry.kind === "unshield"
+    ...(entry.kind === "shield" || entry.kind === "unshield" || entry.kind === "send"
       ? { amount: entry.amount.toString() }
       : {}),
+    ...(entry.kind === "send" ? { to: entry.to } : {}),
   };
 }
 
@@ -59,6 +61,23 @@ function fromStored(value: unknown, tokens: readonly AppToken[]): Activity | nul
     return item.kind === "shield"
       ? { kind: "shield", ...moved, tokens: [found[0]] }
       : { kind: "unshield", ...moved, tokens: [found[0]] };
+  }
+  if (
+    item.kind === "send" &&
+    found.length === 1 &&
+    typeof item.amount === "string" &&
+    /^\d+$/.test(item.amount) &&
+    typeof item.to === "string" &&
+    isAddress(item.to)
+  ) {
+    return {
+      kind: "send",
+      hash: item.hash,
+      time: item.time,
+      tokens: [found[0]],
+      amount: BigInt(item.amount),
+      to: item.to,
+    };
   }
   if (item.kind === "claim" && typeof item.hidden === "boolean") {
     return { kind: "claim", hash: item.hash, time: item.time, hidden: item.hidden, tokens: found };
