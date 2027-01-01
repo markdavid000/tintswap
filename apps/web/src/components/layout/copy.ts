@@ -27,6 +27,7 @@ export const layoutCopy = {
   shield: "Shield",
   faucet: "Faucet",
   howItWorks: "How it works",
+  start: "Start in 60s",
   more: "More",
   moreMenu: "More options",
   openMenu: "Open menu",
@@ -80,8 +81,10 @@ export const portfolioFrameCopy = {
 
 export const footerCopy = {
   label: "Footer",
+  start: "Start in 60s",
   howItWorks: "How it works",
   developers: "Developers",
   github: "GitHub",
-  testnet: "Runs on BNB Chain testnet with test tokens.",
+  testnet:
+    "TintSwap runs on BNB Chain testnet with test tokens. It is not audited, endorsed or operated by Zama.",
 };

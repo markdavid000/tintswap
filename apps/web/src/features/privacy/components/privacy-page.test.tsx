@@ -69,6 +69,14 @@ describe("PrivacyPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("holds the page while the wallet comes back after a reload, without asking to connect", () => {
+    state.wallet = { status: "loading" };
+    render(<PrivacyPage />);
+    expect(screen.queryByText(privacyCopy.connectTitle)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: privacyCopy.connect })).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: sharedCopy.wallet.checking })).toBeInTheDocument();
+  });
+
   it("asks for a wallet first, and still explains who sees what", () => {
     state.wallet = { status: "disconnected" };
     render(<PrivacyPage />);

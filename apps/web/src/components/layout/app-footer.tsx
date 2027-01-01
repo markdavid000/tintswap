@@ -19,6 +19,11 @@ export function AppFooter() {
         <nav aria-label={footerCopy.label}>
           <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <li>
+              <Link href="/start" className={link}>
+                {footerCopy.start}
+              </Link>
+            </li>
+            <li>
               <Link href="/how-it-works" className={link}>
                 {footerCopy.howItWorks}
               </Link>

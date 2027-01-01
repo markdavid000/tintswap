@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LivePricesState } from "@/hooks/use-live-prices";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import type * as publicBalance from "@/hooks/use-public-balance";
+import { sharedCopy } from "@/components/shared/copy";
 import type { WalletState } from "@/hooks/use-wallet";
 import { findToken } from "@/config/tokens";
 import type { SwapOutcome } from "../hooks/use-swap";
@@ -96,6 +97,15 @@ describe("SwapCard", () => {
     expect(screen.getByLabelText(swapCopy.amountLabel(swapCopy.buy))).toHaveValue("0.01994");
     expect(screen.getByText(swapCopy.rate("BTC", "50,000", "USDT"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: swapCopy.button.connect })).toBeEnabled();
+  });
+
+  it("waits for the wallet to come back after a reload instead of asking to connect", () => {
+    state.wallet = { status: "loading" };
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("1000");
+    expect(screen.queryByRole("button", { name: swapCopy.button.connect })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: sharedCopy.wallet.checking })).toBeDisabled();
   });
 
   it("refuses letters and asks to switch network on the wrong chain", () => {

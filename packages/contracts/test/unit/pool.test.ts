@@ -559,3 +559,68 @@ void describe("TintSwapPool price bounds", async () => {
     await swap(s, cusdt, cbtc, 0n);
   });
 });
+
+async function publicTrace(s: Setup, hash: `0x${string}`) {
+  const client = await s.env.viem.getPublicClient();
+  const receipt = await client.waitForTransactionReceipt({ hash });
+  const names = new Map<string, string>([
+    [s.pool.address.toLowerCase(), "pool"],
+    [s.cusdt.address.toLowerCase(), "ctUSDT"],
+    [s.cbtc.address.toLowerCase(), "ctBTC"],
+  ]);
+  const transfers = parseEventLogs({
+    abi: s.cusdt.abi,
+    logs: receipt.logs,
+    eventName: "ConfidentialTransfer",
+  });
+  const [swapped] = parseEventLogs({ abi: s.pool.abi, logs: receipt.logs, eventName: "Swapped" });
+  return {
+    gas: receipt.gasUsed,
+    swapped: swapped.args,
+    transfers: transfers.map((log) => ({
+      token: names.get(log.address.toLowerCase()) ?? log.address.toLowerCase(),
+      from: names.get(log.args.from.toLowerCase()) ?? "swapper",
+      to: names.get(log.args.to.toLowerCase()) ?? "swapper",
+    })),
+    logs: receipt.logs.map((log) => ({
+      emitter: names.get(log.address.toLowerCase()) ?? log.address.toLowerCase(),
+      event: log.topics[0],
+      topics: log.topics.length,
+      dataBytes: (log.data.length - 2) / 2,
+    })),
+  };
+}
+
+void describe("TintSwapPool public trace", async () => {
+  const s = await setup();
+  const { env, pool, cusdt, cbtc, usdt, btc } = s;
+  const alice = env.alice.account;
+  await give(env, btc, cbtc, pool.address, parseUnits("1", 8));
+  await give(env, usdt, cusdt, pool.address, parseUnits("100000", 6));
+  await give(env, usdt, cusdt, alice.address, parseUnits("5000", 6));
+  for (const token of [cusdt, cbtc])
+    await token.write.setOperator([pool.address, Number(FAR_FUTURE)], { account: alice });
+  await swap(s, cusdt, cbtc, parseUnits("100", 6));
+  await swap(s, cbtc, cusdt, 100n);
+
+  void it("leaves the same public trace for a buy, a sell and a refund", async () => {
+    const buy = await publicTrace(s, await swap(s, cusdt, cbtc, parseUnits("250", 6)));
+    const sell = await publicTrace(s, await swap(s, cbtc, cusdt, 1_000n));
+    const usdtBefore = await balance(s, cusdt, alice.address);
+    const refund = await publicTrace(
+      s,
+      await swap(s, cusdt, cbtc, parseUnits("250", 6), { minOut: parseUnits("1", 8) })
+    );
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
+    assert.deepEqual(sell.logs, buy.logs);
+    assert.deepEqual(refund.logs, buy.logs);
+    assert.deepEqual(sell.transfers, buy.transfers);
+    assert.deepEqual(refund.transfers, buy.transfers);
+    assert.deepEqual(sell.swapped, buy.swapped);
+    assert.deepEqual(refund.swapped, buy.swapped);
+    assert.equal(buy.transfers.length, 4);
+    assert.equal(buy.logs.filter((log) => log.emitter === "pool").length, 1);
+    const gases = [buy.gas, sell.gas, refund.gas].sort((x, y) => (x < y ? -1 : 1));
+    assert.ok(gases[2] - gases[0] <= 1_000n, `gas ranged from ${gases[0]} to ${gases[2]}`);
+  });
+});

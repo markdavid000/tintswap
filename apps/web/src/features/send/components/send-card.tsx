@@ -1,5 +1,6 @@
 "use client";
 
+import { WalletCheckingLabel } from "@/components/shared/wallet-checking";
 import { cn } from "cn";
 import { type ReactNode, useId } from "react";
 import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
@@ -42,6 +43,8 @@ function buttonText(button: SendButton) {
       return sendCopy.button.enterAddress;
     case "bad-address":
       return sendCopy.button.badAddress;
+    case "checking-wallet":
+      return <WalletCheckingLabel />;
     case "connect":
       return sendCopy.button.connect;
     case "switch":

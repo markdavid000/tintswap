@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { landingCopy } from "../copy";
+import { ScrollCue } from "./scroll-cue";
 
 const WORD_DELAYS = [
   "[animation-delay:60ms]",
@@ -10,7 +11,7 @@ const WORD_DELAYS = [
 
 export function HomeHero({ trade }: { trade: ReactNode }) {
   return (
-    <main className="relative isolate flex min-h-[calc(100dvh-72px)] flex-col items-center overflow-hidden px-4 pt-10 pb-16 sm:pt-16">
+    <main className="relative isolate flex min-h-[calc(100dvh-72px)] flex-col items-center overflow-hidden px-4 pt-10 pb-8 sm:pt-16">
       <h1
         aria-label={landingCopy.headline}
         className="text-center text-4xl font-semibold tracking-[-0.035em] sm:text-6xl sm:whitespace-nowrap"
@@ -36,9 +37,7 @@ export function HomeHero({ trade }: { trade: ReactNode }) {
       <p className="mt-8 max-w-xl animate-enter-up text-center text-lg text-muted-foreground [animation-delay:560ms]">
         {landingCopy.summary}
       </p>
-      <p className="mt-auto pt-12 text-center text-sm text-faint-foreground">
-        {landingCopy.notice}
-      </p>
+      <ScrollCue target="hidden-swaps" />
     </main>
   );
 }

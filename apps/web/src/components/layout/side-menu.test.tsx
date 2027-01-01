@@ -72,6 +72,7 @@ describe("SideMenu", () => {
       [layoutCopy.developers, "/developers"],
       [layoutCopy.faucet, "/faucet"],
       [layoutCopy.howItWorks, "/how-it-works"],
+      [layoutCopy.start, "/start"],
     ]) {
       expect(within(menu).getByRole("link", { name })).toHaveAttribute("href", href);
     }

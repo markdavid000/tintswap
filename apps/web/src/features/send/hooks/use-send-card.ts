@@ -16,6 +16,7 @@ export type SendButton =
   | { kind: "enter-amount" }
   | { kind: "enter-address" }
   | { kind: "bad-address" }
+  | { kind: "checking-wallet" }
   | { kind: "connect" }
   | { kind: "switch" }
   | { kind: "self" }
@@ -41,7 +42,8 @@ function chooseSendButton(input: {
   if (amount === null || amount === 0n) return { kind: "enter-amount" };
   if (to === "") return { kind: "enter-address" };
   if (!isAddress(to, { strict: false })) return { kind: "bad-address" };
-  if (wallet === "loading" || wallet === "disconnected") return { kind: "connect" };
+  if (wallet === "loading") return { kind: "checking-wallet" };
+  if (wallet === "disconnected") return { kind: "connect" };
   if (wallet === "wrong-network") return { kind: "switch" };
   if (account && isAddressEqual(account, to)) return { kind: "self" };
   if (balance.status === "sealed") return { kind: "reveal", revealing: balance.revealing };

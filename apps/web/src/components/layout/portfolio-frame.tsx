@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { AddressAvatar } from "@/components/shared/address-avatar";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { Pulse, WalletCheckingPanel } from "@/components/shared/wallet-checking";
 import { Button } from "@/components/ui/button";
 import { shortAddress } from "@/lib/address";
 import { portfolioFrameCopy as copy } from "./copy";
@@ -23,7 +24,7 @@ export function PortfolioFrame({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6">
-      {state.status === "connected" ? (
+      {state.status === "connected" && (
         <header className="flex items-center gap-4">
           <h1 className="sr-only">{copy.title}</h1>
           <AddressAvatar address={state.address} className="size-14" />
@@ -34,7 +35,17 @@ export function PortfolioFrame({ children }: { children: ReactNode }) {
             {shortAddress(state.address)}
           </p>
         </header>
-      ) : (
+      )}
+
+      {state.status === "loading" && (
+        <header className="flex items-center gap-4">
+          <h1 className="sr-only">{copy.title}</h1>
+          <Pulse className="size-14" />
+          <Pulse className="h-8 w-44" />
+        </header>
+      )}
+
+      {(state.status === "disconnected" || state.status === "wrong-network") && (
         <header className="flex flex-col gap-1">
           <h1 className="text-3xl font-semibold text-foreground">{copy.title}</h1>
           <p className="text-muted-foreground">{copy.intro}</p>
@@ -43,12 +54,7 @@ export function PortfolioFrame({ children }: { children: ReactNode }) {
 
       <PortfolioTabs />
 
-      {state.status === "loading" && (
-        <div
-          aria-busy
-          className="h-64 animate-pulse rounded-[24px] bg-surface-2 motion-reduce:animate-none"
-        />
-      )}
+      {state.status === "loading" && <WalletCheckingPanel />}
 
       {state.status === "disconnected" && (
         <Notice>

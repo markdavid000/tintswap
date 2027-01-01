@@ -8,6 +8,7 @@ import { Toaster } from "@/components/shared/toaster";
 import { appChain } from "@/config/chain";
 import { guest } from "@/lib/guest-connector";
 import { createQueryClient } from "@/lib/query-client";
+import { trackWalletSession } from "@/lib/wallet-session";
 import { AppZamaProvider } from "./zama-provider";
 
 const wagmiConfig = createConfig({
@@ -16,6 +17,7 @@ const wagmiConfig = createConfig({
   transports: { [appChain.id]: http() },
   ssr: true,
 });
+trackWalletSession(wagmiConfig);
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
