@@ -16,6 +16,7 @@ import { useProof } from "./use-proof";
 export type ProofButton =
   | { kind: "enter-amount" }
   | { kind: "too-much" }
+  | { kind: "checking-wallet" }
   | { kind: "connect" }
   | { kind: "switch" }
   | { kind: "checking" }
@@ -32,7 +33,8 @@ function chooseProofButton(input: {
   const { token, amount, wallet, codes } = input;
   if (amount === null || amount === 0n) return { kind: "enter-amount" };
   if (amount > MAX_THRESHOLD) return { kind: "too-much" };
-  if (wallet.status === "loading" || wallet.status === "disconnected") return { kind: "connect" };
+  if (wallet.status === "loading") return { kind: "checking-wallet" };
+  if (wallet.status === "disconnected") return { kind: "connect" };
   if (wallet.status === "wrong-network") return { kind: "switch" };
   if (codes.status === "failed") return { kind: "check-failed", retry: codes.retry };
   if (codes.status !== "ready") return { kind: "checking" };

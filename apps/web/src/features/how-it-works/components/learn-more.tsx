@@ -3,10 +3,10 @@
 import { type ReactNode, useId, useState } from "react";
 import { cn } from "cn";
 import { Collapse } from "@/components/shared/collapse";
-import { ButtonLink } from "@/components/ui/button";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { howItWorksCopy as copy } from "../copy";
 import { SwapLegsDiagram } from "./diagrams";
+import { SwapTrace } from "./swap-trace";
 
 const body = "text-[15px] text-muted-foreground sm:text-base";
 
@@ -115,10 +115,7 @@ export function LearnMore() {
           <Points items={copy.limits.items} />
         </Topic>
         <Topic id="check">
-          <p className={body}>{copy.checkBody}</p>
-          <ButtonLink href="/developers" variant="outline" className="w-fit">
-            {copy.developersLink}
-          </ButtonLink>
+          <SwapTrace />
         </Topic>
       </div>
     </section>

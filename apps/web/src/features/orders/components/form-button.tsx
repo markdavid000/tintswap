@@ -1,3 +1,4 @@
+import { WalletCheckingLabel } from "@/components/shared/wallet-checking";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ACTIVE_BUTTONS, type FormButton } from "../lib/form-button";
 import { ordersCopy } from "../copy";
@@ -17,6 +18,8 @@ function buttonText(button: FormButton, go: string) {
       return copy.enterRuns;
     case "get-tokens":
       return copy.getTokens(button.token.symbol);
+    case "checking-wallet":
+      return <WalletCheckingLabel />;
     case "connect":
       return copy.connect;
     case "switch":

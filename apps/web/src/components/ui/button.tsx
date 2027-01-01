@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 font-semibold whitespace-nowrap transition-[color,background-color,transform] duration-150 ease-out outline-none focus-visible:ring-4 focus-visible:ring-accent/25 active:not-disabled:scale-[0.97] disabled:cursor-default [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 font-semibold whitespace-nowrap transition-[color,background-color,transform,scale] duration-150 ease-out outline-none focus-visible:ring-4 focus-visible:ring-accent/25 active:not-disabled:scale-[0.97] disabled:cursor-default [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -16,6 +16,7 @@ const buttonVariants = cva(
       },
       size: {
         main: "h-[55px] w-full rounded-[20px] text-lg",
+        hero: "h-16 min-w-52 gap-3 rounded-[20px] px-8 text-lg [&_svg]:size-7",
         pill: "h-10 rounded-full px-4 text-base",
         chip: "h-7 rounded-full px-3 text-sm",
         icon: "size-9 rounded-full",

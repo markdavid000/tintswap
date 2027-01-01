@@ -117,6 +117,16 @@ describe("ShieldCard", () => {
     expect(screen.getByRole("button", { name: shieldCopy.button.connect })).toBeEnabled();
   });
 
+  it("waits for the wallet to come back after a reload instead of asking to connect", () => {
+    state.wallet = { status: "loading" };
+    renderCard();
+    type("10");
+    expect(
+      screen.queryByRole("button", { name: shieldCopy.button.connect })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: sharedCopy.wallet.checking })).toBeDisabled();
+  });
+
   it("asks to switch network on the wrong chain", () => {
     state.wallet = { status: "wrong-network", address: ME };
     renderCard();

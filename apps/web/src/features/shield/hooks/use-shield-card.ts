@@ -17,6 +17,7 @@ export type ShieldButton =
   | { kind: "get-tokens"; token: AppToken }
   | { kind: "nothing-hidden"; token: AppToken }
   | { kind: "enter-amount" }
+  | { kind: "checking-wallet" }
   | { kind: "connect" }
   | { kind: "switch" }
   | { kind: "reveal"; revealing: boolean }
@@ -61,7 +62,8 @@ function chooseShieldButton(input: {
     return mode === "shield" ? { kind: "get-tokens", token } : { kind: "nothing-hidden", token };
   }
   if (amount === null || amount === 0n) return { kind: "enter-amount" };
-  if (wallet === "loading" || wallet === "disconnected") return { kind: "connect" };
+  if (wallet === "loading") return { kind: "checking-wallet" };
+  if (wallet === "disconnected") return { kind: "connect" };
   if (wallet === "wrong-network") return { kind: "switch" };
   if (balance.status === "sealed") return { kind: "reveal", revealing: balance.revealing };
   if (balance.status === "loading" || balance.status === "none") {

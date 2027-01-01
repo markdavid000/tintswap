@@ -142,6 +142,18 @@ describe("order and plan lists", () => {
     expect(state.read).not.toHaveBeenCalled();
   });
 
+  it("keeps loading, not asking for a wallet, while the wallet comes back after a reload", () => {
+    state.connection = { status: "reconnecting" };
+    const { result } = renderHook(() => useOpenOrders(), { wrapper });
+    expect(result.current.status).toBe("loading");
+  });
+
+  it("keeps the plan list loading too while the wallet comes back", () => {
+    state.connection = { status: "reconnecting" };
+    const { result } = renderHook(() => useActivePlans(), { wrapper });
+    expect(result.current.status).toBe("loading");
+  });
+
   it("reads nothing before the books are set up", () => {
     state.job = null;
     const { result } = renderHook(() => useActivePlans(), { wrapper });

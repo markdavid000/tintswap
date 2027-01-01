@@ -1,5 +1,6 @@
 "use client";
 
+import { WalletCheckingLabel } from "@/components/shared/wallet-checking";
 import { useId } from "react";
 import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -22,6 +23,8 @@ function buttonText(button: ProofButton) {
       return proofsCopy.button.enterAmount;
     case "too-much":
       return proofsCopy.button.tooMuch;
+    case "checking-wallet":
+      return <WalletCheckingLabel />;
     case "connect":
       return proofsCopy.button.connect;
     case "switch":

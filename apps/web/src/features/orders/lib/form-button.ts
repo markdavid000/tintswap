@@ -10,6 +10,7 @@ export type FormButton =
   | { kind: "enter-amount" }
   | FormProblem
   | { kind: "get-tokens"; token: AppToken }
+  | { kind: "checking-wallet" }
   | { kind: "connect" }
   | { kind: "switch" }
   | { kind: "reveal"; revealing: boolean }
@@ -44,7 +45,8 @@ export function chooseFormButton(input: {
   }
   if (amount === null || amount === 0n) return { kind: "enter-amount" };
   if (problem) return problem;
-  if (wallet === "loading" || wallet === "disconnected") return { kind: "connect" };
+  if (wallet === "loading") return { kind: "checking-wallet" };
+  if (wallet === "disconnected") return { kind: "connect" };
   if (wallet === "wrong-network") return { kind: "switch" };
   if (balance.status === "sealed") return { kind: "reveal", revealing: balance.revealing };
   if (balance.status === "loading" || balance.status === "none") {

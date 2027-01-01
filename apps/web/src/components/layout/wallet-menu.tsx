@@ -2,6 +2,7 @@
 
 import { AddressAvatar } from "@/components/shared/address-avatar";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { WalletCheckingPill } from "@/components/shared/wallet-checking";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { layoutCopy } from "./copy";
@@ -26,9 +27,7 @@ export function WalletMenu() {
   } = useWalletMenu();
   const { state } = wallet;
 
-  if (state.status === "loading") {
-    return <span aria-hidden className="h-10 w-32 animate-pulse rounded-full bg-surface-2" />;
-  }
+  if (state.status === "loading") return <WalletCheckingPill />;
 
   if (state.status === "disconnected") {
     return (

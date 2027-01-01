@@ -1,5 +1,6 @@
 "use client";
 
+import { WalletCheckingLabel } from "@/components/shared/wallet-checking";
 import { cn } from "cn";
 import { useId } from "react";
 import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
@@ -32,6 +33,8 @@ function buttonText(button: ShieldButton) {
       return shieldCopy.button.nothingHidden(button.token.symbol);
     case "enter-amount":
       return shieldCopy.button.enterAmount;
+    case "checking-wallet":
+      return <WalletCheckingLabel />;
     case "connect":
       return shieldCopy.button.connect;
     case "switch":

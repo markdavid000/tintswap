@@ -105,6 +105,15 @@ describe("SendCard", () => {
     expect(mainButton(sendCopy.button.connect)).toBeEnabled();
   });
 
+  it("waits for the wallet to come back after a reload instead of asking to connect", () => {
+    state.wallet = { status: "loading" };
+    renderCard();
+    typeAmount("10");
+    typeTo(FRIEND.toLowerCase());
+    expect(screen.queryByRole("button", { name: sendCopy.button.connect })).not.toBeInTheDocument();
+    expect(mainButton(sharedCopy.wallet.checking)).toBeDisabled();
+  });
+
   it("asks for the wallet address before the amount", () => {
     renderCard();
     const to = screen.getByLabelText(sendCopy.toField);

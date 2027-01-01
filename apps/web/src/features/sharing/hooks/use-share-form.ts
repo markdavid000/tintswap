@@ -7,12 +7,14 @@ import type { ShareDuration } from "../lib/durations";
 import { useGrantAccess } from "./use-grant-access";
 import { useSharedList } from "./use-shared-list";
 
-export type ShareButton = "enter-address" | "bad-address" | "connect" | "switch" | "self" | "share";
+export type ShareButton =
+  "enter-address" | "bad-address" | "checking-wallet" | "connect" | "switch" | "self" | "share";
 
 function chooseShareButton(to: string, wallet: WalletState): ShareButton {
   if (to === "") return "enter-address";
   if (!isAddress(to, { strict: false })) return "bad-address";
-  if (wallet.status === "loading" || wallet.status === "disconnected") return "connect";
+  if (wallet.status === "loading") return "checking-wallet";
+  if (wallet.status === "disconnected") return "connect";
   if (wallet.status === "wrong-network") return "switch";
   if (isAddressEqual(wallet.address, to)) return "self";
   return "share";
@@ -21,6 +23,7 @@ function chooseShareButton(to: string, wallet: WalletState): ShareButton {
 export function useShareForm(wallet: WalletState) {
   const [to, setTo] = useState("");
   const [duration, setDuration] = useState<ShareDuration>("month");
+  const [confirming, setConfirming] = useState(false);
   const owner = wallet.status === "connected" ? wallet.address : null;
   const shared = useSharedList(owner);
   const grant = useGrantAccess((delegate) => {
@@ -41,7 +44,13 @@ export function useShareForm(wallet: WalletState) {
     shared,
     working: grant.working,
     workingLabel: grant.label,
+    confirming,
+    setConfirming,
+    review: () => {
+      if (button === "share") setConfirming(true);
+    },
     share: () => {
+      setConfirming(false);
       if (button === "share") grant.start({ delegate: getAddress(recipient), duration });
     },
   };

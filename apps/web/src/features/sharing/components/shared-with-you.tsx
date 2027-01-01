@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { WalletCheckingLabel } from "@/components/shared/wallet-checking";
+import { type ReactNode, useId } from "react";
 import { AddressAvatar } from "@/components/shared/address-avatar";
 import { Tint } from "@/components/shared/tint";
 import { TokenIcon } from "@/components/shared/token-icon";
@@ -13,9 +14,10 @@ import { formatEnd } from "../lib/durations";
 
 const copy = sharingCopy.received;
 
-const LABELS: Record<ReceivedButton, string> = {
+const LABELS: Record<ReceivedButton, ReactNode> = {
   "enter-address": copy.button.enterAddress,
   "bad-address": copy.button.badAddress,
+  "checking-wallet": <WalletCheckingLabel />,
   connect: copy.button.connect,
   switch: copy.button.switchNetwork,
   self: copy.button.self,

@@ -57,6 +57,14 @@ describe("SharingPage", () => {
     state.reveal.mockReset();
   });
 
+  it("holds the page while the wallet comes back after a reload, without asking to connect", () => {
+    state.wallet = { status: "loading" };
+    render(<SharingPage />);
+    expect(screen.queryByText(sharingCopy.connectTitle)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: sharingCopy.connect })).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: sharedCopy.wallet.checking })).toBeInTheDocument();
+  });
+
   it("asks for a wallet, or the right network, first", () => {
     state.wallet = { status: "disconnected" };
     const { unmount } = render(<SharingPage />);
@@ -96,8 +104,11 @@ describe("SharingPage", () => {
     expect(screen.getByRole("button", { name: sharingCopy.give.button.self })).toBeDisabled();
     fireEvent.change(field, { target: { value: ACCOUNTANT } });
     fireEvent.click(screen.getByRole("radio", { name: sharingCopy.give.durations.year }));
+    fireEvent.click(screen.getByRole("button", { name: sharingCopy.give.button.share }));
+    expect(state.delegate).not.toHaveBeenCalled();
+    const year = sharingCopy.give.durations.year;
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: sharingCopy.give.button.share }))
+      fireEvent.click(screen.getByRole("button", { name: sharingCopy.give.confirm.share(year) }))
     );
     expect(state.delegate).toHaveBeenCalledWith(
       expect.objectContaining({ delegateAddress: ACCOUNTANT })
@@ -106,6 +117,36 @@ describe("SharingPage", () => {
     const list = screen.getByRole("region", { name: sharingCopy.give.listTitle });
     expect(within(list).getByText("0x8B42…57f2")).toBeInTheDocument();
     expect(within(list).getByText(/^Until /)).toBeInTheDocument();
+  });
+
+  it("warns, before sharing, that the wallet can reveal everything and seen things stay seen", () => {
+    render(<SharingPage />);
+    fireEvent.change(screen.getByLabelText(sharingCopy.give.addressLabel), {
+      target: { value: ACCOUNTANT },
+    });
+    fireEvent.click(screen.getByRole("button", { name: sharingCopy.give.button.share }));
+    const dialog = screen.getByRole("dialog", { name: sharingCopy.give.confirm.title });
+    const month = sharingCopy.give.durations.month;
+    expect(
+      within(dialog).getByText(sharingCopy.give.confirm.reveal("0x8B42…57f2", month))
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/balances, orders, scheduled buys and swap results/)
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(sharingCopy.give.confirm.cannotMove)).toBeInTheDocument();
+    expect(within(dialog).getByText(sharingCopy.give.confirm.cannotUndo)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: sharingCopy.give.confirm.cancel }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(state.delegate).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(sharingCopy.give.addressLabel)).toHaveValue(ACCOUNTANT);
+  });
+
+  it("explains what sharing reveals behind the info button", () => {
+    render(<SharingPage />);
+    fireEvent.click(screen.getByRole("button", { name: sharingCopy.give.about }));
+    expect(screen.getByText(sharingCopy.give.note)).toBeInTheDocument();
+    expect(sharingCopy.give.note).toMatch(/balances, orders, scheduled buys and swap results/);
+    expect(sharingCopy.give.note).toMatch(/can't undo what they already saw/);
   });
 
   it("removes access from the list", async () => {
