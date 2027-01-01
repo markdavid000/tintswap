@@ -88,11 +88,15 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function priceOf(address token) external view returns (uint64 price, uint64 updatedAt) {
-        return _priceOf(token);
+        (price, , updatedAt) = _quoteOf(token);
+    }
+
+    function quoteOf(address token) external view returns (uint64 price, uint64 confidence, uint64 updatedAt) {
+        return _quoteOf(token);
     }
 
     function currentPrice(address token) external view returns (uint64 price) {
-        (price, ) = _priceOf(token);
+        (price, , ) = _quoteOf(token);
     }
 
     function pythUpdateFee(bytes[] calldata updates) external view returns (uint256) {
@@ -108,7 +112,7 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function version() external pure returns (string memory) {
-        return "1.2.0";
+        return "1.3.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
@@ -138,14 +142,14 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
         if (pos != payload.length) revert UnreadableUpdate();
     }
 
-    function _priceOf(address token) private view returns (uint64, uint64) {
+    function _quoteOf(address token) private view returns (uint64, uint64, uint64) {
         Source memory source = _getTintPricesStorage().sources[token];
-        if (source.kind == SourceKind.Fixed) return (source.fixedPrice, uint64(block.timestamp));
-        if (source.kind == SourceKind.Pyth) return _pythPrice(token, source);
+        if (source.kind == SourceKind.Fixed) return (source.fixedPrice, 0, uint64(block.timestamp));
+        if (source.kind == SourceKind.Pyth) return _pythQuote(token, source);
         revert NoSource(token);
     }
 
-    function _pythPrice(address token, Source memory source) private view returns (uint64, uint64) {
+    function _pythQuote(address token, Source memory source) private view returns (uint64, uint64, uint64) {
         uint256 feedId = uint256(source.pythId);
         if (feedId > type(uint32).max) revert PriceUnavailable(token);
         StoredPrice memory latest = _getTintPricesStorage().stored[uint32(feedId)];
@@ -154,7 +158,11 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
             latest.publishTime + source.maxAge < block.timestamp ||
             latest.confidence > uint64(latest.price) / _MAX_CONFIDENCE_RATIO
         ) revert PriceUnavailable(token);
-        return (_normalise(token, uint256(uint64(latest.price)), latest.exponent), latest.publishTime);
+        return (
+            _normalise(token, uint256(uint64(latest.price)), latest.exponent),
+            uint64(_scale(token, latest.confidence, latest.exponent)),
+            latest.publishTime
+        );
     }
 
     function _verificationFee() private view returns (uint256) {
@@ -164,17 +172,19 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function _normalise(address token, uint256 value, int16 exponent) private pure returns (uint64) {
-        int32 shift = int32(exponent) + int32(uint32(PRICE_DECIMALS));
-        uint256 scaled;
-        if (shift >= 0) {
-            if (shift > 18) revert InvalidPrice(token);
-            scaled = value * 10 ** uint32(shift);
-        } else {
-            if (shift < -36) revert InvalidPrice(token);
-            scaled = value / 10 ** uint32(-shift);
-        }
+        uint256 scaled = _scale(token, value, exponent);
         if (scaled == 0 || scaled > type(uint64).max) revert InvalidPrice(token);
         return uint64(scaled);
+    }
+
+    function _scale(address token, uint256 value, int16 exponent) private pure returns (uint256) {
+        int32 shift = int32(exponent) + int32(uint32(PRICE_DECIMALS));
+        if (shift >= 0) {
+            if (shift > 18) revert InvalidPrice(token);
+            return value * 10 ** uint32(shift);
+        }
+        if (shift < -36) revert InvalidPrice(token);
+        return value / 10 ** uint32(-shift);
     }
 
     function _readFeed(

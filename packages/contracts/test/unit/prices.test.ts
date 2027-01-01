@@ -34,6 +34,48 @@ void describe("TintPrices", async () => {
     assert.equal(updatedAt, await now(env));
   });
 
+  void it("quotes a fixed price with no confidence band, as fresh", async () => {
+    await prices.write.setFixedSource([TOKEN_A, PRICE("1")]);
+    assert.deepEqual(await prices.read.quoteOf([TOKEN_A]), [PRICE("1"), 0n, await now(env)]);
+  });
+
+  void it("quotes a Pyth price with its confidence and publish time, both in price units", async () => {
+    const id = feedId(1436);
+    await prices.write.setPythSource([TOKEN_D, id, 60n]);
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.read.quoteOf([TOKEN_D]),
+      prices,
+      "PriceUnavailable",
+      [TOKEN_D]
+    );
+    const t = await now(env);
+    const update = pythUpdate(id, 41_234_000n, -5, t, 41_234n);
+    await prices.write.updatePyth([[update]], {
+      value: await prices.read.pythUpdateFee([[update]]),
+    });
+    assert.deepEqual(await prices.read.quoteOf([TOKEN_D]), [PRICE("412.34"), PRICE("0.41234"), t]);
+    const large = pythUpdate(id, 4n, 2, t + 1n, 0n);
+    await prices.write.updatePyth([[large]], { value: await prices.read.pythUpdateFee([[large]]) });
+    assert.deepEqual(await prices.read.quoteOf([TOKEN_D]), [PRICE("400"), 0n, t + 1n]);
+    const fine = pythUpdate(id, 412_340_000_000n, -12, t + 2n, 1n);
+    await prices.write.updatePyth([[fine]], { value: await prices.read.pythUpdateFee([[fine]]) });
+    assert.deepEqual(await prices.read.quoteOf([TOKEN_D]), [PRICE("0.41234"), 0n, t + 2n]);
+    await env.networkHelpers.time.increaseTo(t + 2n + 61n);
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.read.quoteOf([TOKEN_D]),
+      prices,
+      "PriceUnavailable",
+      [TOKEN_D]
+    );
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.read.quoteOf([TOKEN_E]),
+      prices,
+      "NoSource",
+      [TOKEN_E]
+    );
+    await prices.write.removeSource([TOKEN_D]);
+  });
+
   void it("uses a fresh, confident Pyth price and refuses one that is stale, unsure or missing", async () => {
     await prices.write.setPythSource([TOKEN_C, TSLA, 60n]);
     await assertions.revertWithCustomErrorWithArgs(
@@ -187,7 +229,7 @@ void describe("TintPrices", async () => {
   });
 
   void it("knows its version and Pyth address, and only the owner can upgrade", async () => {
-    assert.equal(await prices.read.version(), "1.2.0");
+    assert.equal(await prices.read.version(), "1.3.0");
     assert.equal((await prices.read.PYTH_PRO()).toLowerCase(), pyth.address.toLowerCase());
     const next = await env.viem.deployContract("TintPrices", [pyth.address]);
     await assertions.revertWithCustomError(

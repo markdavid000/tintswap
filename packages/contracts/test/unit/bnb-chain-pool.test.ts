@@ -14,7 +14,7 @@ import {
   PRICE,
   type Env,
 } from "../fixtures.js";
-import { deployPrices, feedId, now, proPayload, signed } from "../helpers.js";
+import { deployPrices, feedId, freshTime, proPayload, signed } from "../helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
 const FAR_FUTURE = 2n ** 47n;
@@ -113,7 +113,7 @@ async function freshPrices(env: Env) {
           { id: feedOf("BSC_USDT"), price: PRICE("1"), expo: -8 },
           { id: feedOf("BSC_BTCB"), price: PRICE("50000"), expo: -8 },
         ],
-        await now(env)
+        await freshTime(env)
       )
     ),
   ];

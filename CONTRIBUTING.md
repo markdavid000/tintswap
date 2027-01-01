@@ -92,7 +92,9 @@ Contract commands run with `pnpm --filter @tintswap/contracts <command>`:
 | `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pools (owner only); `SEED_OFFICIAL=1` seeds the BNB Chain pool |
 | `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only)       |
 | `upgrade-faucet:bsc-testnet`              | Upgrade the faucet and set its relayer from `RELAYER_ADDRESS` (owner only)                             |
-| `upgrade-prices:bsc-testnet`              | Upgrade the price contract to Pyth Pro and re-set every live price source (owner only)                 |
+| `upgrade-prices:bsc-testnet`              | Upgrade the price contract and re-set every live price source; run first (owner only)                  |
+| `upgrade-pool:bsc-testnet`                | Upgrade both swap pools and set the 15 second swap price limit; run after prices (owner only)          |
+| `upgrade-limit-orders:bsc-testnet`        | Upgrade limit orders to the cautious trigger; run after both pools (owner only)                        |
 | `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                             |
 
 CI runs coverage, Slither and the upgrade checks on every pull request.
