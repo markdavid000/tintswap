@@ -41,7 +41,7 @@ describe("LandingSections", () => {
     for (const item of landingCopy.features.items) {
       const link = within(features).getByRole("link", { name: new RegExp(item.title) });
       expect(link).toHaveAttribute("href", item.href);
-      expect(within(link).getByRole("img", { name: item.image })).toBeInTheDocument();
+      expect(within(link).getAllByRole("img", { name: item.image })).toHaveLength(2);
     }
   });
 
@@ -120,7 +120,7 @@ describe("LandingSections", () => {
   it("describes every illustration in words", () => {
     const { container } = render(<LandingSections />);
     const pictures = [...container.querySelectorAll("img[src*='landing']")];
-    expect(pictures).toHaveLength(landingCopy.features.items.length + 4);
+    expect(pictures).toHaveLength((landingCopy.features.items.length + 2) * 2);
     for (const picture of pictures) {
       expect(picture.getAttribute("alt")).not.toBe("");
     }

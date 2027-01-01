@@ -30,7 +30,6 @@ export function HiddenSwaps() {
             name="hidden-swaps"
             alt={copy.image}
             sizes="(min-width: 1024px) 600px, 100vw"
-            dark
             className="parallax"
           />
         </div>

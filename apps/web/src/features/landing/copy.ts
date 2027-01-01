@@ -9,7 +9,7 @@ export const landingCopy = {
     title: "Trade without being watched",
     body: "Amounts and direction stay hidden. Only you can read them.",
     cta: "Start a swap",
-    image: "Two coins swapping behind frosted glass while onlookers see only a blur",
+    image: "Two coins swapping places behind frosted glass",
     youSee: "You see",
     othersSee: "Others see",
     chipValue: "250 USDT",

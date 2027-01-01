@@ -18,7 +18,6 @@ export function Closing() {
           name="closing"
           alt={copy.image}
           sizes="(min-width: 1024px) 720px, 100vw"
-          dark
           className="parallax object-[82%_center]"
         />
       </div>

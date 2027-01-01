@@ -6,21 +6,9 @@ interface LandingImageProps {
   alt: string;
   sizes: string;
   className?: string;
-  dark?: boolean;
 }
 
-export function LandingImage({ name, alt, sizes, className, dark = false }: LandingImageProps) {
-  if (!dark) {
-    return (
-      <Image
-        src={`/landing/${name}.webp`}
-        alt={alt}
-        fill
-        sizes={sizes}
-        className={cn("object-cover", className)}
-      />
-    );
-  }
+export function LandingImage({ name, alt, sizes, className }: LandingImageProps) {
   return (
     <>
       <Image

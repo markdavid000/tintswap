@@ -68,13 +68,15 @@ export function FeatureBento() {
                   tile.tone
                 )}
               >
-                <span className={cn("relative block overflow-hidden rounded-[20px]", tile.media)}>
-                  <LandingImage
-                    name={tile.name}
-                    alt={item.image}
-                    sizes="(min-width: 1024px) 640px, (min-width: 640px) 50vw, 100vw"
-                    className="transition duration-700 ease-(--ease-out-soft) group-hover:scale-[1.06]"
-                  />
+                <span className={cn("relative block", tile.media)}>
+                  <span className="absolute inset-0 feather mix-blend-multiply dark:mix-blend-screen">
+                    <LandingImage
+                      name={tile.name}
+                      alt={item.image}
+                      sizes="(min-width: 1024px) 640px, (min-width: 640px) 50vw, 100vw"
+                      className="transition duration-700 ease-(--ease-out-soft) group-hover:scale-[1.06]"
+                    />
+                  </span>
                   <span className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-full bg-surface/90 text-foreground shadow-tile backdrop-blur-md transition duration-300 ease-(--ease-out-soft) group-hover:bg-accent group-hover:text-accent-foreground">
                     <ArrowRightUpIcon className="size-5 rotate-45 transition duration-300 ease-(--ease-out-soft) group-hover:rotate-0" />
                   </span>
