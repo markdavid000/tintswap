@@ -2,7 +2,7 @@ import type { AppToken } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import type { WalletState } from "@/hooks/use-wallet";
 
-export type FormProblem = { kind: "enter-price" } | { kind: "enter-runs" } | { kind: "too-small" };
+export type FormProblem = { kind: "enter-price" } | { kind: "enter-runs" };
 
 export type FormButton =
   | { kind: "select-token" }

@@ -2,7 +2,7 @@
 
 import type { Address } from "viem";
 import { Button } from "@/components/ui/button";
-import { formatAmount } from "@/lib/amount";
+import { formatAmount, formatCompact } from "@/lib/amount";
 import { usePlanRow } from "../hooks/use-plan-row";
 import { relativeTime } from "../lib/time";
 import type { ActivePlan, PlanRun } from "../types";
@@ -48,6 +48,10 @@ export function PlanRow({ plans, plan, runs }: PlanRowProps) {
         <HiddenFigure
           label={copy.left}
           value={
+            secrets &&
+            `${formatCompact(secrets.budgetLeft, plan.sell.decimals)} ${plan.sell.symbol}`
+          }
+          full={
             secrets && `${formatAmount(secrets.budgetLeft, plan.sell.decimals)} ${plan.sell.symbol}`
           }
         />
@@ -55,16 +59,20 @@ export function PlanRow({ plans, plan, runs }: PlanRowProps) {
           label={copy.each}
           value={
             secrets &&
+            `${formatCompact(secrets.amountPerRun, plan.sell.decimals)} ${plan.sell.symbol}`
+          }
+          full={
+            secrets &&
             `${formatAmount(secrets.amountPerRun, plan.sell.decimals)} ${plan.sell.symbol}`
           }
         />
         <div className="flex flex-col gap-0.5">
-          <dt className="text-xs text-muted-foreground">{copy.runsLabel}</dt>
-          <dd className="text-sm font-semibold">{copy.runsLeft(row.ended ? 0 : row.left)}</dd>
+          <dt className="text-sm font-semibold text-muted-foreground">{copy.buysLeft}</dt>
+          <dd className="text-base font-semibold">{copy.runsLeft(row.ended ? 0 : row.left)}</dd>
         </div>
       </dl>
       <div className="flex flex-col gap-1.5">
-        <p className="text-xs text-muted-foreground">{copy.bought}</p>
+        <p className="text-sm font-semibold text-muted-foreground">{copy.bought}</p>
         {runs.length === 0 ? (
           <p className="text-sm text-muted-foreground">{copy.noRuns}</p>
         ) : (
@@ -76,6 +84,11 @@ export function PlanRow({ plans, plan, runs }: PlanRowProps) {
                   key={run.hash}
                   label={copy.run(index + 1)}
                   value={
+                    bought === null
+                      ? null
+                      : `${formatCompact(bought, plan.buy.decimals)} ${plan.buy.symbol}`
+                  }
+                  full={
                     bought === null
                       ? null
                       : `${formatAmount(bought, plan.buy.decimals)} ${plan.buy.symbol}`
