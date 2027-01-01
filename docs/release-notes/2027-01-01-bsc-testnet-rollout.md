@@ -14,6 +14,8 @@ scenario-impact: none
 - The upgrade record gains the TintPrices 1.1.1 implementation left out by the Pyth Pro rollout, and drops a deployment the network never mined.
 - Scheduled buys and limit orders that hide their direction deployed as fresh proxies: TintPlans 2.0.0 `0x0FF050c2d9f686C2b88F7ED80F4BcDd841CE100b`, TintLimitOrders 2.0.0 `0xb24369F09d8D41346aF582174b228d45f9Fdc1E6`. The 2026-12-31 proxies are paused and recorded as retired.
 - `apps/web/public/tokenlist.json` published with 42 entries.
+- Prices ask Pyth Pro for each feed once. BNB Chain BTCB shares BTC's feed, so once BTCB was recorded every update asked for BTC or BTCB sent feed id 1 twice; the price route, the Pro feed list and the known price ids now drop repeats.
+- Web tests that read the live deployment record now pin the state they test (BNB Chain pool deployed or not) instead of depending on what the record says.
 
 ## Verification
 

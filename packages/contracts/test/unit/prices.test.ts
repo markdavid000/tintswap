@@ -19,6 +19,8 @@ const TSLA = feedId(1435);
 const TOKEN_A = "0x00000000000000000000000000000000000000a1" as const;
 const TOKEN_B = "0x00000000000000000000000000000000000000b2" as const;
 const TOKEN_C = "0x00000000000000000000000000000000000000c3" as const;
+const TOKEN_D = "0x00000000000000000000000000000000000000d4" as const;
+const TOKEN_E = "0x00000000000000000000000000000000000000e5" as const;
 
 void describe("TintPrices", async () => {
   const env = await connect();
@@ -265,6 +267,26 @@ void describe("TintPrices", async () => {
       "UnknownProperty",
       [9]
     );
+  });
+
+  void it("prices two tokens from one shared feed and stores a feed named twice only once", async () => {
+    const eth = feedId(2);
+    await prices.write.setPythSource([TOKEN_D, eth, 60n]);
+    await prices.write.setPythSource([TOKEN_E, eth, 60n]);
+    const t = await now(env);
+    const twice = signed(
+      proPayload(
+        [
+          { id: eth, price: 300_000_000_000n, expo: -8 },
+          { id: eth, price: 100_000_000_000n, expo: -8 },
+        ],
+        t
+      )
+    );
+    await prices.write.updatePyth([[twice]], { value: await prices.read.pythUpdateFee([[twice]]) });
+    assert.equal(await prices.read.currentPrice([TOKEN_D]), 300_000_000_000n);
+    assert.equal(await prices.read.currentPrice([TOKEN_E]), 300_000_000_000n);
+    assert.equal((await prices.read.storedPrice([2])).publishTime, t);
   });
 
   void it("refuses feed ids that are not Pyth Pro ids", async () => {

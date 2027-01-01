@@ -45,11 +45,15 @@ export function readProUpdate(body: unknown): `0x${string}` {
 
 export function proFeedIds(ids: readonly string[]): number[] {
   const wanted = new Set(ids.map((id) => id.toLowerCase()));
-  return appTokens.flatMap((token) =>
-    token.price.kind === "pyth" && wanted.has(token.price.priceId.toLowerCase())
-      ? [token.price.proId]
-      : []
-  );
+  return [
+    ...new Set(
+      appTokens.flatMap((token) =>
+        token.price.kind === "pyth" && wanted.has(token.price.priceId.toLowerCase())
+          ? [token.price.proId]
+          : []
+      )
+    ),
+  ];
 }
 
 export function readSnapshot(body: unknown): PriceSnapshot["prices"] {
