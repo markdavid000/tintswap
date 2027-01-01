@@ -1,6 +1,6 @@
 # Fresher prices for swaps, in plain English
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Technical version:** [ADR-2027-01-01-fresh-swap-prices.md](ADR-2027-01-01-fresh-swap-prices.md)
 
 ## What is the problem?

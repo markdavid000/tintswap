@@ -1,7 +1,7 @@
 # ADR-2027-01-01: Fresher prices for swaps
 
-- **Status:** Proposed
-- **Approved by:** (name, date; filled in by the maintainer)
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2027-01-01
 - **Companion:** [ADR-2027-01-01-fresh-swap-prices-for-dummies.md](ADR-2027-01-01-fresh-swap-prices-for-dummies.md)
 
 ## Context

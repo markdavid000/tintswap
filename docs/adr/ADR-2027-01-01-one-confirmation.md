@@ -1,7 +1,7 @@
 # ADR-2027-01-01: One wallet confirmation per action
 
-- **Status:** Proposed
-- **Approved by:** (name, date; filled in by the maintainer)
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2027-01-01
 - **Companion:** [ADR-2027-01-01-one-confirmation-for-dummies.md](ADR-2027-01-01-one-confirmation-for-dummies.md)
 
 ## Context

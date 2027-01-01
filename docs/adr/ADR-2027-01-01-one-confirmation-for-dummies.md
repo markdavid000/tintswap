@@ -1,6 +1,6 @@
 # One wallet confirmation per action, in plain English
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Technical version:** [ADR-2027-01-01-one-confirmation.md](ADR-2027-01-01-one-confirmation.md)
 
 ## What is the problem?
