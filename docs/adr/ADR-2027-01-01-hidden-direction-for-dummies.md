@@ -1,6 +1,6 @@
 # Hiding which way scheduled buys and limit orders trade, in plain English
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Technical version:** [ADR-2027-01-01-hidden-direction.md](ADR-2027-01-01-hidden-direction.md)
 
 ## What is the problem?

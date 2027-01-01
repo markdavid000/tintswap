@@ -1,7 +1,7 @@
 # ADR-2027-01-01: Hide the direction of scheduled buys and the side of limit orders
 
-- **Status:** Proposed
-- **Approved by:** (name, date; filled in by the maintainer)
+- **Status:** Accepted
+- **Approved by:** markdavid000, 2027-01-01
 - **Companion:** [ADR-2027-01-01-hidden-direction-for-dummies.md](ADR-2027-01-01-hidden-direction-for-dummies.md)
 
 ## Context
