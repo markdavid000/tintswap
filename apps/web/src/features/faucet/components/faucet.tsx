@@ -1,6 +1,7 @@
 "use client";
 
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { InfoTip } from "@/components/shared/info-tip";
 import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
 import { faucetCopy } from "../copy";
@@ -45,11 +46,11 @@ export function Faucet() {
             options={MODES}
             onChange={faucet.setMode}
           />
+          <InfoTip label={faucetCopy.modeAbout}>
+            {faucet.mode === "hidden" ? faucetCopy.hiddenHelp : faucetCopy.visibleHelp}
+          </InfoTip>
         </div>
       </header>
-      <p key={faucet.mode} className="-mt-2 motion-swap text-sm text-muted-foreground">
-        {faucet.mode === "hidden" ? faucetCopy.hiddenHelp : faucetCopy.visibleHelp}
-      </p>
       {faucet.fee !== "hidden" && faucet.fee !== "loading" && (
         <FeePanel
           fee={faucet.fee}

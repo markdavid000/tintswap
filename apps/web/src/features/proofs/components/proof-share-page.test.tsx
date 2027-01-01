@@ -125,7 +125,9 @@ describe("ProofSharePage", () => {
     };
     render(<ProofSharePage id="7" />);
     expect(screen.getByText(copy.yes("1K", "USDT"))).toBeInTheDocument();
-    expect(screen.getByText(copy.trust)).toBeInTheDocument();
+    expect(screen.queryByText(copy.trust)).not.toBeInTheDocument();
+    fireEvent.mouseEnter(screen.getByRole("button", { name: copy.about }));
+    expect(await screen.findByText(copy.trust)).toBeInTheDocument();
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: proofsCopy.copyLink }))
     );

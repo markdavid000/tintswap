@@ -150,15 +150,17 @@ describe("Faucet", () => {
 
   it("switches the names to the visible tokens once Visible is chosen", () => {
     render(<Faucet />);
-    expect(screen.getByText(faucetCopy.hiddenHelp)).toBeInTheDocument();
+    expect(screen.queryByText(faucetCopy.hiddenHelp)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: faucetCopy.visible }));
     expect(state.setMode).toHaveBeenCalledWith("visible");
   });
 
-  it("shows visible names and help in Visible mode", () => {
+  it("shows visible names and keeps the help behind the info button in Visible mode", async () => {
     state.mode = "visible";
     render(<Faucet />);
     expect(screen.getByText(faucetCopy.perDay("1,000", "tUSDT"))).toBeInTheDocument();
-    expect(screen.getByText(faucetCopy.visibleHelp)).toBeInTheDocument();
+    expect(screen.queryByText(faucetCopy.visibleHelp)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: faucetCopy.modeAbout }));
+    expect(await screen.findByText(faucetCopy.visibleHelp)).toBeInTheDocument();
   });
 });

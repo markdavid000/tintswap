@@ -1,6 +1,7 @@
 import { POOL_FEE_BPS, PYTH_MAX_AGE, bscTestnetDeployment } from "@tintswap/contracts";
 import type { ReactNode } from "react";
 import { ArrowRightUpIcon, InfoCircleIcon } from "@/components/ui/icons";
+import { InfoTip } from "@/components/shared/info-tip";
 import { siteConfig } from "@/config/site";
 import { developersCopy as copy } from "../copy";
 import { PYTH_DOCS_URL, contractEntries, snippetAddresses, tokenEntries } from "../lib/directory";
@@ -19,18 +20,18 @@ const note = "text-[15px] text-muted-foreground sm:text-base";
 
 interface SectionProps {
   id: SectionKey;
-  lead?: string;
+  info?: ReactNode;
   children: ReactNode;
 }
 
-function Section({ id, lead, children }: SectionProps) {
+function Section({ id, info, children }: SectionProps) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="flex scroll-mt-6 flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-3">
         <h2 id={`${id}-heading`} className="text-2xl font-semibold text-foreground">
           {copy.nav[id]}
         </h2>
-        {lead && <p className={note}>{lead}</p>}
+        {info && <InfoTip label={copy.about(copy.nav[id])}>{info}</InfoTip>}
       </div>
       {children}
     </section>
@@ -38,13 +39,7 @@ function Section({ id, lead, children }: SectionProps) {
 }
 
 function Tokens() {
-  const tintswap = (
-    <TokenTable
-      entries={tokenEntries("tintswap")}
-      caption={copy.tokensCaption}
-      lead={copy.tokensLead}
-    />
-  );
+  const tintswap = <TokenTable entries={tokenEntries("tintswap")} caption={copy.tokensCaption} />;
   const official = tokenEntries("bnb-chain");
   if (official.length === 0) return tintswap;
   return (
@@ -55,13 +50,7 @@ function Tokens() {
         {
           value: "bnb-chain",
           label: copy.officialSet,
-          content: (
-            <TokenTable
-              entries={official}
-              caption={copy.officialCaption}
-              lead={copy.officialLead}
-            />
-          ),
+          content: <TokenTable entries={official} caption={copy.officialCaption} />,
         },
       ]}
     />
@@ -159,15 +148,23 @@ export function DevelopersPage() {
         </div>
       </header>
 
-      <Section id="contracts" lead={copy.contractsLead}>
+      <Section id="contracts" info={copy.contractsLead}>
         <ContractList contracts={contractEntries()} />
       </Section>
 
-      <Section id="tokens">
+      <Section
+        id="tokens"
+        info={
+          <span className="flex flex-col gap-2">
+            <span>{copy.tokensLead}</span>
+            <span>{copy.officialLead}</span>
+          </span>
+        }
+      >
         <Tokens />
       </Section>
 
-      <Section id="integrate" lead={copy.integrateLead}>
+      <Section id="integrate" info={copy.integrateLead}>
         <Snippets />
       </Section>
 

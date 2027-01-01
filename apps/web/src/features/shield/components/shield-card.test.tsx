@@ -179,14 +179,17 @@ describe("ShieldCard", () => {
     expect(state.start).toHaveBeenCalledWith({ mode: "shield", token: bnb, amount: 8_000n });
   });
 
-  it("unshields from the hidden balance once it is revealed", () => {
+  it("unshields from the hidden balance once it is revealed", async () => {
     state.wallet = { status: "connected", address: ME };
     const reveal = vi.fn();
     state.hidden = { status: "sealed", reveal, revealing: false };
     renderCard();
     fireEvent.click(screen.getByRole("radio", { name: shieldCopy.modes.unshield }));
     type("5", shieldCopy.from.unshield);
-    expect(screen.getByText(shieldCopy.note.unshield)).toBeInTheDocument();
+    expect(screen.queryByText(shieldCopy.note.unshield)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: shieldCopy.about.unshield }));
+    expect(await screen.findByText(shieldCopy.note.unshield)).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByText(shieldCopy.visibleAmount("5", "USDT"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.reveal }));
     expect(reveal).toHaveBeenCalled();

@@ -2,11 +2,9 @@
 
 import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
-import { InfoNote } from "@/components/shared/info-note";
 import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { Button } from "@/components/ui/button";
-import { EyeClosedIcon } from "@/components/ui/icons";
 import { proofsCopy } from "../copy";
 import { type ProofsTab, useProofsPage } from "../hooks/use-proofs-page";
 import { proofPath } from "../lib/proof";
@@ -34,20 +32,14 @@ export function ProofsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold text-foreground">{proofsCopy.title}</h1>
-          <p className="text-base text-muted-foreground">{proofsCopy.intro}</p>
-        </div>
-        <InfoNote icon={<EyeClosedIcon className="icon-tinted size-[18px]" />}>
-          {proofsCopy.promise}
-        </InfoNote>
+      <header className="flex flex-col gap-1">
+        <h1 className="text-3xl font-semibold text-foreground">{proofsCopy.title}</h1>
+        <p className="text-base text-muted-foreground">{proofsCopy.intro}</p>
       </header>
 
       {!page.available && (
         <Notice>
           <p className="text-lg font-semibold text-foreground">{proofsCopy.comingSoon}</p>
-          <p>{proofsCopy.comingSoonHelp}</p>
         </Notice>
       )}
 

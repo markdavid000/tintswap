@@ -4,6 +4,7 @@ export const faucetCopy = {
   mode: "How you get them",
   hidden: "Hidden",
   visible: "Visible",
+  modeAbout: "About hidden and visible tokens",
   hiddenHelp:
     "Tokens arrive in your hidden balance, ready to swap. Only you can see how much you have.",
   visibleHelp: "Tokens show in your wallet app like any other token. You can hide them later.",

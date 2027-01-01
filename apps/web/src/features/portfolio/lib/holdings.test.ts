@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appTokens, findToken } from "@/config/tokens";
+import { listedTokens, findToken } from "@/config/tokens";
 import { buildHoldings, formatShare } from "./holdings";
 
 function token(key: string) {
@@ -49,7 +49,7 @@ describe("buildHoldings", () => {
       currency: "USD",
     });
     expect(result.held.map((row) => row.token.key)).toEqual(["USDT"]);
-    expect(result.notHeld).toHaveLength(appTokens.length - 1);
+    expect(result.notHeld).toHaveLength(listedTokens.length - 1);
     expect(result.notHeld.every((row) => row.visible === 0n && row.hidden === 0n)).toBe(true);
   });
 

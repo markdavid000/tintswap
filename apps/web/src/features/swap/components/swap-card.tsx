@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { InfoTip } from "@/components/shared/info-tip";
 import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
@@ -110,6 +111,9 @@ export function SwapCard({ stage = false, heading }: SwapCardProps) {
           )}
           actions={
             <div className="flex items-center gap-1">
+              {card.canPayVisible && card.from === "visible" && (
+                <InfoTip label={swapCopy.visibleAbout}>{swapCopy.visibleNote}</InfoTip>
+              )}
               {!stage && (
                 <Button
                   variant="ghost"
@@ -152,9 +156,6 @@ export function SwapCard({ stage = false, heading }: SwapCardProps) {
                   },
                 ]}
               />
-              {card.from === "visible" && (
-                <p className="px-2 text-sm text-muted-foreground">{swapCopy.visibleNote}</p>
-              )}
             </div>
           )}
           <div className="relative flex flex-col gap-1">

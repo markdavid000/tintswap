@@ -6,9 +6,10 @@ import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { AddressAvatar } from "@/components/shared/address-avatar";
+import { InfoTip } from "@/components/shared/info-tip";
 import { Tint } from "@/components/shared/tint";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { ChevronDownIcon, EyeClosedIcon, InfoCircleIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, EyeClosedIcon } from "@/components/ui/icons";
 import { type AppToken, faucetHref } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import { shortAddress } from "@/lib/address";
@@ -176,7 +177,10 @@ function WhoSees({
       aria-label={sendCopy.whoTitle}
       className="flex flex-col gap-3 rounded-[24px] bg-surface p-4 shadow-card"
     >
-      <h2 className="px-1 text-base font-semibold">{sendCopy.whoTitle}</h2>
+      <div className="flex items-center justify-between gap-2 pl-1">
+        <h2 className="text-base font-semibold">{sendCopy.whoTitle}</h2>
+        <InfoTip label={sendCopy.whoAbout}>{sendCopy.whoEveryoneHelp}</InfoTip>
+      </div>
       <ul className="flex flex-col gap-2">
         <WhoRow
           avatar={account ? <AddressAvatar address={account} className="size-9" /> : blank}
@@ -187,7 +191,7 @@ function WhoSees({
         <WhoRow
           avatar={recipient ? <AddressAvatar address={recipient} className="size-9" /> : blank}
           name={recipient ? shortAddress(recipient) : sendCopy.whoThem}
-          help={recipient ? sendCopy.whoThem : sendCopy.whoThemEmpty}
+          help={recipient ? sendCopy.whoThem : undefined}
         >
           {shown}
         </WhoRow>
@@ -198,7 +202,6 @@ function WhoSees({
             </span>
           }
           name={sendCopy.whoEveryone}
-          help={sendCopy.whoEveryoneHelp}
         >
           <Tint sealed>{shown}</Tint>
         </WhoRow>
@@ -285,10 +288,6 @@ export function SendCard() {
               {card.token && <BalanceLine token={card.token} balance={card.balance} />}
             </div>
           </div>
-          <p className="flex gap-2 px-2 pt-1 text-sm text-muted-foreground">
-            <InfoCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span>{sendCopy.note}</span>
-          </p>
           {card.button.kind === "get-tokens" ? (
             <ButtonLink href={faucetHref(card.button.token)} size="main">
               {buttonText(card.button)}
