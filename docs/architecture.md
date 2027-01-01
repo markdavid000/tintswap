@@ -143,6 +143,7 @@ The planned features:
 | `how-it-works` | What stays hidden, what stays public, and how to check it         |
 | `privacy`      | What you see next to what everyone else sees, and who sees what   |
 | `sharing`      | Letting another wallet see your hidden balances, and reading them |
+| `start`        | A 60 second quick start for first visitors and judges             |
 
 A feature folder is created by the change that first needs it.
 

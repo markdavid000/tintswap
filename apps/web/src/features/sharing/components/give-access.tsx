@@ -10,6 +10,7 @@ import { sharingCopy } from "../copy";
 import { type ShareButton, useShareForm } from "../hooks/use-share-form";
 import { SHARE_DURATIONS } from "../lib/durations";
 import { AccessRow } from "./access-row";
+import { ShareConfirmDialog } from "./share-confirm-dialog";
 
 const copy = sharingCopy.give;
 
@@ -74,9 +75,20 @@ export function GiveAccess({ wallet }: { wallet: WalletState }) {
             onChange={form.setDuration}
           />
         </div>
-        <Button size="main" disabled={form.working || form.button !== "share"} onClick={form.share}>
+        <Button
+          size="main"
+          disabled={form.working || form.button !== "share"}
+          onClick={form.review}
+        >
           {form.working ? form.workingLabel : LABELS[form.button]}
         </Button>
+        <ShareConfirmDialog
+          open={form.confirming}
+          onOpenChange={form.setConfirming}
+          recipient={form.recipient}
+          length={copy.durations[form.duration]}
+          onConfirm={form.share}
+        />
       </section>
 
       <section aria-label={copy.listTitle} className="flex flex-col gap-3">

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { bscTestnetDeployment } from "@tintswap/contracts";
 import { describe, expect, it } from "vitest";
 import { howItWorksCopy } from "../copy";
 import { HowItWorksPage } from "./how-it-works-page";
@@ -91,6 +92,39 @@ describe("HowItWorksPage", () => {
       "href",
       "/developers"
     );
+  });
+
+  it("proves every swap looks the same, with the test's trace and BscScan steps", () => {
+    render(<HowItWorksPage />);
+    const check = screen.getByRole("button", {
+      name: new RegExp(howItWorksCopy.learnMore.topics.check.title),
+    });
+    fireEvent.click(check);
+    expect(screen.getByText(howItWorksCopy.trace.lead)).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: howItWorksCopy.trace.caption });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent)
+    ).toEqual(["What anyone can read", "USDT to BTC", "BTC to USDT", "Refund"]);
+    for (const row of howItWorksCopy.trace.rows) {
+      const cells = within(within(table).getByRole("row", { name: new RegExp(row.label) }))
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+      expect(cells).toEqual([row.buy, row.sell, row.refund]);
+      if (row.key !== "gas") expect(new Set(cells).size).toBe(1);
+    }
+    expect(screen.getByRole("button", { name: howItWorksCopy.trace.source })).toBeInTheDocument();
+    expect(screen.queryByText(howItWorksCopy.trace.sourceNote)).not.toBeInTheDocument();
+    for (const step of howItWorksCopy.trace.bscscanSteps) {
+      expect(screen.getByText(step)).toBeInTheDocument();
+    }
+    const bscscan = screen.getByRole("link", { name: howItWorksCopy.trace.bscscanLink });
+    expect(bscscan).toHaveAttribute(
+      "href",
+      `https://testnet.bscscan.com/address/${bscTestnetDeployment.pool}`
+    );
+    expect(bscscan).toHaveAttribute("target", "_blank");
   });
 
   it("gives every step the same dark round icon", () => {

@@ -13,7 +13,17 @@ export const sharingCopy = {
     durationLabel: "For how long",
     durations: { day: "1 day", month: "30 days", year: "1 year" },
     about: "About sharing",
-    note: "They can see your hidden amounts, but never move your tokens. Remove them any time.",
+    note: "They can reveal everything you can: balances, orders, scheduled buys and swap results, until the time you pick. They can never move your tokens. Removing access stops new reveals, but can't undo what they already saw.",
+    confirm: {
+      title: "Before you share",
+      description: "What this wallet will be able to see",
+      reveal: (who: string, length: string) =>
+        `For ${length}, ${who} can reveal everything you can: your balances, orders, scheduled buys and swap results.`,
+      cannotMove: "They can never move your tokens.",
+      cannotUndo: "Removing access stops new reveals, but can't undo what they already saw.",
+      share: (length: string) => `Share everything for ${length}`,
+      cancel: "Cancel",
+    },
     button: {
       enterAddress: "Enter a wallet address",
       badAddress: "Check the wallet address",

@@ -50,6 +50,7 @@ export const SEND: NavLink = { href: "/send", label: layoutCopy.send };
 export const DEVELOPERS: NavLink = { href: "/developers", label: layoutCopy.developers };
 export const FAUCET: NavLink = { href: "/faucet", label: layoutCopy.faucet };
 const HOW_IT_WORKS: NavLink = { href: "/how-it-works", label: layoutCopy.howItWorks };
+const START: NavLink = { href: "/start", label: layoutCopy.start };
 
 type SideMenuEntry = NavGroup | NavLink;
 
@@ -62,6 +63,7 @@ export const SIDE_MENU: readonly SideMenuEntry[] = [
   DEVELOPERS,
   FAUCET,
   HOW_IT_WORKS,
+  START,
 ];
 
 export function isActive(pathname: string, href: string) {

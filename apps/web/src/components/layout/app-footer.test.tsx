@@ -16,6 +16,10 @@ describe("AppFooter", () => {
       "href",
       "/developers"
     );
+    expect(within(nav).getByRole("link", { name: footerCopy.start })).toHaveAttribute(
+      "href",
+      "/start"
+    );
     const github = within(nav).getByRole("link", { name: footerCopy.github });
     expect(github).toHaveAttribute("href", siteConfig.repoUrl);
     expect(github).toHaveAttribute("target", "_blank");
