@@ -30,6 +30,8 @@ interface ITintPlans is ITintJobs {
 
     error IntervalTooShort(uint64 interval, uint64 minimum);
     error EndInPast(uint64 endsAt);
+    error EndTooFar(uint64 endsAt, uint64 latest);
+    error IntervalTooLong(uint64 interval, uint64 maximum);
     error PlanNotActive(uint256 planId);
     error RunNotDue(uint256 planId, uint64 nextRunAt);
     error PlanEnded(uint256 planId, uint64 endsAt);

@@ -6,7 +6,7 @@ import { deploymentFile } from "../config/networks.js";
 type Address = `0x${string}`;
 type Deployment = { pool: Address };
 
-const POOL_VERSION = "1.1.0";
+const POOL_VERSION = "1.2.0";
 
 const connection = await hre.network.create();
 const api = await upgrades(hre, connection);

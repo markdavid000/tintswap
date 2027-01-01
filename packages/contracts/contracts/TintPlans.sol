@@ -45,6 +45,7 @@ contract TintPlans is
     uint256 public constant MAX_ACTIVE_PER_ACCOUNT = 3;
     uint256 public constant MAX_ACTIVE_TOTAL = 50;
     uint64 public constant MIN_INTERVAL = 1 hours;
+    uint64 public constant MAX_DURATION = 366 days;
 
     bytes32 private constant _TINT_PLANS_STORAGE_LOCATION =
         0x02dcb147a9dadd01f0305eddd44d2c43bfd13a53fb03d3a285d6e60c6a1a1600;
@@ -73,7 +74,10 @@ contract TintPlans is
         Terms memory terms = abi.decode(data, (Terms));
         PoolJobs.requirePair($.pool, msg.sender, terms.tokenOut);
         if (terms.interval < MIN_INTERVAL) revert IntervalTooShort(terms.interval, MIN_INTERVAL);
+        if (terms.interval > MAX_DURATION) revert IntervalTooLong(terms.interval, MAX_DURATION);
         if (terms.endsAt <= block.timestamp) revert EndInPast(terms.endsAt);
+        uint64 latest = uint64(block.timestamp) + MAX_DURATION;
+        if (terms.endsAt > latest) revert EndTooFar(terms.endsAt, latest);
         if ($.activeCount[from] >= MAX_ACTIVE_PER_ACCOUNT) revert TooManyActive(from, MAX_ACTIVE_PER_ACCOUNT);
         uint256 planId = ++$.nextPlanId;
         if (!$.active.add(planId) || $.active.length() > MAX_ACTIVE_TOTAL) revert TooManyInTotal(MAX_ACTIVE_TOTAL);
@@ -114,7 +118,9 @@ contract TintPlans is
         Plan storage plan = $.plans[planId];
         if (!$.active.remove(planId)) revert PlanNotActive(planId);
         address owner_ = plan.owner;
-        if (msg.sender != owner_ && block.timestamp <= plan.endsAt) revert NotPlanOwner(planId, msg.sender);
+        if (msg.sender != owner_ && msg.sender != owner() && block.timestamp <= plan.endsAt) {
+            revert NotPlanOwner(planId, msg.sender);
+        }
         euint64 rest = plan.budgetLeft;
         plan.active = false;
         plan.budgetLeft = _keep(FHE.asEuint64(0), owner_);
@@ -148,7 +154,7 @@ contract TintPlans is
     }
 
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {

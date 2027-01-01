@@ -501,6 +501,14 @@ export const tintSwapPoolAbi = [
     name: "OwnableUnauthorizedAccount",
     type: "error",
   },
+  {
+    inputs: [
+      { internalType: "address", name: "token", type: "address" },
+      { internalType: "uint64", name: "price", type: "uint64" },
+    ],
+    name: "PriceOutOfRange",
+    type: "error",
+  },
   { inputs: [], name: "ReentrancyGuardReentrantCall", type: "error" },
   { inputs: [], name: "RefundFailed", type: "error" },
   {
@@ -647,6 +655,13 @@ export const tintSwapPoolAbi = [
     inputs: [],
     name: "MAX_FEE_BPS",
     outputs: [{ internalType: "uint16", name: "", type: "uint16" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_PRICE",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     stateMutability: "view",
     type: "function",
   },
@@ -884,6 +899,11 @@ export const tintPricesAbi = [
   },
   { inputs: [], name: "ERC1967NonPayable", type: "error" },
   { inputs: [], name: "FailedCall", type: "error" },
+  {
+    inputs: [{ internalType: "uint32", name: "feedId", type: "uint32" }],
+    name: "IncompleteFeed",
+    type: "error",
+  },
   {
     inputs: [{ internalType: "bytes32", name: "priceId", type: "bytes32" }],
     name: "InvalidFeedId",
@@ -1936,9 +1956,25 @@ export const tintPlansAbi = [
     name: "EndInPast",
     type: "error",
   },
+  {
+    inputs: [
+      { internalType: "uint64", name: "endsAt", type: "uint64" },
+      { internalType: "uint64", name: "latest", type: "uint64" },
+    ],
+    name: "EndTooFar",
+    type: "error",
+  },
   { inputs: [], name: "EnforcedPause", type: "error" },
   { inputs: [], name: "ExpectedPause", type: "error" },
   { inputs: [], name: "FailedCall", type: "error" },
+  {
+    inputs: [
+      { internalType: "uint64", name: "interval", type: "uint64" },
+      { internalType: "uint64", name: "maximum", type: "uint64" },
+    ],
+    name: "IntervalTooLong",
+    type: "error",
+  },
   {
     inputs: [
       { internalType: "uint64", name: "interval", type: "uint64" },
@@ -2116,6 +2152,13 @@ export const tintPlansAbi = [
     inputs: [],
     name: "MAX_ACTIVE_TOTAL",
     outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_DURATION",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     stateMutability: "view",
     type: "function",
   },
