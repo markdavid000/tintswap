@@ -79,7 +79,10 @@ export const howItWorksCopy = {
       flows: { title: "Each step in detail", hint: "What happens inside every action" },
       fhe: { title: "How the hiding works", hint: "Zama's encryption in four points" },
       limits: { title: "Honest limits", hint: "What a public chain still shows" },
-      check: { title: "Check it yourself", hint: "Read a real swap on BscScan" },
+      check: {
+        title: "Check it yourself",
+        hint: "Every swap looks the same, whichever way it goes",
+      },
     },
   },
   flowsLead:
@@ -199,8 +202,54 @@ export const howItWorksCopy = {
       },
     ],
   },
-  checkBody:
-    "Open any swap receipt on BscScan. You will see the Swapped event with your address and the two tokens, and ConfidentialTransfer events whose amounts are 32 byte handles, not numbers.",
+  trace: {
+    lead: "A buy, a sell and a refund leave the same public trace: both tokens go in, both come back, and one amount is a hidden zero.",
+    caption: "Public trace of three swaps on the local test network",
+    columns: {
+      detail: "What anyone can read",
+      buy: "USDT to BTC",
+      sell: "BTC to USDT",
+      refund: "Refund",
+    },
+    rows: [
+      { key: "event", label: "Pool event", buy: "Swapped", sell: "Swapped", refund: "Swapped" },
+      {
+        key: "in",
+        label: "Tokens in",
+        buy: "ctUSDT, ctBTC",
+        sell: "ctUSDT, ctBTC",
+        refund: "ctUSDT, ctBTC",
+      },
+      {
+        key: "out",
+        label: "Tokens out",
+        buy: "ctUSDT, ctBTC",
+        sell: "ctUSDT, ctBTC",
+        refund: "ctUSDT, ctBTC",
+      },
+      {
+        key: "amounts",
+        label: "Amounts",
+        buy: "4 handles",
+        sell: "4 handles",
+        refund: "4 handles",
+      },
+      { key: "logs", label: "Log entries", buy: "89", sell: "89", refund: "89" },
+      { key: "gas", label: "Gas used", buy: "4,438,880", sell: "4,438,892", refund: "4,438,949" },
+    ],
+    source: "Where these numbers come from",
+    tableTitle: "Three swaps, one trace",
+    sourceNote:
+      'Numbers from the test "leaves the same public trace for a buy, a sell and a refund" in packages/contracts/test/unit/pool.test.ts, run on the local FHEVM mock. It checks that the three receipts have the same events, topics, token order and transfer count, and gas within 1,000. Gas on BNB Chain testnet is not the same as on the mock, so compare two real swaps yourself.',
+    bscscanTitle: "Check on BscScan",
+    bscscanSteps: [
+      "Open the pool on BscScan and pick two swaps of the same pair.",
+      "In Logs, each has one Swapped event with the two tokens in address order.",
+      "Each has four ConfidentialTransfer events: both tokens in, both out. Amounts are 32 byte handles.",
+      "Nothing in the logs tells you which way it went or whether it filled.",
+    ],
+    bscscanLink: "Open the pool on BscScan",
+  },
   developersLink: "Contract addresses and code",
 };
 

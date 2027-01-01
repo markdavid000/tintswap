@@ -21,6 +21,7 @@ function chooseShareButton(to: string, wallet: WalletState): ShareButton {
 export function useShareForm(wallet: WalletState) {
   const [to, setTo] = useState("");
   const [duration, setDuration] = useState<ShareDuration>("month");
+  const [confirming, setConfirming] = useState(false);
   const owner = wallet.status === "connected" ? wallet.address : null;
   const shared = useSharedList(owner);
   const grant = useGrantAccess((delegate) => {
@@ -41,7 +42,13 @@ export function useShareForm(wallet: WalletState) {
     shared,
     working: grant.working,
     workingLabel: grant.label,
+    confirming,
+    setConfirming,
+    review: () => {
+      if (button === "share") setConfirming(true);
+    },
     share: () => {
+      setConfirming(false);
       if (button === "share") grant.start({ delegate: getAddress(recipient), duration });
     },
   };
