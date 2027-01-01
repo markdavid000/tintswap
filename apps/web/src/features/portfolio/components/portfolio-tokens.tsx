@@ -19,13 +19,11 @@ export function PortfolioTokens() {
   return (
     <section aria-label={copy.label} className={`${card} flex flex-col gap-2 p-2 sm:p-3`}>
       {holdings.sealed && (
-        <div className="flex items-center justify-between gap-3 rounded-[18px] bg-hidden-soft px-4 py-3 text-[15px] text-hidden sm:text-base">
-          <span className="inline-flex items-start gap-2.5">
-            <EyeClosedIcon className="icon-tinted mt-0.5 size-5 shrink-0" />
-            {copy.hiddenRow}
-          </span>
+        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-hidden-soft py-1 pr-1 pl-3 text-[15px] font-semibold text-hidden sm:text-base">
+          <EyeClosedIcon className="icon-tinted size-4" />
+          {portfolioCopy.overview.hiddenChip}
           <RevealButton sealed={holdings.sealed} />
-        </div>
+        </span>
       )}
       <TokensTable
         held={held}

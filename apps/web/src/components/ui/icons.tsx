@@ -416,3 +416,17 @@ export function CloseIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function UsersIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <circle cx="12" cy="6" r="4" fill="currentColor" />
+      <ellipse cx="12" cy="17" rx="7" ry="4" fill="currentColor" />
+      <g fill="currentColor" className="icon-tone">
+        <circle cx="18.5" cy="7.5" r="2.5" />
+        <circle cx="5.5" cy="7.5" r="2.5" />
+        <path d="M20.2 20.5c1.8-.4 2.8-1.4 2.8-2.5c0-1.3-1.6-2.4-3.8-2.8c.8.8 1.3 1.7 1.3 2.8s-.1 1.6-.3 2.5M3.8 20.5c-1.8-.4-2.8-1.4-2.8-2.5c0-1.3 1.6-2.4 3.8-2.8c-.8.8-1.3 1.7-1.3 2.8s.1 1.6.3 2.5" />
+      </g>
+    </svg>
+  );
+}

@@ -2,7 +2,6 @@
 
 import { useId } from "react";
 import { AddressAvatar } from "@/components/shared/address-avatar";
-import { InfoNote } from "@/components/shared/info-note";
 import { Tint } from "@/components/shared/tint";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { Button } from "@/components/ui/button";
@@ -116,7 +115,6 @@ export function SharedWithYou({ wallet }: { wallet: WalletState }) {
           )}
       </div>
 
-      <InfoNote className="px-3 py-1">{copy.note}</InfoNote>
       <Button size="main" disabled={view.working || !ACTIVE.has(view.button)} onClick={view.press}>
         {view.working ? view.workingLabel : LABELS[view.button]}
       </Button>

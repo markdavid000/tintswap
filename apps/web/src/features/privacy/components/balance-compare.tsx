@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { InfoNote } from "@/components/shared/info-note";
+import { InfoTip } from "@/components/shared/info-tip";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EyeClosedIcon } from "@/components/ui/icons";
@@ -96,43 +96,43 @@ export function BalanceCompare({ codes, hidden }: BalanceCompareProps) {
     );
   }
   return (
-    <div className="flex flex-col gap-4">
-      <div className={card}>
-        <div className={cn(grid, "pt-3 pb-2 text-sm font-semibold text-muted-foreground")}>
-          <span className="hidden sm:block">{copy.token}</span>
-          <span>{copy.you}</span>
-          <span>{copy.everyone}</span>
-        </div>
-        <ul className="flex flex-col gap-1">
-          {codes.held.map(({ token, code }) => (
-            <li
-              key={token.key}
-              className={cn(grid, "items-center gap-y-2 rounded-[16px] py-3 hover:bg-surface-2")}
-            >
-              <span className="col-span-2 flex items-center gap-2.5 font-semibold sm:col-span-1">
-                <TokenIcon token={token} size={28} />
-                {token.symbol}
-              </span>
-              <span className="min-w-0">
-                <YouSee token={token} hidden={hidden} />
-              </span>
-              <span
-                title={copy.note}
-                aria-label={copy.codeLabel(token.symbol)}
-                className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-full bg-hidden-soft px-3 py-1.5 font-mono text-sm text-muted-foreground"
-              >
-                <EyeClosedIcon className="icon-tinted size-4 shrink-0" />
-                <span aria-hidden className="truncate">
-                  {shortAddress(code)}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+    <div className={card}>
+      <div className={cn(grid, "pt-3 pb-2 text-sm font-semibold text-muted-foreground")}>
+        <span className="hidden sm:block">{copy.token}</span>
+        <span>{copy.you}</span>
+        <span className="flex items-center justify-between gap-1">
+          {copy.everyone}
+          <InfoTip label={copy.about} className="-my-1.5">
+            {copy.note}
+          </InfoTip>
+        </span>
       </div>
-      <InfoNote className="px-2" icon={<EyeClosedIcon className="icon-tinted size-[18px]" />}>
-        {copy.note}
-      </InfoNote>
+      <ul className="flex flex-col gap-1">
+        {codes.held.map(({ token, code }) => (
+          <li
+            key={token.key}
+            className={cn(grid, "items-center gap-y-2 rounded-[16px] py-3 hover:bg-surface-2")}
+          >
+            <span className="col-span-2 flex items-center gap-2.5 font-semibold sm:col-span-1">
+              <TokenIcon token={token} size={28} />
+              {token.symbol}
+            </span>
+            <span className="min-w-0">
+              <YouSee token={token} hidden={hidden} />
+            </span>
+            <span
+              title={copy.note}
+              aria-label={copy.codeLabel(token.symbol)}
+              className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-full bg-hidden-soft px-3 py-1.5 font-mono text-sm text-muted-foreground"
+            >
+              <EyeClosedIcon className="icon-tinted size-4 shrink-0" />
+              <span aria-hidden className="truncate">
+                {shortAddress(code)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

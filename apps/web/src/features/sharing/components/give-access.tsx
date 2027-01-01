@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { AddressAvatar } from "@/components/shared/address-avatar";
-import { InfoNote } from "@/components/shared/info-note";
+import { InfoTip } from "@/components/shared/info-tip";
 import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
 import type { WalletState } from "@/hooks/use-wallet";
@@ -40,9 +40,12 @@ export function GiveAccess({ wallet }: { wallet: WalletState }) {
         aria-labelledby={titleId}
         className="flex flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-card"
       >
-        <h2 id={titleId} className="px-3 pt-2 pb-1 text-lg font-semibold">
-          {copy.title}
-        </h2>
+        <div className="flex items-center justify-between gap-2 pt-1 pr-1 pl-3">
+          <h2 id={titleId} className="text-lg font-semibold">
+            {copy.title}
+          </h2>
+          <InfoTip label={copy.about}>{copy.note}</InfoTip>
+        </div>
         <div className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4">
           <label htmlFor={addressId} className="text-sm font-semibold text-muted-foreground">
             {copy.addressLabel}
@@ -71,7 +74,6 @@ export function GiveAccess({ wallet }: { wallet: WalletState }) {
             onChange={form.setDuration}
           />
         </div>
-        <InfoNote className="px-3 py-1">{copy.note}</InfoNote>
         <Button size="main" disabled={form.working || form.button !== "share"} onClick={form.share}>
           {form.working ? form.workingLabel : LABELS[form.button]}
         </Button>

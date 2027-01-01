@@ -15,12 +15,14 @@ export const privacyCopy = {
     retry: "Try again",
     failed: "Couldn't load your balances.",
     codeLabel: (symbol: string) => `Everyone else sees an unreadable code for your ${symbol}`,
+    about: "About what everyone else sees",
     note: "Everyone else sees only a scrambled code. Only you can turn it back into a number.",
     empty: "You don't hold any hidden tokens yet.",
   },
   activity: {
     action: "What you did",
     everyone: "Everyone else sees",
+    about: "About what everyone else sees",
     note: "Anyone can look up these actions for your wallet. The hidden parts stay hidden.",
     publicNote:
       "Shield and unshield amounts are public, because that step moves tokens in or out of view.",
@@ -35,6 +37,8 @@ export const privacyCopy = {
     seeAll: "See all activity",
   },
   who: {
+    heading: "Who can see what",
+    about: "About sharing",
     note: "Shared means people you let see your balances. They can look, but never move your tokens.",
     what: "What",
     columns: { you: "You", shared: "Shared", everyone: "Everyone" },

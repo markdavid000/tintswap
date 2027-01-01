@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import type { Address } from "viem";
 import { ArrowRightUpIcon } from "@/components/ui/icons";
-import { shortAddress } from "@/lib/address";
 import { developersCopy as copy } from "../copy";
 import { explorerAddressUrl } from "../lib/directory";
 import { CopyButton } from "./copy-button";
@@ -14,14 +13,15 @@ interface AddressLineProps {
 
 export function AddressLine({ address, name, className }: AddressLineProps) {
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
-      <code
-        title={address}
-        className="font-mono text-[13px] whitespace-nowrap text-foreground tabular-nums"
-      >
-        <span aria-hidden>{shortAddress(address)}</span>
-        <span className="sr-only">{address}</span>
-      </code>
+    <span className={cn("flex min-w-0 items-center gap-1", className)}>
+      <span className="min-w-0 flex-1 [scrollbar-width:thin] overflow-x-auto overscroll-x-contain">
+        <code
+          data-address
+          className="font-mono text-[13px] whitespace-nowrap text-foreground tabular-nums"
+        >
+          {address}
+        </code>
+      </span>
       <span className="inline-flex shrink-0 items-center">
         <CopyButton text={address} label={copy.copyAddress(name)} done={copy.copied} />
         <a

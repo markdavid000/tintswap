@@ -2,7 +2,7 @@ import { cn } from "cn";
 import Image from "next/image";
 import { activityTitle, timeAgo } from "@/components/shared/activity-row";
 import { sharedCopy } from "@/components/shared/copy";
-import { InfoNote } from "@/components/shared/info-note";
+import { InfoTip } from "@/components/shared/info-tip";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ArrowRightUpIcon, EyeClosedIcon, EyeIcon } from "@/components/ui/icons";
@@ -105,7 +105,6 @@ interface PublicActivityProps {
 export function PublicActivity({ activity, record, hasMore }: PublicActivityProps) {
   return (
     <div className="flex flex-col gap-4">
-      <InfoNote className="px-2">{copy.note}</InfoNote>
       {activity.status === "loading" && (
         <div aria-busy className={cn(card, "space-y-1 p-3")}>
           {[0, 1, 2].map((row) => (
@@ -139,7 +138,15 @@ export function PublicActivity({ activity, record, hasMore }: PublicActivityProp
         <div className={card}>
           <div className={cn(grid, "pt-3 pb-2 text-sm font-semibold text-muted-foreground")}>
             <span>{copy.action}</span>
-            <span className="text-right">{copy.everyone}</span>
+            <span className="flex items-center justify-end gap-1">
+              {copy.everyone}
+              <InfoTip label={copy.about} className="-my-1.5">
+                <span className="flex flex-col gap-2">
+                  <span>{copy.note}</span>
+                  <span>{copy.publicNote}</span>
+                </span>
+              </InfoTip>
+            </span>
           </div>
           <ul className="flex flex-col gap-1">
             {record.map((entry) => (
@@ -159,7 +166,6 @@ export function PublicActivity({ activity, record, hasMore }: PublicActivityProp
           )}
         </div>
       )}
-      <InfoNote className="px-2">{copy.publicNote}</InfoNote>
     </div>
   );
 }

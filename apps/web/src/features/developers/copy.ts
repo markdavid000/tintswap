@@ -20,6 +20,7 @@ export const developersCopy = {
     integrate: "Integrate",
     reference: "Prices and ABIs",
   },
+  about: (section: string) => `About ${section}`,
   contractsTitle: "Contracts",
   contractsLead: "Every contract is a UUPS proxy, so these addresses never change across upgrades.",
   contracts: {
@@ -56,14 +57,16 @@ export const developersCopy = {
   tokensCaption: "Visible and hidden address of every TintSwap token",
   officialLead:
     "BNB Chain's official BSC testnet tokens from its faucet, each with a hidden ERC-7984 wrapper with 6 decimals. They swap only with each other, in the BNB Chain pool.",
+  noSupply: "No supply yet",
   tokenSets: "Token list",
   tintswapSet: "TintSwap",
   officialSet: "BNB Chain",
   officialCaption: "Official BNB Chain test token and its hidden wrapper",
   tokenColumns: {
     token: "Token",
-    visible: "Visible ERC-20",
-    hidden: "Hidden ERC-7984",
+    addresses: "Addresses",
+    visible: "ERC-20",
+    hidden: "ERC-7984",
     price: "Price",
   },
   visibleLabel: (symbol: string) => `${symbol} visible`,

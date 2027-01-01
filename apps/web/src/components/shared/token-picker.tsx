@@ -8,7 +8,7 @@ import {
   SWAP_POOL_ORDER,
   type SwapPool,
   type TokenGroup,
-  appTokens,
+  listedTokens,
 } from "@/config/tokens";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SearchIcon } from "@/components/ui/icons";
@@ -149,7 +149,9 @@ function TokenList({
   known: boolean;
   amountOf: (token: AppToken) => bigint | "sealed" | undefined;
 }) {
-  const shown = appTokens.filter((token) => pools.includes(token.pool) && matches(token, search));
+  const shown = listedTokens.filter(
+    (token) => pools.includes(token.pool) && matches(token, search)
+  );
   const sections = SWAP_POOL_ORDER.filter((pool) => shown.some((token) => token.pool === pool));
   const titled = sections.length > 1;
 

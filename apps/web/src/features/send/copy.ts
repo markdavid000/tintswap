@@ -7,8 +7,8 @@ export const sendCopy = {
   whoTitle: "Who sees the amount",
   whoYou: "You",
   whoThem: "The person you send to",
-  whoThemEmpty: "Add their wallet address in step 1",
   whoEveryone: "Everyone else",
+  whoAbout: "About who sees the amount",
   whoEveryoneHelp: "They only see that your two wallets sent something.",
   amountLabel: "You send",
   amountField: "Amount to send",
@@ -23,7 +23,6 @@ export const sendCopy = {
   balanceFailed: "Balance didn't load. Try again",
   shares: "Quick amounts",
   max: "Max",
-  note: "Only you and the person you send to can see the amount. Anyone can see that your two wallets sent something.",
   button: {
     selectToken: "Select a token",
     getTokens: (symbol: string) => `Get free hidden ${symbol}`,

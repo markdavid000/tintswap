@@ -27,6 +27,7 @@ export const howItWorksCopy = {
   stepLabel: (step: number) => `Step ${step}`,
   compare: {
     title: "One swap, two views",
+    about: "About the two views",
     you: "You see",
     youValue: "250 USDT",
     everyone: "Everyone else sees",
@@ -35,6 +36,7 @@ export const howItWorksCopy = {
   },
   matrix: {
     title: "Who sees what",
+    about: "About who sees what",
     caption: "Who can see each piece of information",
     columns: {
       information: "Information",

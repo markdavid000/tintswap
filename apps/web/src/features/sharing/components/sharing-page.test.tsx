@@ -72,7 +72,8 @@ describe("SharingPage", () => {
     render(<SharingPage />);
     expect(screen.getByRole("radio", { name: sharingCopy.tabs.give })).toBeChecked();
     const form = screen.getByRole("region", { name: sharingCopy.give.title });
-    expect(within(form).getByText(sharingCopy.give.note)).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: sharingCopy.give.about })).toBeInTheDocument();
+    expect(within(form).queryByText(sharingCopy.give.note)).not.toBeInTheDocument();
     expect(
       within(form).getByRole("radio", { name: sharingCopy.give.durations.month })
     ).toBeChecked();

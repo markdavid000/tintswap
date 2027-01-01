@@ -33,7 +33,7 @@ import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useRevealPermit } from "@/hooks/use-reveal-permit";
 import { useTheme } from "@/hooks/use-theme";
 import { ActivityRow } from "@/components/shared/activity-row";
-import { InfoNote } from "@/components/shared/info-note";
+import { InfoTip } from "@/components/shared/info-tip";
 import { sharedCopy } from "@/components/shared/copy";
 import { shortAddress } from "@/lib/address";
 import { layoutCopy } from "./copy";
@@ -92,7 +92,15 @@ function Avatar({
   );
 }
 
-function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
+function SubHeader({
+  title,
+  onBack,
+  info,
+}: {
+  title: string;
+  onBack: () => void;
+  info?: ReactNode;
+}) {
   return (
     <div className="relative flex h-11 items-center justify-center">
       <button
@@ -104,6 +112,7 @@ function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
         <ArrowLeftIcon className="size-6" />
       </button>
       <h2 className="text-lg font-semibold">{title}</h2>
+      {info && <div className="absolute -right-1">{info}</div>}
     </div>
   );
 }
@@ -206,7 +215,11 @@ function ReceiveView({
   return (
     <div className="flex animate-view-forward flex-col items-center px-4 pt-3 pb-5">
       <div className="w-full">
-        <SubHeader title={layoutCopy.receive} onBack={onBack} />
+        <SubHeader
+          title={layoutCopy.receive}
+          onBack={onBack}
+          info={<InfoTip label={layoutCopy.receiveAbout}>{layoutCopy.receiveHint}</InfoTip>}
+        />
       </div>
       <div className="mt-4">
         <Avatar address={address} activeWallet={activeWallet} size="lg" />
@@ -214,9 +227,6 @@ function ReceiveView({
       <p className="mt-4 font-heading text-2xl font-semibold tracking-tight tabular-nums">
         {shortAddress(address)}
       </p>
-      <InfoNote className="mt-4 w-full rounded-[18px] bg-surface-2 px-4 py-3">
-        {layoutCopy.receiveHint}
-      </InfoNote>
       <button
         type="button"
         onClick={onCopy}

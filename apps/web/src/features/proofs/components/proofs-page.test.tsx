@@ -146,7 +146,7 @@ describe("ProofsPage", () => {
     state.proofs = null;
     render(<ProofsPage />);
     expect(screen.getByText(proofsCopy.comingSoon)).toBeInTheDocument();
-    expect(screen.getByText(proofsCopy.promise)).toBeInTheDocument();
+    expect(screen.getByText(proofsCopy.intro)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: proofsCopy.formLabel })).not.toBeInTheDocument();
   });
 

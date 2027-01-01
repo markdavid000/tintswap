@@ -12,6 +12,7 @@ export const sharingCopy = {
     addressPlaceholder: "Wallet address",
     durationLabel: "For how long",
     durations: { day: "1 day", month: "30 days", year: "1 year" },
+    about: "About sharing",
     note: "They can see your hidden amounts, but never move your tokens. Remove them any time.",
     button: {
       enterAddress: "Enter a wallet address",
@@ -44,7 +45,6 @@ export const sharingCopy = {
     addressLabel: "Wallet that shared with you",
     addressPlaceholder: "Wallet address",
     title: "See balances shared with me",
-    note: "You confirm once in your wallet to reveal them. It's free.",
     checking: "Checking access…",
     failed: "Couldn't check access. Try again",
     noAccess: "This wallet hasn't shared its balances with you, or the access ended.",

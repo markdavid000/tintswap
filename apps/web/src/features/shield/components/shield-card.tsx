@@ -4,17 +4,12 @@ import { cn } from "cn";
 import { useId } from "react";
 import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { InfoTip } from "@/components/shared/info-tip";
 import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
 import { Button, ButtonLink } from "@/components/ui/button";
-import {
-  ArrowDownIcon,
-  ChevronDownIcon,
-  EyeClosedIcon,
-  EyeIcon,
-  InfoCircleIcon,
-} from "@/components/ui/icons";
+import { ArrowDownIcon, ChevronDownIcon, EyeClosedIcon, EyeIcon } from "@/components/ui/icons";
 import { type AppToken, faucetHref } from "@/config/tokens";
 import { NATIVE_KEY } from "@/hooks/use-public-balance";
 import { formatAmount } from "@/lib/amount";
@@ -159,7 +154,11 @@ export function ShieldCard() {
       : "0";
 
   return (
-    <TradeCard title={shieldCopy.title} className="max-w-[520px]">
+    <TradeCard
+      title={shieldCopy.title}
+      className="max-w-[520px]"
+      actions={<InfoTip label={shieldCopy.about[card.mode]}>{note}</InfoTip>}
+    >
       <Segmented
         label={shieldCopy.modeLabel}
         value={card.mode}
@@ -241,10 +240,6 @@ export function ShieldCard() {
           </p>
         </div>
       </div>
-      <p className="flex gap-2 px-2 pt-2 text-sm text-muted-foreground">
-        <InfoCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span>{note}</span>
-      </p>
       {card.pending && (
         <div
           role="status"

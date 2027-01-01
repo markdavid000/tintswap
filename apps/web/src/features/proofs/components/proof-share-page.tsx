@@ -3,14 +3,13 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { AddressAvatar } from "@/components/shared/address-avatar";
-import { InfoNote } from "@/components/shared/info-note";
+import { InfoTip } from "@/components/shared/info-tip";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
 import {
   CheckCircleIcon,
   CopyIcon,
   DangerCircleIcon,
-  EyeClosedIcon,
   RefreshCircleIcon,
 } from "@/components/ui/icons";
 import { shortAddress } from "@/lib/address";
@@ -69,7 +68,10 @@ export function ProofSharePage({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold text-foreground">{copy.title}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold text-foreground">{copy.title}</h1>
+          <InfoTip label={copy.about}>{copy.trust}</InfoTip>
+        </div>
         <p className="text-base text-muted-foreground">{copy.intro}</p>
       </header>
 
@@ -121,12 +123,6 @@ export function ProofSharePage({ id }: { id: string }) {
             </Fact>
             <Fact label={copy.created}>{formatWhen(state.proof.createdAt)}</Fact>
           </dl>
-          <InfoNote
-            className="px-2 py-1"
-            icon={<EyeClosedIcon className="icon-tinted size-[18px]" />}
-          >
-            {copy.trust}
-          </InfoNote>
           <Button size="main" onClick={() => links.copy(proofPath(state.proof.id))}>
             {links.copied ? (
               <CheckCircleIcon className="size-5" />

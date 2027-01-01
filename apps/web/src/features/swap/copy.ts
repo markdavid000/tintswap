@@ -33,6 +33,7 @@ export const swapCopy = {
   },
   payFrom: "Swap from",
   fromOptions: { hidden: "Hidden balance", visible: "Visible balance" },
+  visibleAbout: "About swapping from visible",
   visibleNote:
     "Your tokens are hidden, swapped and made visible again in one go. The amounts going in and coming out show; the swap itself stays hidden.",
   maxSlippage: "Max slippage",

@@ -2,6 +2,7 @@ export const activityCopy = {
   title: "Activity",
   count: (count: number) => (count === 1 ? "1 entry" : `${count} entries`),
   noneMatch: "Nothing matches these filters.",
+  incompleteAbout: "Some entries may be missing",
   incomplete: "Moves made in other apps or wallets may be missing right now.",
   recent: "Recent activity",
   viewAll: "View all",
