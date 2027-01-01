@@ -100,6 +100,16 @@
       "address": "0x474826bE8a2E938d2c3d8F204d351C1c0B0945Ec",
       "txHash": "0xa33734cbae7c221c6b6e2f28c9c0c39dea44224ce04f2f4e3c2bc7e1364f6f83",
       "kind": "uups"
+    },
+    {
+      "address": "0x0FF050c2d9f686C2b88F7ED80F4BcDd841CE100b",
+      "txHash": "0xf209f813966021e22612a0e9fc2c39fd697e5ad6734e172a86a7adf41a2da535",
+      "kind": "uups"
+    },
+    {
+      "address": "0xb24369F09d8D41346aF582174b228d45f9Fdc1E6",
+      "txHash": "0xc65d73ed04d175b30fc66d17f59793f9abdac98f4a890c0448d22ff8498a2a63",
+      "kind": "uups"
     }
   ],
   "impls": {
@@ -3658,6 +3668,676 @@
               "src": "project/contracts/TintSwapPool.sol:30",
               "offset": 0,
               "slot": "1"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Pausable": [
+            {
+              "contract": "PausableUpgradeable",
+              "label": "_paused",
+              "type": "t_bool",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/utils/PausableUpgradeable.sol:21",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable2Step": [
+            {
+              "contract": "Ownable2StepUpgradeable",
+              "label": "_pendingOwner",
+              "type": "t_address",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/access/Ownable2StepUpgradeable.sol:29",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable": [
+            {
+              "contract": "OwnableUpgradeable",
+              "label": "_owner",
+              "type": "t_address",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/access/OwnableUpgradeable.sol:24",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "npm/@openzeppelin/contracts@5.7.0/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "npm/@openzeppelin/contracts@5.7.0/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "275acda92a0616f136c98658049ca8db25059ad259b2b423052779c283ae913c": {
+      "address": "0x2F2f37EAb7098e623C1236eb90d6640838a4767c",
+      "txHash": "0x7caca99790ce430a6e50dfa593b22f400d6f06393c77e0f052b61143435e8fdc",
+      "layout": {
+        "solcVersion": "0.8.27",
+        "storage": [],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_array(t_bytes32)dyn_storage": {
+            "label": "bytes32[]",
+            "numberOfBytes": "32"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_contract(ITintSwapPool)15938": {
+            "label": "contract ITintSwapPool",
+            "numberOfBytes": "20"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint256)": {
+            "label": "mapping(bytes32 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(Plan)15649_storage)": {
+            "label": "mapping(uint256 => struct ITintPlans.Plan)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(InitializableStorage)11627_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(Ownable2StepStorage)11295_storage": {
+            "label": "struct Ownable2StepUpgradeable.Ownable2StepStorage",
+            "members": [
+              {
+                "label": "_pendingOwner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(OwnableStorage)11350_storage": {
+            "label": "struct OwnableUpgradeable.OwnableStorage",
+            "members": [
+              {
+                "label": "_owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(PausableStorage)11452_storage": {
+            "label": "struct PausableUpgradeable.PausableStorage",
+            "members": [
+              {
+                "label": "_paused",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(Plan)15649_storage": {
+            "label": "struct ITintPlans.Plan",
+            "members": [
+              {
+                "label": "owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "tokenA",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "tokenB",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "interval",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "2"
+              },
+              {
+                "label": "nextRunAt",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "endsAt",
+                "type": "t_uint64",
+                "offset": 8,
+                "slot": "3"
+              },
+              {
+                "label": "active",
+                "type": "t_bool",
+                "offset": 16,
+                "slot": "3"
+              },
+              {
+                "label": "sellsA",
+                "type": "t_userDefinedValueType(ebool)14669",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "amountPerRun",
+                "type": "t_userDefinedValueType(euint64)14685",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "budgetLeft",
+                "type": "t_userDefinedValueType(euint64)14685",
+                "offset": 0,
+                "slot": "6"
+              }
+            ],
+            "numberOfBytes": "224"
+          },
+          "t_struct(Set)13992_storage": {
+            "label": "struct EnumerableSet.Set",
+            "members": [
+              {
+                "label": "_values",
+                "type": "t_array(t_bytes32)dyn_storage",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_positions",
+                "type": "t_mapping(t_bytes32,t_uint256)",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(TintPlansStorage)15335_storage": {
+            "label": "struct TintPlans.TintPlansStorage",
+            "members": [
+              {
+                "label": "pool",
+                "type": "t_contract(ITintSwapPool)15938",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "nextPlanId",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "active",
+                "type": "t_struct(UintSet)14369_storage",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "activeCount",
+                "type": "t_mapping(t_address,t_uint256)",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "plans",
+                "type": "t_mapping(t_uint256,t_struct(Plan)15649_storage)",
+                "offset": 0,
+                "slot": "5"
+              }
+            ],
+            "numberOfBytes": "192"
+          },
+          "t_struct(UintSet)14369_storage": {
+            "label": "struct EnumerableSet.UintSet",
+            "members": [
+              {
+                "label": "_inner",
+                "type": "t_struct(Set)13992_storage",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_userDefinedValueType(ebool)14669": {
+            "label": "ebool",
+            "numberOfBytes": "32",
+            "underlying": "t_bytes32"
+          },
+          "t_userDefinedValueType(euint64)14685": {
+            "label": "euint64",
+            "numberOfBytes": "32",
+            "underlying": "t_bytes32"
+          }
+        },
+        "namespaces": {
+          "erc7201:tintswap.storage.TintPlans": [
+            {
+              "contract": "TintPlans",
+              "label": "pool",
+              "type": "t_contract(ITintSwapPool)15938",
+              "src": "project/contracts/TintPlans.sol:28",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "TintPlans",
+              "label": "nextPlanId",
+              "type": "t_uint256",
+              "src": "project/contracts/TintPlans.sol:29",
+              "offset": 0,
+              "slot": "1"
+            },
+            {
+              "contract": "TintPlans",
+              "label": "active",
+              "type": "t_struct(UintSet)14369_storage",
+              "src": "project/contracts/TintPlans.sol:30",
+              "offset": 0,
+              "slot": "2"
+            },
+            {
+              "contract": "TintPlans",
+              "label": "activeCount",
+              "type": "t_mapping(t_address,t_uint256)",
+              "src": "project/contracts/TintPlans.sol:31",
+              "offset": 0,
+              "slot": "4"
+            },
+            {
+              "contract": "TintPlans",
+              "label": "plans",
+              "type": "t_mapping(t_uint256,t_struct(Plan)15649_storage)",
+              "src": "project/contracts/TintPlans.sol:32",
+              "offset": 0,
+              "slot": "5"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Pausable": [
+            {
+              "contract": "PausableUpgradeable",
+              "label": "_paused",
+              "type": "t_bool",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/utils/PausableUpgradeable.sol:21",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable2Step": [
+            {
+              "contract": "Ownable2StepUpgradeable",
+              "label": "_pendingOwner",
+              "type": "t_address",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/access/Ownable2StepUpgradeable.sol:29",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable": [
+            {
+              "contract": "OwnableUpgradeable",
+              "label": "_owner",
+              "type": "t_address",
+              "src": "npm/@openzeppelin/contracts-upgradeable@5.7.0/access/OwnableUpgradeable.sol:24",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "npm/@openzeppelin/contracts@5.7.0/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "npm/@openzeppelin/contracts@5.7.0/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "43323a6b26cad92f78e9ac021b2b65ccd327282d7c2f12a5ba99eda3b10199ab": {
+      "address": "0xc7FBD24f430c96b5E45f5a72B42464eFD7AAacdB",
+      "txHash": "0x2672fc044c0fafe5fd958bdeb48ee1a8ddeac8a7d2a00170a3ae4b87c18e5085",
+      "layout": {
+        "solcVersion": "0.8.27",
+        "storage": [],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_array(t_bytes32)dyn_storage": {
+            "label": "bytes32[]",
+            "numberOfBytes": "32"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_contract(ITintSwapPool)15938": {
+            "label": "contract ITintSwapPool",
+            "numberOfBytes": "20"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint256)": {
+            "label": "mapping(bytes32 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(Order)15534_storage)": {
+            "label": "mapping(uint256 => struct ITintLimitOrders.Order)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(InitializableStorage)11627_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(Order)15534_storage": {
+            "label": "struct ITintLimitOrders.Order",
+            "members": [
+              {
+                "label": "owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "open",
+                "type": "t_bool",
+                "offset": 20,
+                "slot": "0"
+              },
+              {
+                "label": "expiresAt",
+                "type": "t_uint64",
+                "offset": 21,
+                "slot": "0"
+              },
+              {
+                "label": "tokenA",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "tokenB",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "sellsA",
+                "type": "t_userDefinedValueType(ebool)14669",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "amount",
+                "type": "t_userDefinedValueType(euint64)14685",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "limitPrice",
+                "type": "t_userDefinedValueType(euint64)14685",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "filled",
+                "type": "t_userDefinedValueType(ebool)14669",
+                "offset": 0,
+                "slot": "6"
+              }
+            ],
+            "numberOfBytes": "224"
+          },
+          "t_struct(Ownable2StepStorage)11295_storage": {
+            "label": "struct Ownable2StepUpgradeable.Ownable2StepStorage",
+            "members": [
+              {
+                "label": "_pendingOwner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(OwnableStorage)11350_storage": {
+            "label": "struct OwnableUpgradeable.OwnableStorage",
+            "members": [
+              {
+                "label": "_owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(PausableStorage)11452_storage": {
+            "label": "struct PausableUpgradeable.PausableStorage",
+            "members": [
+              {
+                "label": "_paused",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(Set)13992_storage": {
+            "label": "struct EnumerableSet.Set",
+            "members": [
+              {
+                "label": "_values",
+                "type": "t_array(t_bytes32)dyn_storage",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_positions",
+                "type": "t_mapping(t_bytes32,t_uint256)",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(TintLimitOrdersStorage)15120_storage": {
+            "label": "struct TintLimitOrders.TintLimitOrdersStorage",
+            "members": [
+              {
+                "label": "pool",
+                "type": "t_contract(ITintSwapPool)15938",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "nextOrderId",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "open",
+                "type": "t_struct(UintSet)14369_storage",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "openCount",
+                "type": "t_mapping(t_address,t_uint256)",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "orders",
+                "type": "t_mapping(t_uint256,t_struct(Order)15534_storage)",
+                "offset": 0,
+                "slot": "5"
+              }
+            ],
+            "numberOfBytes": "192"
+          },
+          "t_struct(UintSet)14369_storage": {
+            "label": "struct EnumerableSet.UintSet",
+            "members": [
+              {
+                "label": "_inner",
+                "type": "t_struct(Set)13992_storage",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_userDefinedValueType(ebool)14669": {
+            "label": "ebool",
+            "numberOfBytes": "32",
+            "underlying": "t_bytes32"
+          },
+          "t_userDefinedValueType(euint64)14685": {
+            "label": "euint64",
+            "numberOfBytes": "32",
+            "underlying": "t_bytes32"
+          }
+        },
+        "namespaces": {
+          "erc7201:tintswap.storage.TintLimitOrders": [
+            {
+              "contract": "TintLimitOrders",
+              "label": "pool",
+              "type": "t_contract(ITintSwapPool)15938",
+              "src": "project/contracts/TintLimitOrders.sol:29",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "TintLimitOrders",
+              "label": "nextOrderId",
+              "type": "t_uint256",
+              "src": "project/contracts/TintLimitOrders.sol:30",
+              "offset": 0,
+              "slot": "1"
+            },
+            {
+              "contract": "TintLimitOrders",
+              "label": "open",
+              "type": "t_struct(UintSet)14369_storage",
+              "src": "project/contracts/TintLimitOrders.sol:31",
+              "offset": 0,
+              "slot": "2"
+            },
+            {
+              "contract": "TintLimitOrders",
+              "label": "openCount",
+              "type": "t_mapping(t_address,t_uint256)",
+              "src": "project/contracts/TintLimitOrders.sol:32",
+              "offset": 0,
+              "slot": "4"
+            },
+            {
+              "contract": "TintLimitOrders",
+              "label": "orders",
+              "type": "t_mapping(t_uint256,t_struct(Order)15534_storage)",
+              "src": "project/contracts/TintLimitOrders.sol:33",
+              "offset": 0,
+              "slot": "5"
             }
           ],
           "erc7201:openzeppelin.storage.Pausable": [

@@ -184,5 +184,7 @@
       "replacedOn": "2027-01-01"
     }
   ],
-  "bnbPool": "0x474826bE8a2E938d2c3d8F204d351C1c0B0945Ec"
+  "bnbPool": "0x474826bE8a2E938d2c3d8F204d351C1c0B0945Ec",
+  "plans": "0x0FF050c2d9f686C2b88F7ED80F4BcDd841CE100b",
+  "limitOrders": "0xb24369F09d8D41346aF582174b228d45f9Fdc1E6"
 }
