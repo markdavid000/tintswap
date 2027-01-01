@@ -44,6 +44,17 @@ export const sharedCopy = {
     tintswap: "TintSwap tokens",
     "bnb-chain": "BNB Chain tokens",
   },
+  tabs: {
+    label: "Token lists",
+    tintswap: "TintSwap",
+    "bnb-chain": "BNB Chain",
+    lockedInfo: "Why the other list is off",
+  },
+  foundIn: {
+    tintswap: "Show TintSwap tokens",
+    "bnb-chain": "Show BNB Chain tokens",
+  },
+  matchElsewhere: "It's in the other list.",
   lockedTo: {
     tintswap: "Swaps with TintSwap tokens only",
     "bnb-chain": "Swaps with BNB Chain tokens only",
