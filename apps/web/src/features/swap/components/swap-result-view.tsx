@@ -50,6 +50,9 @@ export function SwapResultView({ outcome, result, locked, onClose }: SwapResultV
               outcome.sold.symbol
             )}
           </p>
+          {outcome.from === "visible" && (
+            <p className="text-sm text-muted-foreground">{swapCopy.result.cameBackHidden}</p>
+          )}
         </>
       )}
       {result.status === "loading" && (

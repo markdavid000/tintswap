@@ -4,12 +4,14 @@ import { keccak256, parseEther, parseUnits, toHex } from "viem";
 import { USDC_MOCK_MAX_MINT, deploymentFile } from "../config/networks.js";
 import { TOKENS } from "../config/tokens.js";
 import { mintChunks } from "./mint-chunks.js";
+import { seedOfficial } from "./seed-official.js";
 
 type Address = `0x${string}`;
 type Deployment = {
   tokens: Record<string, { underlying: Address; confidential: Address }>;
   pool: Address;
   faucet: Address;
+  bnbPool?: Address;
   seeded?: string[];
 };
 
@@ -63,4 +65,10 @@ const dripFunding = process.env.FUND_FEE_DRIP;
 if (dripFunding) {
   await wait(await deployer.sendTransaction({ to: record.faucet, value: parseEther(dripFunding) }));
   console.log(`fee drip funded: ${dripFunding}`);
+}
+
+if (process.env.SEED_OFFICIAL === "1") {
+  for (const { key, amount } of await seedOfficial(viem, record)) {
+    console.log(`seeded the BNB Chain pool with ${key}: ${amount} base units`);
+  }
 }

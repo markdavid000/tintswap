@@ -1,0 +1,57 @@
+import { describe, expect, it, vi } from "vitest";
+import { BNB_POOL_ADDRESS } from "./bnb-chain-deployment.testing";
+import { OFFICIAL_FAUCET_URL } from "./chain";
+import { SWAP_POOLS, appTokens, faucetHref, findToken } from "./tokens";
+
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withBnbChainDeployment } = await import("./bnb-chain-deployment.testing");
+  return withBnbChainDeployment(await importOriginal());
+});
+
+describe("BNB Chain tokens", () => {
+  const official = appTokens.filter((token) => token.pool === "bnb-chain");
+
+  it("adds the seven official tokens under BNB Chain names, kept apart from TintSwap's", () => {
+    expect(official.map((token) => token.name)).toEqual([
+      "BNB Chain USDT",
+      "BNB Chain USDC",
+      "BNB Chain BTCB",
+      "BNB Chain ETH",
+      "BNB Chain DAI",
+      "BNB Chain BUSD",
+      "BNB Chain XRP",
+    ]);
+    expect(findToken("BSC_USDT")).toMatchObject({
+      symbol: "USDT",
+      publicSymbol: "USDT",
+      hiddenSymbol: "cUSDT",
+      decimals: 6,
+      publicDecimals: 18,
+      drop: null,
+    });
+    expect(findToken("USDT")).toMatchObject({ name: "USDT", pool: "tintswap" });
+  });
+
+  it("swaps them in their own pool, each with a per swap limit", () => {
+    expect(SWAP_POOLS["bnb-chain"]).toBe(BNB_POOL_ADDRESS);
+    expect(findToken("BSC_USDT")?.maxSwap).toBe(20_000_000n);
+    expect(findToken("BSC_BTCB")?.maxSwap).toBe(200n);
+    expect(official.every((token) => token.maxSwap !== null)).toBe(true);
+    expect(findToken("BTC")?.maxSwap).toBeNull();
+  });
+
+  it("points to the BNB Chain faucet for them and to ours for TintSwap tokens", () => {
+    const usdt = findToken("USDT");
+    const cusdt = findToken("BSC_USDT");
+    if (!usdt || !cusdt) throw new Error("Tokens are missing.");
+    expect(faucetHref(cusdt)).toBe(OFFICIAL_FAUCET_URL);
+    expect(faucetHref(usdt)).toBe("/faucet");
+  });
+
+  it("charts every one with a live feed, leaving out only BUSD", () => {
+    expect(official.filter((token) => !token.chartSymbol).map((token) => token.key)).toEqual([
+      "BSC_BUSD",
+    ]);
+    expect(findToken("BSC_BUSD")?.price).toEqual({ kind: "fixed", usd: "1" });
+  });
+});

@@ -15,7 +15,7 @@ import {
   EyeIcon,
   InfoCircleIcon,
 } from "@/components/ui/icons";
-import type { AppToken } from "@/config/tokens";
+import { type AppToken, faucetHref } from "@/config/tokens";
 import { NATIVE_KEY } from "@/hooks/use-public-balance";
 import { formatAmount } from "@/lib/amount";
 import { type ShieldBalance, type ShieldButton, useShieldCard } from "../hooks/use-shield-card";
@@ -269,7 +269,7 @@ export function ShieldCard() {
         </div>
       )}
       {card.button.kind === "get-tokens" ? (
-        <ButtonLink href="/faucet" size="main" className="mt-2">
+        <ButtonLink href={faucetHref(card.button.token)} size="main" className="mt-2">
           {buttonText(card.button)}
         </ButtonLink>
       ) : (

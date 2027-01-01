@@ -54,11 +54,76 @@ describe("activity store", () => {
     expect(loadActivity(USER, appTokens)).toEqual([entry]);
   });
 
+  it("keeps a balance proof with its amount and number", () => {
+    const entry = {
+      kind: "proof" as const,
+      hash: `0x${"5".repeat(64)}` as const,
+      time: 50,
+      tokens: [usdt] as [typeof usdt],
+      threshold: 1_000_000_000n,
+      proofId: 12n,
+    };
+    saveActivity(USER, entry, appTokens);
+    expect(loadActivity(USER, appTokens)).toEqual([entry]);
+  });
+
+  it("drops a balance proof without a readable number", () => {
+    window.localStorage.setItem(
+      `tintswap:activity:${USER.toLowerCase()}`,
+      JSON.stringify([
+        { kind: "proof", hash: `0x${"5".repeat(64)}`, time: 1, tokens: ["USDT"], amount: "1" },
+        {
+          kind: "proof",
+          hash: `0x${"6".repeat(64)}`,
+          time: 1,
+          tokens: ["USDT"],
+          amount: "1",
+          proofId: "x",
+        },
+      ])
+    );
+    expect(loadActivity(USER, appTokens)).toEqual([]);
+  });
+
   it("drops entries it can't read", () => {
     window.localStorage.setItem(
       `tintswap:activity:${USER.toLowerCase()}`,
       JSON.stringify([
         { kind: "shield", hash: `0x${"2".repeat(64)}`, time: 1, tokens: ["BTC"], amount: "x" },
+      ])
+    );
+    expect(loadActivity(USER, appTokens)).toEqual([]);
+  });
+
+  it("keeps limit order and scheduled buy steps", () => {
+    saveActivity(
+      USER,
+      { kind: "limit", step: "placed", hash: `0x${"5".repeat(64)}`, time: 50, tokens: [usdt, btc] },
+      appTokens
+    );
+    saveActivity(
+      USER,
+      { kind: "plan", step: "ran", hash: `0x${"6".repeat(64)}`, time: 60, tokens: [usdt, btc] },
+      appTokens
+    );
+    expect(loadActivity(USER, appTokens)).toEqual([
+      { kind: "plan", step: "ran", hash: `0x${"6".repeat(64)}`, time: 60, tokens: [usdt, btc] },
+      { kind: "limit", step: "placed", hash: `0x${"5".repeat(64)}`, time: 50, tokens: [usdt, btc] },
+    ]);
+  });
+
+  it("drops a limit or plan entry with an unknown step", () => {
+    window.localStorage.setItem(
+      `tintswap:activity:${USER.toLowerCase()}`,
+      JSON.stringify([
+        {
+          kind: "limit",
+          step: "exploded",
+          hash: `0x${"7".repeat(64)}`,
+          time: 1,
+          tokens: ["USDT", "BTC"],
+        },
+        { kind: "plan", hash: `0x${"8".repeat(64)}`, time: 2, tokens: ["USDT", "BTC"] },
       ])
     );
     expect(loadActivity(USER, appTokens)).toEqual([]);

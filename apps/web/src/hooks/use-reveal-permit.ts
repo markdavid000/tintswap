@@ -1,6 +1,7 @@
 "use client";
 
 import { useGrantPermit, useHasPermit, useRevokePermits } from "@zama-fhe/react-sdk";
+import type { Address } from "viem";
 import { useConnection } from "wagmi";
 import { appChain } from "@/config/chain";
 import { appTokens } from "@/config/tokens";
@@ -11,10 +12,11 @@ const HIDDEN_TOKENS = appTokens.map((token) => token.confidentialAddress);
 
 type RevealPermitStatus = "unavailable" | "checking" | "needed" | "granted" | "failed";
 
-export function useRevealPermit() {
+export function useRevealPermit(extra: readonly Address[] = []) {
   const connection = useConnection();
   const ready = connection.status === "connected" && connection.chainId === appChain.id;
-  const has = useHasPermit({ contractAddresses: HIDDEN_TOKENS }, { enabled: ready });
+  const contracts = [...HIDDEN_TOKENS, ...extra];
+  const has = useHasPermit({ contractAddresses: contracts }, { enabled: ready });
   const { mutateAsync: grantPermit } = useGrantPermit();
   const { mutateAsync: revokePermits } = useRevokePermits();
 
@@ -25,7 +27,7 @@ export function useRevealPermit() {
     done: revealCopy.done,
     run: async (report) => {
       report("confirming");
-      await grantPermit(HIDDEN_TOKENS);
+      await grantPermit(contracts);
       await has.refetch();
     },
   });
@@ -36,7 +38,7 @@ export function useRevealPermit() {
     confirmInWallet: revealCopy.hiding,
     done: revealCopy.hidden,
     run: async () => {
-      await revokePermits(HIDDEN_TOKENS);
+      await revokePermits(contracts);
       await has.refetch();
     },
   });

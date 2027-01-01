@@ -6,9 +6,37 @@ interface TokenIconProps {
   token: AppToken;
   size?: number;
   className?: string;
+  badge?: boolean;
 }
 
-export function TokenIcon({ token, size = 28, className }: TokenIconProps) {
+const BADGE_ICON = "/tokens/bnb.svg";
+
+export function TokenIcon({ token, size = 28, className, badge = true }: TokenIconProps) {
+  if (!badge || token.pool !== "bnb-chain")
+    return <TokenFace token={token} size={size} className={className} />;
+  const badgeSize = Math.max(10, Math.round(size * 0.42));
+  return (
+    <span data-badge="bnb-chain" className="relative inline-flex shrink-0">
+      <TokenFace token={token} size={size} className={className} />
+      <Image
+        unoptimized
+        src={BADGE_ICON}
+        alt=""
+        width={badgeSize}
+        height={badgeSize}
+        className="absolute -right-0.5 -bottom-0.5 rounded-full bg-surface ring-2 ring-surface"
+      />
+    </span>
+  );
+}
+
+interface TokenFaceProps {
+  token: AppToken;
+  size: number;
+  className?: string;
+}
+
+function TokenFace({ token, size, className }: TokenFaceProps) {
   if (token.icon) {
     return (
       <Image

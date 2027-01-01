@@ -27,6 +27,8 @@ export const privacyCopy = {
     shield: (amount: string, symbol: string) => `${amount} ${symbol}, public`,
     claim: (tokens: string) => `${tokens}, fixed public amounts`,
     bnb: (amount: string) => `${amount} tBNB, public`,
+    proof: (amount: string, symbol: string) =>
+      `Asked if it holds at least ${amount} ${symbol}, balance hidden`,
     seeAll: "See all activity",
   },
   table: {

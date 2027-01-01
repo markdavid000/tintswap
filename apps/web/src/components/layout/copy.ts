@@ -6,12 +6,23 @@ export const layoutCopy = {
   tradeMenu: {
     label: "Trade options",
     swap: "Swap",
+    limit: "Limit",
+    scheduled: "Scheduled",
   },
+  portfolio: "Portfolio",
+  portfolioMenu: {
+    label: "Portfolio options",
+    overview: "Overview",
+    tokens: "Tokens",
+    activity: "Activity",
+  },
+  developers: "Developers",
   privacy: "Privacy",
   privacyMenu: {
     label: "Privacy options",
     whatOthersSee: "What others see",
     sharing: "Sharing",
+    proofs: "Prove a balance",
   },
   shield: "Shield",
   faucet: "Faucet",
@@ -48,6 +59,16 @@ export const layoutCopy = {
   forgetConfirm: "Forget it",
   keepGuest: "Keep it",
   receiveHint: "Share your address to receive tokens. Only send tokens on BNB Chain testnet.",
+};
+
+export const portfolioFrameCopy = {
+  title: "Portfolio",
+  intro: "Everything in your wallet, visible and hidden, in one place.",
+  connectTitle: "Connect a wallet to see your portfolio",
+  connect: "Connect wallet",
+  switchNetwork: "Switch to BNB Chain testnet",
+  tabs: "Portfolio sections",
+  wallet: "Your wallet",
 };
 
 export const footerCopy = {

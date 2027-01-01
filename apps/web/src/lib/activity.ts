@@ -2,13 +2,26 @@ import { isAddressEqual, parseEventLogs, type Address, type Hash, type Log } fro
 import { tintFaucetAbi, tintSwapPoolAbi } from "@tintswap/contracts";
 import type { AppToken } from "@/config/tokens";
 
+export type LimitStep = "placed" | "tried" | "cancelled";
+export type PlanStep = "created" | "ran" | "cancelled";
+
 export type Activity =
   | { kind: "swap"; hash: Hash; time: number; tokens: [AppToken, AppToken] }
   | { kind: "claim"; hash: Hash; time: number; hidden: boolean; tokens: AppToken[] }
   | { kind: "bnb"; hash: Hash; time: number; amount: bigint }
   | { kind: "shield"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint }
   | { kind: "unshield"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint }
-  | { kind: "send"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint; to: Address };
+  | { kind: "send"; hash: Hash; time: number; tokens: [AppToken]; amount: bigint; to: Address }
+  | {
+      kind: "proof";
+      hash: Hash;
+      time: number;
+      tokens: [AppToken];
+      threshold: bigint;
+      proofId: bigint;
+    }
+  | { kind: "limit"; step: LimitStep; hash: Hash; time: number; tokens: [AppToken, AppToken] }
+  | { kind: "plan"; step: PlanStep; hash: Hash; time: number; tokens: [AppToken, AppToken] };
 
 const ACTIVITY_ABI = [...tintSwapPoolAbi, ...tintFaucetAbi];
 export const ACTIVITY_EVENTS = ["Swapped", "Claimed", "ClaimedConfidential", "FeeDripped"] as const;

@@ -13,6 +13,18 @@ export const sharedCopy = {
     unshield: (symbol: string) => `Unshielded ${symbol}`,
     send: (symbol: string) => `Sent ${symbol}`,
     sendDetail: (amount: string, symbol: string, to: string) => `${amount} ${symbol} to ${to}`,
+    proof: (symbol: string) => `Proved a ${symbol} balance`,
+    proofDetail: (amount: string, symbol: string) => `At least ${amount} ${symbol}`,
+    limit: {
+      placed: (a: string, b: string) => `Limit order from ${a} to ${b}`,
+      tried: (a: string, b: string) => `Checked a limit order from ${a} to ${b}`,
+      cancelled: (a: string, b: string) => `Closed a limit order from ${a} to ${b}`,
+    },
+    plan: {
+      created: (a: string, b: string) => `Scheduled buys of ${b} with ${a}`,
+      ran: (a: string, b: string) => `Scheduled buy of ${b} with ${a}`,
+      cancelled: (a: string, b: string) => `Stopped scheduled buys of ${b} with ${a}`,
+    },
     more: (count: number) => `+${count} more`,
     view: "View on BscScan",
     justNow: "Just now",
@@ -28,6 +40,16 @@ export const sharedCopy = {
   searchTokens: "Search by name or symbol",
   noTokenFound: "No token matches that search",
   close: "Close",
+  pools: {
+    tintswap: "TintSwap tokens",
+    "bnb-chain": "BNB Chain tokens",
+  },
+  lockedTo: {
+    tintswap: "Swaps with TintSwap tokens only",
+    "bnb-chain": "Swaps with BNB Chain tokens only",
+  },
+  noBnbChainTokens: "You don't hold any BNB Chain test tokens yet.",
+  getBnbChainTokens: "Get them from BNB Chain",
   groups: {
     dollars: "Dollars",
     crypto: "Crypto",
@@ -59,5 +81,11 @@ export const sharedCopy = {
       forgetting: "Forgetting your test account…",
       forgotten: "Test account forgotten",
     },
+  },
+  tradeTabs: {
+    label: "Ways to trade",
+    swap: "Swap",
+    limit: "Limit",
+    scheduled: "Scheduled",
   },
 };

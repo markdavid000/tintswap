@@ -29,6 +29,9 @@ describe("DevelopersPage", () => {
     expect(screen.getByText(bscTestnetDeployment.faucet)).toBeInTheDocument();
     expect(screen.getByText(bscTestnetDeployment.bnbShield)).toBeInTheDocument();
     expect(
+      screen.queryByRole("heading", { name: developersCopy.officialTitle })
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByRole("link", { name: developersCopy.openExplorer("TintSwapPool") })
     ).toHaveAttribute("href", `https://testnet.bscscan.com/address/${bscTestnetDeployment.pool}`);
     expect(screen.getByRole("link", { name: developersCopy.repo })).toHaveAttribute(
