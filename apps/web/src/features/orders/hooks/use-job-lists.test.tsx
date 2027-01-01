@@ -62,11 +62,11 @@ function wrapper({ children }: { children: ReactNode }) {
 function order(owner: string, open = true) {
   return {
     owner,
-    side: 1,
     open,
     expiresAt: 100n,
-    tokenIn: usdt?.confidentialAddress,
-    tokenOut: btc?.confidentialAddress,
+    tokenA: usdt?.confidentialAddress,
+    tokenB: btc?.confidentialAddress,
+    sellsA: pad("0x06"),
     amount: pad("0x01"),
     limitPrice: pad("0x02"),
     filled: pad("0x03"),
@@ -76,12 +76,13 @@ function order(owner: string, open = true) {
 function plan(owner: string) {
   return {
     owner,
-    tokenIn: usdt?.confidentialAddress,
-    tokenOut: btc?.confidentialAddress,
+    tokenA: usdt?.confidentialAddress,
+    tokenB: btc?.confidentialAddress,
     interval: 3_600n,
     nextRunAt: 50n,
     endsAt: 500n,
     active: true,
+    sellsA: pad("0x07"),
     amountPerRun: pad("0x04"),
     budgetLeft: pad("0x05"),
   };
@@ -111,10 +112,10 @@ describe("order and plan lists", () => {
     expect(result.current.items).toEqual([
       {
         id: 1n,
-        side: "buy",
-        sell: usdt,
-        buy: btc,
+        tokenA: usdt,
+        tokenB: btc,
         expiresAt: 100n,
+        sellsA: pad("0x06"),
         amount: pad("0x01"),
         limitPrice: pad("0x02"),
         filled: pad("0x03"),
@@ -162,15 +163,26 @@ describe("order and plan lists", () => {
     await waitFor(() => expect(result.current.status).toBe("ready"));
     if (result.current.status !== "ready") throw new Error("not ready");
     expect(result.current.items.map((item) => item.id)).toEqual([4n]);
-    expect(result.current.items[0]).toMatchObject({ sell: usdt, buy: btc, interval: 3_600n });
+    expect(result.current.items[0]).toMatchObject({
+      tokenA: usdt,
+      tokenB: btc,
+      sellsA: pad("0x07"),
+      interval: 3_600n,
+    });
   });
 
   it("groups each plan's buys from the network record", async () => {
     state.events.mockImplementation(async (filter: { fromBlock: bigint }) =>
       filter.fromBlock === 90_001n
         ? [
-            { args: { planId: 4n, bought: pad("0x0a") }, transactionHash: pad("0xa1") },
-            { args: { planId: 4n, bought: pad("0x0b") }, transactionHash: pad("0xa2") },
+            {
+              args: { planId: 4n, paidA: pad("0x0a"), paidB: pad("0x1a") },
+              transactionHash: pad("0xa1"),
+            },
+            {
+              args: { planId: 4n, paidA: pad("0x0b"), paidB: pad("0x1b") },
+              transactionHash: pad("0xa2"),
+            },
           ]
         : []
     );
@@ -178,8 +190,8 @@ describe("order and plan lists", () => {
     await waitFor(() => expect(result.current).not.toBeNull());
     expect(result.current).toEqual({
       "4": [
-        { hash: pad("0xa1"), bought: pad("0x0a") },
-        { hash: pad("0xa2"), bought: pad("0x0b") },
+        { hash: pad("0xa1"), paidA: pad("0x0a"), paidB: pad("0x1a") },
+        { hash: pad("0xa2"), paidA: pad("0x0b"), paidB: pad("0x1b") },
       ],
     });
     expect(state.events).toHaveBeenCalledWith(

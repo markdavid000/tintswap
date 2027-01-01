@@ -248,18 +248,27 @@ describe("PrivacyPage", () => {
     );
   });
 
+  it("keeps the sharing note behind the info button in the card header", async () => {
+    render(<PrivacyPage />);
+    openTab(privacyCopy.tabs.who);
+    expect(screen.queryByText(privacyCopy.who.note)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: privacyCopy.who.about }));
+    expect(await screen.findByText(privacyCopy.who.note)).toBeInTheDocument();
+  });
+
   it("opens one row's detail at a time", () => {
     render(<PrivacyPage />);
     openTab(privacyCopy.tabs.who);
     const { rows } = privacyCopy.who;
     const send = screen.getByRole("button", { name: privacyCopy.who.more(rows.send.label) });
+    const detail = (label: string) => screen.getByText(label).closest("[data-state]");
     expect(send).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText(rows.send.detail)).not.toBeVisible();
+    expect(detail(rows.send.detail)).toHaveAttribute("data-state", "closed");
     fireEvent.click(send);
     expect(send).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText(rows.send.detail)).toBeVisible();
+    expect(detail(rows.send.detail)).toHaveAttribute("data-state", "open");
     fireEvent.click(screen.getByRole("button", { name: privacyCopy.who.more(rows.shield.label) }));
-    expect(screen.getByText(rows.send.detail)).not.toBeVisible();
-    expect(screen.getByText(rows.shield.detail)).toBeVisible();
+    expect(detail(rows.send.detail)).toHaveAttribute("data-state", "closed");
+    expect(detail(rows.shield.detail)).toHaveAttribute("data-state", "open");
   });
 });

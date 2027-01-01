@@ -10,8 +10,12 @@ const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const writeText = vi.hoisted(() => vi.fn((_text: string) => Promise.resolve()));
 
 vi.mock("@/lib/notify", () => ({ notify }));
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withoutBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withoutBnbChainDeployment(await importOriginal());
+});
 
-describe("DevelopersPage", () => {
+describe("DevelopersPage before the BNB Chain pool is deployed", () => {
   beforeEach(() => {
     writeText.mockClear();
     notify.success.mockClear();
@@ -40,17 +44,28 @@ describe("DevelopersPage", () => {
     );
   });
 
-  it("keeps every address on one line, shortened in the middle, with the full value on hover", () => {
+  it("shows every address in full on one line, scrolling inside its card when narrow", () => {
     render(<DevelopersPage />);
-    const prices = screen.getByText(bscTestnetDeployment.prices).closest("code");
-    if (!prices) throw new Error("TintPrices address is missing.");
-    expect(prices).toHaveAttribute("title", bscTestnetDeployment.prices);
-    expect(prices).toHaveClass("whitespace-nowrap");
-    expect(
-      within(prices).getByText(
-        `${bscTestnetDeployment.prices.slice(0, 6)}…${bscTestnetDeployment.prices.slice(-4)}`
-      )
-    ).toHaveAttribute("aria-hidden");
+    const addresses = Array.from(document.querySelectorAll("code[data-address]"));
+    expect(addresses.length).toBeGreaterThan(0);
+    for (const code of addresses) {
+      expect(code.textContent).toMatch(/^0x[0-9a-fA-F]{40}$/);
+      expect(code).toHaveClass("font-mono", "whitespace-nowrap");
+      expect(code.textContent).not.toContain("…");
+      expect(code.parentElement).toHaveClass("overflow-x-auto", "min-w-0");
+    }
+    const prices = screen.getByText(bscTestnetDeployment.prices);
+    expect(prices.getBoundingClientRect().height).toBeLessThan(24);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  });
+
+  it("keeps section notes behind info buttons by the headings", async () => {
+    render(<DevelopersPage />);
+    expect(screen.queryByText(developersCopy.contractsLead)).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: developersCopy.about(developersCopy.nav.contracts) })
+    );
+    expect(await screen.findByText(developersCopy.contractsLead)).toBeInTheDocument();
   });
 
   it("copies a contract address", async () => {

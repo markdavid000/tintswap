@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/shared/info-tip";
 import { EyeClosedIcon, EyeIcon } from "@/components/ui/icons";
 import { howItWorksCopy as copy } from "../copy";
 import { LearnMore } from "./learn-more";
@@ -7,9 +8,12 @@ import { VisibilityMatrix } from "./visibility-matrix";
 function TwoViews() {
   return (
     <section aria-labelledby="two-views-heading" className="flex flex-col gap-3">
-      <h2 id="two-views-heading" className="text-2xl font-semibold text-foreground">
-        {copy.compare.title}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="two-views-heading" className="text-2xl font-semibold text-foreground">
+          {copy.compare.title}
+        </h2>
+        <InfoTip label={copy.compare.about}>{copy.compare.caption}</InfoTip>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <div className="flex items-center gap-4 rounded-[24px] bg-success-soft p-5">
           <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-success">
@@ -36,7 +40,6 @@ function TwoViews() {
           </span>
         </div>
       </div>
-      <p className="text-[15px] text-muted-foreground sm:text-base">{copy.compare.caption}</p>
     </section>
   );
 }
@@ -54,11 +57,13 @@ export function HowItWorksPage() {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
         <TwoViews />
         <section aria-labelledby="matrix-heading" className="flex flex-col gap-3">
-          <h2 id="matrix-heading" className="text-2xl font-semibold text-foreground">
-            {copy.matrix.title}
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="matrix-heading" className="text-2xl font-semibold text-foreground">
+              {copy.matrix.title}
+            </h2>
+            <InfoTip label={copy.matrix.about}>{copy.matrix.note}</InfoTip>
+          </div>
           <VisibilityMatrix />
-          <p className="text-[15px] text-muted-foreground sm:text-base">{copy.matrix.note}</p>
         </section>
       </div>
 

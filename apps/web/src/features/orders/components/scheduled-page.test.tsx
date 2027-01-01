@@ -8,7 +8,6 @@ import { sharedCopy } from "@/components/shared/copy";
 import { findToken } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import type { WalletState } from "@/hooks/use-wallet";
-import { shortDate } from "../lib/time";
 import { ordersCopy } from "../copy";
 import { ScheduledPage } from "./scheduled-page";
 
@@ -103,8 +102,9 @@ vi.mock("../hooks/use-plan-actions", () => ({
 
 const PLAN = {
   owner: ME,
-  tokenIn: usdt.confidentialAddress,
-  tokenOut: btc.confidentialAddress,
+  tokenA: usdt.confidentialAddress,
+  tokenB: btc.confidentialAddress,
+  sellsA: pad("0x06"),
   interval: 86_400n,
   nextRunAt: 1_799_990_000n,
   endsAt: 1_800_000_000n + 3n * 86_400n,
@@ -155,22 +155,20 @@ describe("ScheduledPage", () => {
     );
   });
 
-  it("sets aside each buy times the number of buys and starts them", () => {
+  it("shows the total in the button and starts the buys", () => {
     renderPage();
-    expect(screen.getByLabelText(ordersCopy.plan.runsLabel)).toHaveValue("10");
-    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.plan.perBuyLabel)), {
+    const plan = ordersCopy.plan;
+    expect(screen.getByLabelText(plan.runsLabel)).toHaveValue("10");
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(plan.perBuyLabel)), {
       target: { value: "25" },
     });
-    expect(screen.getByTestId("plan-total")).toHaveTextContent(
-      ordersCopy.plan.total("250", "USDT")
-    );
-    fireEvent.click(screen.getByRole("radio", { name: ordersCopy.plan.intervals.weekly }));
-    fireEvent.change(screen.getByLabelText(ordersCopy.plan.runsLabel), { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.more }));
-    expect(screen.getByLabelText(ordersCopy.plan.runsLabel)).toHaveValue("3");
-    expect(screen.getByTestId("plan-total")).toHaveTextContent(ordersCopy.plan.total("75", "USDT"));
+    expect(screen.getByRole("button", { name: plan.createTotal("250", "USDT") })).toBeEnabled();
+    fireEvent.click(screen.getByRole("radio", { name: plan.intervals.weekly }));
+    fireEvent.change(screen.getByLabelText(plan.runsLabel), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: plan.more }));
+    expect(screen.getByLabelText(plan.runsLabel)).toHaveValue("3");
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
-    fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.create }));
+    fireEvent.click(screen.getByRole("button", { name: plan.createTotal("75", "USDT") }));
     expect(state.place).toHaveBeenCalledWith({
       sell: usdt,
       buy: btc,
@@ -182,16 +180,18 @@ describe("ScheduledPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("previews when the buys happen", () => {
+  it("shows no notes or totals on the card and keeps the details behind the info button", async () => {
     renderPage();
-    expect(
-      screen.getByText(ordersCopy.plan.preview("day", 10, shortDate(1_800_000_000n + 9n * 86_400n)))
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.fewer }));
-    fireEvent.change(screen.getByLabelText(ordersCopy.plan.runsLabel), { target: { value: "1" } });
-    expect(screen.getByText(ordersCopy.plan.previewOne)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.fewer }));
-    expect(screen.getByLabelText(ordersCopy.plan.runsLabel)).toHaveValue("1");
+    const plan = ordersCopy.plan;
+    expect(screen.queryByText(plan.info)).toBeNull();
+    expect(screen.queryByText(/set aside/i)).toBeNull();
+    expect(screen.queryByText(/within 30 minutes/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: plan.fewer }));
+    fireEvent.change(screen.getByLabelText(plan.runsLabel), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: plan.fewer }));
+    expect(screen.getByLabelText(plan.runsLabel)).toHaveValue("1");
+    fireEvent.mouseEnter(screen.getByRole("button", { name: plan.infoLabel }));
+    expect(await screen.findByText(plan.info)).toBeInTheDocument();
   });
 
   it("shortens a large total and checks it against the balance", () => {
@@ -200,10 +200,9 @@ describe("ScheduledPage", () => {
     fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.plan.perBuyLabel)), {
       target: { value: "123456.789" },
     });
-    const total = screen.getByTestId("plan-total");
-    expect(total).toHaveTextContent(ordersCopy.plan.total("1.23M", "USDT"));
-    expect(total).toHaveAttribute("title", ordersCopy.plan.total("1,234,567.89", "USDT"));
-    expect(screen.getByRole("button", { name: ordersCopy.plan.create })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: ordersCopy.plan.createTotal("1.23M", "USDT") })
+    ).toBeEnabled();
     fireEvent.change(screen.getByLabelText(ordersCopy.plan.runsLabel), { target: { value: "50" } });
     expect(
       screen.getByRole("button", { name: ordersCopy.button.notEnough("USDT") })
@@ -253,8 +252,9 @@ describe("ScheduledPage", () => {
   it("shows a due plan with runs left, hidden amounts and run now", async () => {
     listWith([PLAN]);
     renderPage();
-    const row = (await screen.findByText(ordersCopy.plan.pair("USDT", "BTC"))).closest("li");
+    const row = (await screen.findByText(ordersCopy.pair("USDT", "BTC"))).closest("li");
     if (!row) throw new Error("no row");
+    expect(within(row).getByText(ordersCopy.hiddenDirection)).toBeInTheDocument();
     expect(within(row).getByText(ordersCopy.plan.runsLeft(4))).toBeInTheDocument();
     expect(within(row).getAllByText(sharedCopy.hiddenAmount)).toHaveLength(2);
     expect(within(row).getByText(ordersCopy.plan.noRuns)).toBeInTheDocument();
@@ -270,17 +270,26 @@ describe("ScheduledPage", () => {
     state.permit = "granted";
     state.events.mockImplementation(async (filter: { fromBlock: bigint }) =>
       filter.fromBlock === 90_001n
-        ? [{ args: { planId: 1n, bought: pad("0x0a") }, transactionHash: pad("0xa1") }]
+        ? [
+            {
+              args: { planId: 1n, paidA: pad("0x1a"), paidB: pad("0x0a") },
+              transactionHash: pad("0xa1"),
+            },
+          ]
         : []
     );
     state.decrypted = {
+      [pad("0x06")]: true,
+      [pad("0x1a")]: 0n,
       [pad("0x05")]: 75_000_000n,
       [pad("0x04")]: 25_000_000n,
       [pad("0x0a")]: 263n,
     };
     listWith([{ ...PLAN, nextRunAt: 1_800_050_000n }]);
     renderPage();
-    expect(await screen.findByText("75 USDT")).toBeInTheDocument();
+    expect(await screen.findByText(ordersCopy.direction("USDT", "BTC"))).toBeInTheDocument();
+    expect(screen.queryByText(ordersCopy.hiddenDirection)).toBeNull();
+    expect(screen.getByText("75 USDT")).toBeInTheDocument();
     expect(screen.getByText("25 USDT")).toBeInTheDocument();
     expect(await screen.findByText("0.000263 BTC")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: ordersCopy.plan.runNow })).toBeNull();

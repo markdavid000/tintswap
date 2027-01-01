@@ -123,7 +123,8 @@ describe("SwapCard with BNB Chain tokens", () => {
     const tintswap = within(dialog).getByRole("region", { name: sharedCopy.pools.tintswap });
     const bnbChain = within(dialog).getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
     expect(within(tintswap).getByRole("button", { name: /Bitcoin/ })).toBeEnabled();
-    expect(within(bnbChain).getAllByRole("button")).toHaveLength(7);
+    expect(within(bnbChain).getAllByRole("button")).toHaveLength(5);
+    expect(within(bnbChain).queryByRole("button", { name: /BNB Chain XRP/ })).toBeNull();
     expect(within(bnbChain).getByRole("button", { name: /BNB Chain USDT/ })).toBeEnabled();
     expect(within(tintswap).queryByText(/BNB Chain/)).not.toBeInTheDocument();
   });
@@ -170,11 +171,14 @@ describe("SwapCard with BNB Chain tokens", () => {
     expect(screen.queryByText(swapCopy.visibleNote)).not.toBeInTheDocument();
   });
 
-  it("swaps a visible balance in one go and says the amounts show on the way", () => {
+  it("swaps a visible balance in one go and says the amounts show on the way", async () => {
     renderCard();
     pickBnbChainPair();
     fireEvent.click(screen.getByRole("radio", { name: swapCopy.fromOptions.visible }));
-    expect(screen.getByText(swapCopy.visibleNote)).toBeInTheDocument();
+    expect(screen.queryByText(swapCopy.visibleNote)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.visibleAbout }));
+    expect(await screen.findByText(swapCopy.visibleNote)).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByText(swapCopy.balance("3", "USDT"))).toBeInTheDocument();
     typeSell("4");
     expect(screen.getByRole("button", { name: swapCopy.button.notEnough("USDT") })).toBeDisabled();

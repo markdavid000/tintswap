@@ -1,14 +1,12 @@
 import type { Hex } from "viem";
 import type { AppToken } from "@/config/tokens";
 
-export type OrderSide = "sell" | "buy";
-
 export interface OpenOrder {
   id: bigint;
-  side: OrderSide;
-  sell: AppToken;
-  buy: AppToken;
+  tokenA: AppToken;
+  tokenB: AppToken;
   expiresAt: bigint;
+  sellsA: Hex;
   amount: Hex;
   limitPrice: Hex;
   filled: Hex;
@@ -16,18 +14,25 @@ export interface OpenOrder {
 
 export interface ActivePlan {
   id: bigint;
-  sell: AppToken;
-  buy: AppToken;
+  tokenA: AppToken;
+  tokenB: AppToken;
   interval: bigint;
   nextRunAt: bigint;
   endsAt: bigint;
+  sellsA: Hex;
   amountPerRun: Hex;
   budgetLeft: Hex;
 }
 
 export interface PlanRun {
   hash: Hex;
-  bought: Hex;
+  paidA: Hex;
+  paidB: Hex;
+}
+
+export interface Direction {
+  sell: AppToken;
+  buy: AppToken;
 }
 
 export type ListState<T> =

@@ -72,7 +72,7 @@ export const sharedCopy = {
     confirmInWallet: "Confirm in your wallet",
     guest: {
       try: "Try without a wallet",
-      note: "We make a test account that lives only in this browser, with free test BNB. It's for testing, so don't keep anything you care about in it.",
+      note: "A throwaway test account with free test BNB, kept only in this browser.",
       starting: "Setting up your test account…",
       started: "Test account connected",
       funded: "Your test account is ready, with free test BNB for fees",

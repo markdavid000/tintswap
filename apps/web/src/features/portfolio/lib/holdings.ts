@@ -1,5 +1,5 @@
 import { CURRENCY_TOKEN, type LocalCurrency } from "@/config/currency";
-import { type AppToken, PRICE_DECIMALS, appTokens, findToken } from "@/config/tokens";
+import { type AppToken, PRICE_DECIMALS, findToken, listedTokens } from "@/config/tokens";
 import { type LivePrices, priceOf, usdValue } from "@/lib/price-book";
 
 export type HiddenPart =
@@ -63,7 +63,7 @@ function byValue(a: Holding, b: Holding) {
 
 export function buildHoldings({ visible, hidden, prices, currency }: HoldingsInput): Holdings {
   const currencyPrice = currencyPriceOf(currency, prices);
-  const rows = appTokens.map((token) => {
+  const rows = listedTokens.map((token) => {
     const price = localPrice(token, prices, currencyPrice);
     const shown = visible.get(token.key) ?? 0n;
     const secret = hiddenOf(token, hidden);

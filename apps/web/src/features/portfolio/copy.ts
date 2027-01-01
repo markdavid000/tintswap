@@ -9,6 +9,7 @@ export const portfolioCopy = {
   overview: {
     total: "Total value",
     hiddenChip: "Hidden balances",
+    hiddenAbout: "About hidden balances",
     hiddenNote: (count: number) =>
       count === 1
         ? "1 hidden balance is not counted until you reveal it."
@@ -32,12 +33,12 @@ export const portfolioCopy = {
     value: "Value",
     share: "Share",
     shareHint: "Share of your total",
-    hiddenRow: "Hidden balances are blurred until you reveal them.",
     notHeld: (count: number) => `Tokens you don't hold (${count})`,
     noTokens: "You don't hold any tokens yet. Everything we list is below.",
   },
   receive: {
     title: "Receive",
+    about: "About receiving",
     hint: "Share your address to receive tokens. Only send tokens on BNB Chain testnet.",
     copy: "Copy address",
     copied: "Address copied",

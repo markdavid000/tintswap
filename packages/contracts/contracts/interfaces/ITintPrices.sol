@@ -29,6 +29,7 @@ interface ITintPrices {
     error InvalidFeedId(bytes32 priceId);
     error UnreadableUpdate();
     error UnknownProperty(uint8 property);
+    error IncompleteFeed(uint32 feedId);
 
     function updatePyth(bytes[] calldata updates) external payable;
 

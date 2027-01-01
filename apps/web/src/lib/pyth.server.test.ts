@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { proFeedIds, readProUpdate, readSnapshot } from "./pyth.server";
+
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withBnbChainDeployment(await importOriginal());
+});
 
 const entry = (id: string, price: string, conf: string, expo: number, publishTime: number) => ({
   id,
@@ -42,7 +47,7 @@ describe("readProUpdate", () => {
 });
 
 describe("proFeedIds", () => {
-  it("finds the Pyth Pro id for each live price id it knows", () => {
+  it("finds the Pyth Pro id for each live price id it knows, once even when two tokens share it", () => {
     expect(
       proFeedIds([
         "0xE62DF6C8B4A85FE1A67DB44DC12DE5DB330F7AC66B72DC658AFEDF0F4A415B43",

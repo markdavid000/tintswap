@@ -75,4 +75,20 @@ describe("TokenPicker with BNB Chain tokens", () => {
     fireEvent.click(bnbChainSection().getByRole("button", { name: /BNB Chain BTCB/ }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ key: "BSC_BTCB" }));
   });
+
+  it("shows TintSwap's USDT and BNB Chain's USDT once each, in their own pools", () => {
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    const tintswap = within(screen.getByRole("region", { name: sharedCopy.pools.tintswap }));
+    expect(tintswap.getAllByRole("button", { name: /USDT/ })).toHaveLength(1);
+    expect(tintswap.queryByRole("button", { name: /BNB Chain/ })).toBeNull();
+    expect(bnbChainSection().getAllByRole("button", { name: /USDT/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /USDT/ })).toHaveLength(2);
+  });
+
+  it("leaves out official tokens that have no supply yet", () => {
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    expect(bnbChainSection().getByRole("button", { name: /BNB Chain DAI/ })).toBeInTheDocument();
+    expect(bnbChainSection().queryByRole("button", { name: /BNB Chain BUSD/ })).toBeNull();
+    expect(bnbChainSection().queryByRole("button", { name: /BNB Chain XRP/ })).toBeNull();
+  });
 });

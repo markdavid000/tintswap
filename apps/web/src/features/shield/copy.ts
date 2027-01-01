@@ -15,6 +15,7 @@ export const shieldCopy = {
   shares: "Quick amounts",
   amountLabel: (label: string) => `${label} amount`,
   pickToken: "Choose a token",
+  about: { shield: "About shielding", unshield: "About unshielding" },
   note: {
     shield:
       "Anyone can see how much you shield. After that, your balance and everything you do with it stay hidden.",

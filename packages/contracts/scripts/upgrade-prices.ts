@@ -7,7 +7,7 @@ import { PYTH_MAX_AGE, TOKENS } from "../config/tokens.js";
 
 type Address = `0x${string}`;
 
-const PRICES_VERSION = "1.1.1";
+const PRICES_VERSION = "1.2.0";
 type Deployment = { prices: Address; tokens: Record<string, { confidential: Address }> };
 
 const connection = await hre.network.create();

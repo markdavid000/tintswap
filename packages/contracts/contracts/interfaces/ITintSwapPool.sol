@@ -41,6 +41,7 @@ interface ITintSwapPool {
     error RefundFailed();
     error UpdateFeeTooLow(uint256 sent, uint256 required);
     error HandleNotAllowed(euint64 handle);
+    error PriceOutOfRange(address token, uint64 price);
 
     function swap(
         SwapRequest calldata request,

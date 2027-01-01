@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { sharedCopy } from "@/components/shared/copy";
-import { InfoNote } from "@/components/shared/info-note";
+import { InfoTip } from "@/components/shared/info-tip";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ReceiveIcon } from "@/components/ui/icons";
 import { activityCopy } from "../copy";
@@ -61,11 +61,16 @@ export function ActivityPage() {
           />
         </div>
         <div className="flex items-center justify-between gap-3 lg:justify-end">
-          {page.status === "ready" && page.total > 0 && (
-            <span className="text-[15px] font-semibold text-muted-foreground tabular-nums sm:text-base">
-              {activityCopy.count(page.matching)}
-            </span>
-          )}
+          <span className="flex items-center gap-1">
+            {page.status === "ready" && page.total > 0 && (
+              <span className="text-[15px] font-semibold text-muted-foreground tabular-nums sm:text-base">
+                {activityCopy.count(page.matching)}
+              </span>
+            )}
+            {page.status === "ready" && page.incomplete && (
+              <InfoTip label={activityCopy.incompleteAbout}>{activityCopy.incomplete}</InfoTip>
+            )}
+          </span>
           <Button
             variant="outline"
             className="disabled:text-muted-foreground disabled:hover:bg-surface"
@@ -95,10 +100,6 @@ export function ActivityPage() {
             {sharedCopy.activity.retry}
           </Button>
         </div>
-      )}
-
-      {page.status === "ready" && page.incomplete && (
-        <InfoNote role="status">{activityCopy.incomplete}</InfoNote>
       )}
 
       {page.status === "ready" && page.total === 0 && (

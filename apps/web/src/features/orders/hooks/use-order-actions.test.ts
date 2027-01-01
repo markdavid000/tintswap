@@ -69,10 +69,10 @@ vi.mock("@/lib/notify", () => ({
 
 const ORDER: OpenOrder = {
   id: 7n,
-  side: "buy",
-  sell: usdt,
-  buy: btc,
+  tokenA: usdt,
+  tokenB: btc,
   expiresAt: 1_800_086_400n,
+  sellsA: pad("0x04"),
   amount: pad("0x01"),
   limitPrice: pad("0x02"),
   filled: pad("0x03"),

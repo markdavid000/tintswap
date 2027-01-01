@@ -1,11 +1,11 @@
 export const proofsCopy = {
   title: "Prove a balance",
   intro: "Show you hold at least an amount of a hidden token, without showing how much.",
+  about: "About balance proofs",
   promise: "Anyone with the link sees only yes or no, never your balance.",
   tabsLabel: "Choose a view",
   tabs: { create: "New proof", mine: "My proofs" },
   comingSoon: "Coming soon: being set up on the network",
-  comingSoonHelp: "Balance proofs will work here as soon as they are switched on.",
   connectTitle: "Connect a wallet to prove a balance",
   connect: "Connect wallet",
   switchNetwork: "Switch to BNB Chain testnet",
@@ -51,6 +51,7 @@ export const proofsCopy = {
   share: {
     title: "Balance proof",
     intro: "A yes or no answer, checked on the network.",
+    about: "About this proof",
     trust: "Checked on the network. The balance itself was never shown to anyone.",
     loading: "Loading this proof…",
     failed: "Couldn't load this proof.",

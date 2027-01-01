@@ -56,22 +56,49 @@ describe("HowItWorksPage", () => {
   });
 
   it("keeps the details and honest limits behind closed Learn more sections", () => {
-    const { container } = render(<HowItWorksPage />);
-    const details = Array.from(container.querySelectorAll("details"));
-    expect(details).toHaveLength(Object.keys(howItWorksCopy.learnMore.topics).length);
-    expect(details.every((topic) => !topic.open)).toBe(true);
-    const limits = screen.getByText(howItWorksCopy.learnMore.topics.limits.title);
+    render(<HowItWorksPage />);
+    const topics = Object.values(howItWorksCopy.learnMore.topics).map((topic) =>
+      screen.getByRole("button", { name: new RegExp(topic.title) })
+    );
+    expect(topics).toHaveLength(Object.keys(howItWorksCopy.learnMore.topics).length);
+    for (const topic of topics) expect(topic).toHaveAttribute("aria-expanded", "false");
+    const panel = (button: HTMLElement) =>
+      document.getElementById(button.getAttribute("aria-controls") ?? "");
+    const limits = screen.getByRole("button", {
+      name: new RegExp(howItWorksCopy.learnMore.topics.limits.title),
+    });
+    expect(panel(limits)).toHaveAttribute("data-state", "closed");
+    expect(
+      screen.queryByRole("heading", { name: howItWorksCopy.limits.items[0]?.title })
+    ).not.toBeInTheDocument();
     fireEvent.click(limits);
+    expect(limits).toHaveAttribute("aria-expanded", "true");
+    expect(panel(limits)).toHaveAttribute("data-state", "open");
     for (const limit of howItWorksCopy.limits.items) {
       expect(screen.getByRole("heading", { name: limit.title })).toBeInTheDocument();
     }
+    fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(howItWorksCopy.learnMore.topics.flows.title) })
+    );
     for (const flow of howItWorksCopy.flows) {
       expect(screen.getByRole("heading", { level: 4, name: flow.title })).toBeInTheDocument();
     }
     expect(screen.getByRole("img", { name: howItWorksCopy.swapDiagram.title })).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(howItWorksCopy.learnMore.topics.check.title) })
+    );
     expect(screen.getByRole("link", { name: howItWorksCopy.developersLink })).toHaveAttribute(
       "href",
       "/developers"
     );
+  });
+
+  it("gives every step the same dark round icon", () => {
+    render(<HowItWorksPage />);
+    const icons = Array.from(document.querySelectorAll("[data-step-icon]"));
+    expect(icons).toHaveLength(howItWorksCopy.steps.length);
+    for (const icon of icons) {
+      expect(icon).toHaveClass("size-11", "rounded-full", "bg-accent", "text-accent-foreground");
+    }
   });
 });

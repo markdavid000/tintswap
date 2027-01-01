@@ -1,13 +1,5 @@
-import { encodeAbiParameters, keccak256, parseUnits, toHex, type Hex } from "viem";
-import {
-  connect,
-  decrypt,
-  deployTestTokens,
-  deployWrapper,
-  encrypt,
-  PRICE,
-  type Env,
-} from "./fixtures.js";
+import { keccak256, parseUnits, toHex, type Hex } from "viem";
+import { connect, decrypt, deployTestTokens, deployWrapper, PRICE, type Env } from "./fixtures.js";
 import { deployPrices, feedId, now, pythUpdate } from "./helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
@@ -85,85 +77,132 @@ export async function setBitcoin(s: Jobs, usd = "50000") {
   });
 }
 
-export type PlanTerms = {
-  tokenOut: Hex;
-  interval: bigint;
-  endsAt: bigint;
-  amountPerRun: bigint;
+export function sorted(s: Jobs, sell: Wrapper, buy: Wrapper) {
+  const sellsA = sell.address.toLowerCase() < buy.address.toLowerCase();
+  const [tokenA, tokenB] = sellsA ? [sell, buy] : [buy, sell];
+  return { tokenA, tokenB, sellsA };
+}
+
+async function allowJob(s: Jobs, account: Account, job: Hex, tokens: readonly Wrapper[]) {
+  const until = Number(await now(s.env)) + 365 * 24 * 3600;
+  for (const token of tokens) {
+    if (!(await token.read.isOperator([account.address, job]))) {
+      await token.write.setOperator([job, until], { account });
+    }
+  }
+}
+
+async function hiddenInputs(
+  s: Jobs,
+  account: Account,
+  job: Hex,
+  values: { a: bigint; b: bigint; sellsA: boolean; extra: bigint },
+  from: Account = account
+) {
+  const result = await s.env.fhevm.client.encryptValues({
+    values: [
+      { type: "euint64", value: values.a },
+      { type: "euint64", value: values.b },
+      { type: "ebool", value: values.sellsA },
+      { type: "euint64", value: values.extra },
+    ],
+    contractAddress: job,
+    userAddress: from.address,
+  });
+  const [amountA, amountB, sellsA, extra] = result.encryptedValues;
+  return { amountA, amountB, sellsA, extra, proof: result.inputProof };
+}
+
+export type Side = {
+  sell: Wrapper;
+  buy: Wrapper;
+  amount: bigint;
+  wrongSide?: bigint;
+  tokens?: { tokenA: Hex; tokenB: Hex };
+  encryptedBy?: Account;
 };
 
-export async function planData(s: Jobs, account: Account, terms: PlanTerms) {
-  const input = await encrypt(s.env, terms.amountPerRun, s.plans.address, account.address);
-  return encodeAbiParameters(
+function amounts(s: Jobs, side: Side) {
+  const { tokenA, tokenB, sellsA } = sorted(s, side.sell, side.buy);
+  const wrong = side.wrongSide ?? 0n;
+  return {
+    tokenA,
+    tokenB,
+    sellsA,
+    a: sellsA ? side.amount : wrong,
+    b: sellsA ? wrong : side.amount,
+  };
+}
+
+export type PlanTerms = { interval: bigint; endsAt: bigint; amountPerRun: bigint };
+
+export async function createPlan(s: Jobs, account: Account, side: Side, terms: PlanTerms) {
+  const { tokenA, tokenB, sellsA, a, b } = amounts(s, side);
+  await allowJob(s, account, s.plans.address, [tokenA, tokenB]);
+  const input = await hiddenInputs(
+    s,
+    account,
+    s.plans.address,
+    { a, b, sellsA, extra: terms.amountPerRun },
+    side.encryptedBy
+  );
+  return s.plans.write.create(
     [
       {
-        type: "tuple",
-        components: [
-          { name: "tokenOut", type: "address" },
-          { name: "interval", type: "uint64" },
-          { name: "endsAt", type: "uint64" },
-          { name: "amountPerRun", type: "bytes32" },
-          { name: "proof", type: "bytes" },
-        ],
-      },
-    ],
-    [
-      {
-        tokenOut: terms.tokenOut,
+        tokenA: side.tokens?.tokenA ?? tokenA.address,
+        tokenB: side.tokens?.tokenB ?? tokenB.address,
         interval: terms.interval,
         endsAt: terms.endsAt,
-        amountPerRun: input.externalEuint64,
-        proof: input.inputProof,
-      },
-    ]
-  );
-}
-
-export type OrderTerms = {
-  tokenOut: Hex;
-  side: 0 | 1;
-  expiresAt: bigint;
-  limitPrice: bigint;
-};
-
-export async function orderData(s: Jobs, account: Account, terms: OrderTerms) {
-  const input = await encrypt(s.env, terms.limitPrice, s.orders.address, account.address);
-  return encodeAbiParameters(
-    [
-      {
-        type: "tuple",
-        components: [
-          { name: "limitPrice", type: "bytes32" },
-          { name: "tokenOut", type: "address" },
-          { name: "expiresAt", type: "uint64" },
-          { name: "side", type: "uint8" },
-          { name: "proof", type: "bytes" },
-        ],
+        amountA: input.amountA,
+        amountB: input.amountB,
+        sellsA: input.sellsA,
+        amountPerRun: input.extra,
+        proof: input.proof,
       },
     ],
-    [
-      {
-        limitPrice: input.externalEuint64,
-        tokenOut: terms.tokenOut,
-        expiresAt: terms.expiresAt,
-        side: terms.side,
-        proof: input.inputProof,
-      },
-    ]
+    { account }
   );
 }
 
-export async function fund(
-  s: Jobs,
-  wrapper: Wrapper,
-  account: Account,
-  to: Hex,
-  amount: bigint,
-  data: Hex
-) {
-  const input = await encrypt(s.env, amount, wrapper.address, account.address);
-  return wrapper.write.confidentialTransferAndCall(
-    [to, input.externalEuint64, input.inputProof, data],
+export type OrderTerms = { expiresAt: bigint; limitPrice: bigint };
+
+export async function createOrder(s: Jobs, account: Account, side: Side, terms: OrderTerms) {
+  const { tokenA, tokenB, sellsA, a, b } = amounts(s, side);
+  await allowJob(s, account, s.orders.address, [tokenA, tokenB]);
+  const input = await hiddenInputs(
+    s,
+    account,
+    s.orders.address,
+    { a, b, sellsA, extra: terms.limitPrice },
+    side.encryptedBy
+  );
+  return s.orders.write.create(
+    [
+      {
+        tokenA: side.tokens?.tokenA ?? tokenA.address,
+        tokenB: side.tokens?.tokenB ?? tokenB.address,
+        expiresAt: terms.expiresAt,
+        amountA: input.amountA,
+        amountB: input.amountB,
+        sellsA: input.sellsA,
+        limitPrice: input.extra,
+        proof: input.proof,
+      },
+    ],
     { account }
   );
+}
+
+export async function decryptFlag(s: Jobs, handle: Hex, contract: Hex, who: Hex) {
+  return s.env.fhevm.helpers.decryptBool({
+    ebool: handle,
+    contractAddress: contract,
+    userAddress: who,
+  });
+}
+
+export async function traceOf(s: Jobs, hash: Hex) {
+  const client = await s.env.viem.getPublicClient();
+  const receipt = await client.waitForTransactionReceipt({ hash });
+  return receipt.logs.map((log) => [log.address.toLowerCase(), log.topics[0]].join(":"));
 }

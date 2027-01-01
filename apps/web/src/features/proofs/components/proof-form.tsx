@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { InfoNote } from "@/components/shared/info-note";
+import { InfoTip } from "@/components/shared/info-tip";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import type { AppToken } from "@/config/tokens";
 import { proofsCopy } from "../copy";
@@ -58,9 +58,17 @@ export function ProofForm(props: ProofFormProps) {
       className="flex flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-card"
     >
       <div className="flex flex-col gap-3 rounded-[20px] border border-border bg-surface p-4 transition-colors focus-within:border-foreground/15">
-        <label htmlFor={amountId} className="text-sm font-semibold text-muted-foreground">
-          {proofsCopy.amountLabel}
-        </label>
+        <div className="-my-1 flex items-center justify-between gap-2">
+          <label htmlFor={amountId} className="text-sm font-semibold text-muted-foreground">
+            {proofsCopy.amountLabel}
+          </label>
+          <InfoTip label={proofsCopy.about} className="-mr-2">
+            <span className="flex flex-col gap-2">
+              <span>{proofsCopy.promise}</span>
+              <span>{proofsCopy.steps}</span>
+            </span>
+          </InfoTip>
+        </div>
         <div className="flex items-center gap-3">
           <input
             id={amountId}
@@ -85,7 +93,6 @@ export function ProofForm(props: ProofFormProps) {
           </button>
         </div>
       </div>
-      <InfoNote className="px-3 py-1">{proofsCopy.steps}</InfoNote>
       {button.kind === "no-balance" ? (
         <ButtonLink href="/shield" size="main">
           {buttonText(button)}

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withBnbChainDeployment(await importOriginal());
+});
+
 const BTC = "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43";
 
 function hermes() {
@@ -37,6 +42,25 @@ describe("GET /api/prices", () => {
       priceFeedIds: [1],
       formats: ["evm"],
     });
+  });
+
+  it("asks for a price feed once when it is named twice", async () => {
+    vi.stubEnv("PYTH_API_KEY", "key");
+    const fetchMock = vi.fn((url: string, init?: RequestInit) =>
+      Promise.resolve(
+        url.includes("pyth-lazer") && init?.method === "POST"
+          ? Response.json({ evm: { data: "2a22" } })
+          : hermes()
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await GET(
+      new Request(`http://app/api/prices?ids=${BTC},${BTC.toUpperCase().replace("0X", "0x")}`)
+    );
+    const hermesUrl = fetchMock.mock.calls.find(([url]) => !url.includes("pyth-lazer"))?.[0];
+    expect(new URL(String(hermesUrl)).searchParams.getAll("ids[]")).toEqual([BTC]);
+    const pro = fetchMock.mock.calls.find(([url]) => url.includes("pyth-lazer"));
+    expect(JSON.parse(String(pro?.[1]?.body))).toMatchObject({ priceFeedIds: [1] });
   });
 
   it("only reads prices when nothing asks for an update", async () => {

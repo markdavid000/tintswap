@@ -1,12 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  bscTestnetDeployment,
-  confidentialTokenAbi,
-  tintLimitOrdersAbi,
-} from "@tintswap/contracts";
-import { useEncrypt } from "@/hooks/use-zama";
+import { bscTestnetDeployment, tintLimitOrdersAbi } from "@tintswap/contracts";
 import type { Hash } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import { simulateContract, writeContract } from "wagmi/actions";
@@ -15,20 +10,17 @@ import type { AppToken } from "@/config/tokens";
 import { useAction } from "@/hooks/use-action";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
+import { useEncrypt } from "@/hooks/use-zama";
 import { NoWalletError } from "@/lib/errors";
 import { ordersCopy } from "../copy";
-import { encodeOrderTerms } from "../lib/terms";
-import { landed, networkFees } from "../lib/wallet-steps";
-import type { OrderSide } from "../types";
-
-const ORDER_ERRORS = tintLimitOrdersAbi.filter((item) => item.type === "error");
+import { hiddenPair, limitForPair, sideAmounts } from "../lib/terms";
+import { landed, letJobMove, networkFees } from "../lib/wallet-steps";
 
 export interface OrderPlan {
   sell: AppToken;
   buy: AppToken;
-  side: OrderSide;
   amount: bigint;
-  limitPrice: bigint;
+  rate: bigint;
   expiresAt: bigint;
 }
 
@@ -54,33 +46,41 @@ export function usePlaceOrder(onDone?: (hash: Hash) => void) {
       if (!orders) throw new Error("Limit orders are not set up on the network yet.");
       if (!account) throw new NoWalletError();
       const owner = account;
-      const [amount, limit] = await Promise.all([
+      const pair = hiddenPair(plan.sell.confidentialAddress, plan.buy.confidentialAddress);
+      const [amountA, amountB] = sideAmounts(pair.sellsA, plan.amount);
+      const [sealed] = await Promise.all([
         encrypt({
-          values: [{ type: "euint64" as const, value: plan.amount }],
-          contractAddress: plan.sell.confidentialAddress,
-          userAddress: owner,
-        }),
-        encrypt({
-          values: [{ type: "euint64" as const, value: plan.limitPrice }],
+          values: [
+            { type: "euint64" as const, value: amountA },
+            { type: "euint64" as const, value: amountB },
+            { type: "ebool" as const, value: pair.sellsA },
+            { type: "euint64" as const, value: limitForPair(pair.sellsA, plan.rate) },
+          ],
           contractAddress: orders,
           userAddress: owner,
         }),
+        letJobMove(config, report, { owner, job: orders, tokens: [pair.tokenA, pair.tokenB] }),
       ]);
-      const [amountHandle] = amount.encryptedValues;
-      const [limitHandle] = limit.encryptedValues;
-      if (!amountHandle || !limitHandle) throw new Error("The order could not be hidden.");
-      const data = encodeOrderTerms({
-        limitPrice: limitHandle,
-        tokenOut: plan.buy.confidentialAddress,
-        expiresAt: plan.expiresAt,
-        side: plan.side,
-        proof: limit.inputProof,
-      });
+      const [handleA, handleB, sellsA, limitPrice] = sealed.encryptedValues;
+      if (!handleA || !handleB || !sellsA || !limitPrice) {
+        throw new Error("The order could not be hidden.");
+      }
       const checked = {
-        address: plan.sell.confidentialAddress,
-        abi: [...confidentialTokenAbi, ...ORDER_ERRORS],
-        functionName: "confidentialTransferAndCall",
-        args: [orders, amountHandle, amount.inputProof, data],
+        address: orders,
+        abi: tintLimitOrdersAbi,
+        functionName: "create",
+        args: [
+          {
+            tokenA: pair.tokenA,
+            tokenB: pair.tokenB,
+            expiresAt: plan.expiresAt,
+            amountA: handleA,
+            amountB: handleB,
+            sellsA,
+            limitPrice,
+            proof: sealed.inputProof,
+          },
+        ],
         account: owner,
         type: "eip1559",
       } as const;
@@ -89,7 +89,7 @@ export function usePlaceOrder(onDone?: (hash: Hash) => void) {
       const hash = await writeContract(config, { ...checked, ...(await networkFees(config)) });
       await landed(config, report, hash);
       await Promise.all([
-        refreshBalances([plan.sell]),
+        refreshBalances([plan.sell, plan.buy]),
         queryClient.invalidateQueries({ queryKey: ["orders", "limit"] }),
         recordActivity(owner, {
           kind: "limit",

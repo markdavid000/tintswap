@@ -94,6 +94,8 @@ const MAX_SWAP: Record<string, string> = {
   BSC_BTCB: "0.0002",
 };
 
+const NO_SUPPLY_YET: ReadonlySet<string> = new Set(["BSC_BUSD", "BSC_XRP"]);
+
 export interface AppToken {
   key: string;
   name: string;
@@ -111,6 +113,7 @@ export interface AppToken {
   drop: bigint | null;
   pool: SwapPool;
   maxSwap: bigint | null;
+  supplied: boolean;
 }
 
 function toAppToken(token: TokenConfig | OfficialTokenConfig): AppToken {
@@ -135,6 +138,7 @@ function toAppToken(token: TokenConfig | OfficialTokenConfig): AppToken {
     drop: official || token.drop === null ? null : parseUnits(token.drop, token.decimals),
     pool: official ? "bnb-chain" : "tintswap",
     maxSwap: maxSwap ? parseUnits(maxSwap, CONFIDENTIAL_DECIMALS) : null,
+    supplied: !NO_SUPPLY_YET.has(token.key),
   };
 }
 
@@ -142,6 +146,8 @@ export const appTokens: readonly AppToken[] = [
   ...TOKENS.map(toAppToken),
   ...OFFICIAL_TOKENS.filter((token) => bscTestnetDeployment.tokens[token.key]).map(toAppToken),
 ];
+
+export const listedTokens: readonly AppToken[] = appTokens.filter((token) => token.supplied);
 
 export function faucetHref(token: AppToken): string {
   return token.pool === "bnb-chain" ? OFFICIAL_FAUCET_URL : "/faucet";
@@ -151,6 +157,8 @@ export function findToken(key: string | null): AppToken | null {
   return appTokens.find((token) => token.key === key) ?? null;
 }
 
-export const pythPriceIds: readonly `0x${string}`[] = appTokens.flatMap((token) =>
-  token.price.kind === "pyth" ? [token.price.priceId] : []
-);
+export const pythPriceIds: readonly `0x${string}`[] = [
+  ...new Set(
+    appTokens.flatMap((token) => (token.price.kind === "pyth" ? [token.price.priceId] : []))
+  ),
+];
