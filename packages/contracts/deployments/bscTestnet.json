@@ -127,7 +127,19 @@
   ],
   "owner": "0x8b4214954fde18bcf0b8d00d306cf654ad6c57f2",
   "privacyStartBlock": "151583281",
-  "plans": "0xE92dD5e491A340bEE071ad2D806756054ca56bC4",
-  "limitOrders": "0x31BFAE989B4a61BEe15dbF7f7789Ac8dCFf77d19",
-  "proofs": "0x7C71ce4E762cf2D3D760bBE4995288722f644324"
+  "proofs": "0x7C71ce4E762cf2D3D760bBE4995288722f644324",
+  "retired": [
+    {
+      "key": "plans",
+      "name": "TintPlans",
+      "address": "0xE92dD5e491A340bEE071ad2D806756054ca56bC4",
+      "replacedOn": "2027-01-01"
+    },
+    {
+      "key": "limitOrders",
+      "name": "TintLimitOrders",
+      "address": "0x31BFAE989B4a61BEe15dbF7f7789Ac8dCFf77d19",
+      "replacedOn": "2027-01-01"
+    }
+  ]
 }

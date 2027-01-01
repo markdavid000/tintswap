@@ -6,72 +6,65 @@ import { type AppToken, findToken } from "@/config/tokens";
 import { useHiddenBalance } from "@/hooks/use-hidden-balance";
 import { useLivePrices } from "@/hooks/use-live-prices";
 import { useWallet } from "@/hooks/use-wallet";
-import { formatAmount, isAmountInput, parseAmount } from "@/lib/amount";
+import { isAmountInput, parseAmount } from "@/lib/amount";
 import { priceOf } from "@/lib/price-book";
 import { chooseFormButton } from "../lib/form-button";
 import { type ExpiryChoice, orderExpiry } from "../lib/schedule";
-import { PRICE_UNIT_DECIMALS, expectedOut, pairPrice, shiftPrice } from "../lib/terms";
-import type { OrderSide } from "../types";
+import {
+  PRICE_DECIMALS,
+  expectedOut,
+  invertPrice,
+  pairPrice,
+  priceText,
+  shiftPrice,
+} from "../lib/terms";
 import { useOpenOrders } from "./use-job-lists";
 import { usePlaceOrder } from "./use-place-order";
 
 const MAX_OPEN = 3;
 
-export type LivePrice =
-  { status: "loading" } | { status: "missing" } | { status: "ready"; price: bigint };
-
-export type PickingSide = "base" | "quote";
-
-function plainAmount(value: bigint, decimals: number) {
-  return formatAmount(value, decimals, decimals).replaceAll(",", "");
-}
+export type LimitPicking = "sell" | "buy";
 
 export function useLimitForm(onPlaced?: () => void) {
-  const [baseKey, setBaseKey] = useState("BTC");
-  const [quoteKey, setQuoteKey] = useState("USDT");
-  const [side, setSide] = useState<OrderSide>("buy");
+  const [sellKey, setSellKey] = useState("BTC");
+  const [buyKey, setBuyKey] = useState("USDT");
+  const [inverted, setInverted] = useState(false);
   const [amountText, setAmountText] = useState("");
-  const [priceText, setPriceText] = useState("");
+  const [typedPrice, setTypedPrice] = useState<string | null>(null);
+  const [shift, setShift] = useState<number | null>(0);
   const [expiry, setExpiry] = useState<ExpiryChoice>("7d");
-  const [picking, setPicking] = useState<PickingSide | null>(null);
+  const [picking, setPicking] = useState<LimitPicking | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const wallet = useWallet(sharedCopy.wallet);
   const prices = useLivePrices();
   const orders = useOpenOrders();
-  const base = findToken(baseKey);
-  const quote = findToken(quoteKey);
-  const sell = side === "buy" ? quote : base;
-  const buy = side === "buy" ? base : quote;
+  const sell = findToken(sellKey);
+  const buy = findToken(buyKey);
+  const base = inverted ? buy : sell;
+  const quote = inverted ? sell : buy;
   const balance = useHiddenBalance(sell);
   const place = usePlaceOrder(() => {
     setAmountText("");
-    setPriceText("");
+    setTypedPrice(null);
+    setShift(0);
     onPlaced?.();
   });
 
-  let live: LivePrice = { status: "loading" };
-  if (prices.status === "failed") live = { status: "missing" };
-  else if (prices.status === "ready" && base && quote) {
+  let market: bigint | null = null;
+  if (prices.status === "ready" && base && quote) {
     const basePrice = priceOf(base, prices.prices);
     const quotePrice = priceOf(quote, prices.prices);
-    live =
-      basePrice && quotePrice
-        ? { status: "ready", price: pairPrice(basePrice, quotePrice) }
-        : { status: "missing" };
+    if (basePrice && quotePrice) market = pairPrice(basePrice, quotePrice);
   }
-
+  const shown =
+    typedPrice ?? (market !== null && shift !== null ? priceText(shiftPrice(market, shift)) : "");
+  const price = parseAmount(shown, PRICE_DECIMALS);
+  const hasPrice = price !== null && price > 0n;
+  const rate = hasPrice ? (inverted ? invertPrice(price) : price) : null;
   const amount = sell ? parseAmount(amountText, sell.decimals) : null;
-  const limitPrice = parseAmount(priceText, PRICE_UNIT_DECIMALS);
-  const hasPrice = limitPrice !== null && limitPrice > 0n;
   const expected =
-    sell && buy && amount && hasPrice
-      ? expectedOut({
-          amount,
-          limitPrice,
-          side,
-          sellDecimals: sell.decimals,
-          buyDecimals: buy.decimals,
-        })
+    sell && buy && amount && rate
+      ? expectedOut({ amount, rate, sellDecimals: sell.decimals, buyDecimals: buy.decimals })
       : null;
   const full = orders.status === "ready" && orders.items.length >= MAX_OPEN;
   const button = chooseFormButton({
@@ -89,31 +82,41 @@ export function useLimitForm(onPlaced?: () => void) {
   }
 
   function typePrice(text: string) {
-    if (isAmountInput(text)) setPriceText(text);
+    if (!isAmountInput(text)) return;
+    setTypedPrice(text);
+    setShift(null);
   }
 
-  function pickPercent(percent: number) {
-    if (live.status !== "ready") return;
-    setPriceText(plainAmount(shiftPrice(live.price, percent), PRICE_UNIT_DECIMALS));
+  function pickShift(percent: number) {
+    setTypedPrice(null);
+    setShift(percent);
   }
 
-  function switchSide(next: OrderSide) {
-    if (next === side) return;
-    setSide(next);
+  function flipPrice() {
+    setInverted(!inverted);
+    setTypedPrice(null);
+    setShift(0);
+  }
+
+  function flipTokens() {
+    setSellKey(buyKey);
+    setBuyKey(sellKey);
     setAmountText("");
-    setPriceText("");
+    setTypedPrice(null);
+    setShift(0);
   }
 
   function pick(token: AppToken) {
-    if (picking === "base") {
-      if (token.key === quoteKey) setQuoteKey(baseKey);
-      setBaseKey(token.key);
-    } else if (picking === "quote") {
-      if (token.key === baseKey) setBaseKey(quoteKey);
-      setQuoteKey(token.key);
+    if (picking === "sell") {
+      if (token.key === buyKey) setBuyKey(sellKey);
+      setSellKey(token.key);
+      setAmountText("");
+    } else if (picking === "buy") {
+      if (token.key === sellKey) setSellKey(buyKey);
+      setBuyKey(token.key);
     }
-    setAmountText("");
-    setPriceText("");
+    setTypedPrice(null);
+    setShift(0);
     setPicking(null);
   }
 
@@ -122,13 +125,12 @@ export function useLimitForm(onPlaced?: () => void) {
     else if (button.kind === "switch") wallet.switchNetwork();
     else if (button.kind === "reveal" && balance.status === "sealed") balance.reveal();
     else if (button.kind === "balance-failed" && balance.status === "failed") balance.retry();
-    else if (button.kind === "go" && sell && buy && amount && limitPrice) {
+    else if (button.kind === "go" && sell && buy && amount && rate) {
       place.start({
         sell,
         buy,
-        side,
         amount,
-        limitPrice,
+        rate,
         expiresAt: orderExpiry(BigInt(Math.floor(Date.now() / 1000)), expiry),
       });
     }
@@ -139,14 +141,16 @@ export function useLimitForm(onPlaced?: () => void) {
     buy,
     base,
     quote,
-    side,
-    switchSide,
+    inverted,
+    flipPrice,
+    flipTokens,
     amountText,
     typeAmount,
-    priceText,
+    shown,
     typePrice,
-    pickPercent,
-    live,
+    shift,
+    pickShift,
+    hasMarket: market !== null,
     expected,
     expiry,
     setExpiry,

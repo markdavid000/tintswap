@@ -1,42 +1,52 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encodeFunctionData, parseEventLogs, parseUnits } from "viem";
-import { PRICE, decrypt } from "../fixtures.js";
+import { encodeFunctionData, type Hex, parseEventLogs, parseUnits } from "viem";
+import { decrypt } from "../fixtures.js";
 import { now, ZERO } from "../helpers.js";
 import {
   type Account,
   balance,
   bitcoinUpdate,
+  createOrder,
   DAY,
-  fund,
+  decryptFlag,
   give,
   type Jobs,
   type OrderTerms,
-  orderData,
+  type Side,
   setBitcoin,
   setupJobs,
-  type Wrapper,
+  sorted,
+  traceOf,
 } from "../jobs.js";
 
-const SELL = 0;
-const BUY = 1;
 const MAX_HCU_PER_TX = 20_000_000;
 const MAX_HCU_DEPTH_PER_TX = 5_000_000;
+const UNIT = 10n ** 12n;
+
+function bitcoinLimit(s: Jobs, usd: bigint) {
+  const btcFirst = sorted(s, s.cbtc, s.cusdt).sellsA;
+  return btcFirst ? usd * UNIT : UNIT / usd;
+}
 
 async function place(
   s: Jobs,
   account: Account,
-  from: Wrapper,
-  amount: bigint,
-  terms: Partial<OrderTerms> = {}
+  side: Side,
+  terms: Partial<OrderTerms> & { usd?: bigint } = {}
 ) {
-  const data = await orderData(s, account, {
-    tokenOut: terms.tokenOut ?? s.cusdt.address,
-    side: terms.side ?? SELL,
+  return createOrder(s, account, side, {
     expiresAt: terms.expiresAt ?? (await now(s.env)) + DAY,
-    limitPrice: terms.limitPrice ?? PRICE("55000"),
+    limitPrice: terms.limitPrice ?? bitcoinLimit(s, terms.usd ?? 55_000n),
   });
-  return fund(s, from, account, s.orders.address, amount, data);
+}
+
+function sellBitcoin(s: Jobs, amount: bigint, extra: Partial<Side> = {}): Side {
+  return { sell: s.cbtc, buy: s.cusdt, amount, ...extra };
+}
+
+function buyBitcoin(s: Jobs, amount: bigint, extra: Partial<Side> = {}): Side {
+  return { sell: s.cusdt, buy: s.cbtc, amount, ...extra };
 }
 
 async function lastOrderId(s: Jobs) {
@@ -44,16 +54,13 @@ async function lastOrderId(s: Jobs) {
   return ids[ids.length - 1];
 }
 
-async function hidden(s: Jobs, orderId: bigint, who: `0x${string}`) {
+async function hidden(s: Jobs, orderId: bigint, who: Hex) {
   const order = await s.orders.read.orderOf([orderId]);
   return {
     amount: await decrypt(s.env, order.amount, s.orders.address, who),
     limit: await decrypt(s.env, order.limitPrice, s.orders.address, who),
-    filled: await s.env.fhevm.helpers.decryptBool({
-      ebool: order.filled,
-      contractAddress: s.orders.address,
-      userAddress: who,
-    }),
+    filled: await decryptFlag(s, order.filled, s.orders.address, who),
+    sellsA: await decryptFlag(s, order.sellsA, s.orders.address, who),
   };
 }
 
@@ -62,37 +69,45 @@ async function tryAt(s: Jobs, orderId: bigint, usd: string, account: Account) {
   return s.orders.write.tryFill([orderId, []], { account });
 }
 
+async function events(s: Jobs, hash: Hex) {
+  const receipt = await (await s.env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
+  return parseEventLogs({ abi: s.orders.abi, logs: receipt.logs });
+}
+
 void describe("TintLimitOrders", async () => {
   const s = await setupJobs();
   const { env, orders, cusdt, cbtc } = s;
   const { assertions } = env.viem;
   const alice = env.alice.account;
   const bob = env.bob.account;
+  const pair = sorted(s, cbtc, cusdt);
   await give(s, s.btc, cbtc, alice.address, parseUnits("0.1", 8));
   await give(s, s.usdt, cusdt, alice.address, parseUnits("100000", 6));
 
-  void it("books the amount that arrived and keeps amount, limit and outcome readable only by the owner", async () => {
-    await assertions.emit(place(s, alice, cbtc, 10_000n), orders, "OrderPlaced");
+  void it("books the amount that arrived and keeps amount, side, limit and outcome readable only by the owner", async () => {
+    const hash = await place(s, alice, sellBitcoin(s, 10_000n));
+    const [placed] = (await events(s, hash)).filter((log) => log.eventName === "OrderPlaced");
+    assert.deepEqual(
+      Object.keys(placed.args).sort(),
+      ["expiresAt", "orderId", "owner", "tokenA", "tokenB"].sort()
+    );
     const orderId = await lastOrderId(s);
     const order = await orders.read.orderOf([orderId]);
     assert.equal(order.owner.toLowerCase(), alice.address.toLowerCase());
-    assert.equal(order.side, SELL);
+    assert.equal(order.tokenA.toLowerCase(), pair.tokenA.address.toLowerCase());
+    assert.equal(order.tokenB.toLowerCase(), pair.tokenB.address.toLowerCase());
     assert.equal(order.open, true);
     assert.deepEqual(await hidden(s, orderId, alice.address), {
       amount: 10_000n,
-      limit: PRICE("55000"),
+      limit: bitcoinLimit(s, 55_000n),
       filled: false,
+      sellsA: pair.sellsA,
     });
     for (const reader of [bob.address, env.owner.account.address]) {
       await assert.rejects(decrypt(env, order.amount, orders.address, reader));
       await assert.rejects(decrypt(env, order.limitPrice, orders.address, reader));
-      await assert.rejects(
-        env.fhevm.helpers.decryptBool({
-          ebool: order.filled,
-          contractAddress: orders.address,
-          userAddress: reader,
-        })
-      );
+      await assert.rejects(decryptFlag(s, order.filled, orders.address, reader));
+      await assert.rejects(decryptFlag(s, order.sellsA, orders.address, reader));
     }
   });
 
@@ -101,18 +116,20 @@ void describe("TintLimitOrders", async () => {
     const usdtBefore = await balance(s, cusdt, alice.address);
     await assertions.emit(tryAt(s, orderId, "50000", bob), orders, "OrderTried");
     assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
-    assert.deepEqual(await hidden(s, orderId, alice.address), {
-      amount: 10_000n,
-      limit: PRICE("55000"),
-      filled: false,
-    });
+    assert.equal((await hidden(s, orderId, alice.address)).amount, 10_000n);
+    assert.equal((await hidden(s, orderId, alice.address)).filled, false);
   });
 
-  void it("fills once when the price crosses the limit and never again", async () => {
+  void it("fills once when the price crosses the limit, pays both tokens and never fills again", async () => {
     const orderId = await lastOrderId(s);
     const usdtBefore = await balance(s, cusdt, alice.address);
     const btcBefore = await balance(s, cbtc, alice.address);
-    await tryAt(s, orderId, "56000", bob);
+    const hash = await tryAt(s, orderId, "56000", bob);
+    const [tried] = (await events(s, hash)).filter((log) => log.eventName === "OrderTried");
+    const got = pair.sellsA ? tried.args.paidB : tried.args.paidA;
+    const other = pair.sellsA ? tried.args.paidA : tried.args.paidB;
+    assert.equal(await decrypt(env, got, cusdt.address, alice.address), 558_320_000n);
+    assert.equal(await decrypt(env, other, cbtc.address, alice.address), 0n);
     assert.equal(await balance(s, cusdt, alice.address), usdtBefore + 558_320_000n);
     assert.equal((await hidden(s, orderId, alice.address)).filled, true);
     assert.equal((await hidden(s, orderId, alice.address)).amount, 0n);
@@ -123,12 +140,9 @@ void describe("TintLimitOrders", async () => {
   });
 
   void it("fills a buy when the price falls to the limit", async () => {
-    await place(s, alice, cusdt, parseUnits("1000", 6), {
-      tokenOut: cbtc.address,
-      side: BUY,
-      limitPrice: PRICE("45000"),
-    });
+    await place(s, alice, buyBitcoin(s, parseUnits("1000", 6)), { usd: 45_000n });
     const orderId = await lastOrderId(s);
+    assert.equal((await hidden(s, orderId, alice.address)).sellsA, !pair.sellsA);
     const btcBefore = await balance(s, cbtc, alice.address);
     await tryAt(s, orderId, "46000", bob);
     assert.equal(await balance(s, cbtc, alice.address), btcBefore);
@@ -137,24 +151,44 @@ void describe("TintLimitOrders", async () => {
     await orders.write.cancel([orderId], { account: alice });
   });
 
+  void it("looks the same from outside whichever side it is on", async () => {
+    const sell = [await place(s, alice, sellBitcoin(s, 1_000n), { usd: 40_000n })];
+    const sellId = await lastOrderId(s);
+    const buy = [await place(s, alice, buyBitcoin(s, parseUnits("10", 6)), { usd: 60_000n })];
+    const buyId = await lastOrderId(s);
+    sell.push(await tryAt(s, sellId, "50000", bob));
+    buy.push(await tryAt(s, buyId, "50000", bob));
+    sell.push(await orders.write.cancel([sellId], { account: alice }));
+    buy.push(await orders.write.cancel([buyId], { account: alice }));
+    for (let i = 0; i < sell.length; i++) {
+      const sellTrace = await traceOf(s, sell[i]);
+      assert.ok(sellTrace.length > 0);
+      assert.deepEqual(sellTrace, await traceOf(s, buy[i]));
+    }
+  });
+
+  void it("returns a non-zero amount sent on the unused side in the same call", async () => {
+    const usdtBefore = await balance(s, cusdt, alice.address);
+    const btcBefore = await balance(s, cbtc, alice.address);
+    await place(s, alice, sellBitcoin(s, 700n, { wrongSide: parseUnits("50", 6) }));
+    const orderId = await lastOrderId(s);
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore - 700n);
+    assert.equal((await hidden(s, orderId, alice.address)).amount, 700n);
+    await orders.write.cancel([orderId], { account: alice });
+  });
+
   void it("keeps the order open when the pool cannot cover it", async () => {
-    await place(s, alice, cusdt, parseUnits("90000", 6), {
-      tokenOut: cbtc.address,
-      side: BUY,
-      limitPrice: PRICE("60000"),
-    });
+    await place(s, alice, buyBitcoin(s, parseUnits("90000", 6)), { usd: 60_000n });
     const orderId = await lastOrderId(s);
     const btcBefore = await balance(s, cbtc, alice.address);
     await tryAt(s, orderId, "50000", bob);
     assert.equal(await balance(s, cbtc, alice.address), btcBefore);
-    assert.deepEqual(await hidden(s, orderId, alice.address), {
-      amount: parseUnits("90000", 6),
-      limit: PRICE("60000"),
-      filled: false,
-    });
+    assert.equal((await hidden(s, orderId, alice.address)).amount, parseUnits("90000", 6));
+    assert.equal((await hidden(s, orderId, alice.address)).filled, false);
   });
 
-  void it("lets only the owner cancel before expiry, returns the rest, and stops after expiry", async () => {
+  void it("lets only the owner cancel before expiry, returns the rest in both tokens, and stops after expiry", async () => {
     const orderId = await lastOrderId(s);
     await assertions.revertWithCustomErrorWithArgs(
       orders.write.cancel([orderId], { account: bob }),
@@ -164,18 +198,16 @@ void describe("TintLimitOrders", async () => {
     );
     const usdtBefore = await balance(s, cusdt, alice.address);
     const hash = await orders.write.cancel([orderId], { account: alice });
-    const receipt = await (await env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
-    const [event] = parseEventLogs({
-      abi: orders.abi,
-      logs: receipt.logs,
-      eventName: "OrderCancelled",
-    });
+    const [event] = (await events(s, hash)).filter((log) => log.eventName === "OrderCancelled");
     assert.equal(event.args.orderId, orderId);
+    const returned = pair.sellsA ? event.args.returnedB : event.args.returnedA;
+    const other = pair.sellsA ? event.args.returnedA : event.args.returnedB;
     assert.equal(
-      await decrypt(env, event.args.returned, cusdt.address, alice.address),
+      await decrypt(env, returned, cusdt.address, alice.address),
       parseUnits("90000", 6)
     );
-    await assert.rejects(decrypt(env, event.args.returned, cusdt.address, bob.address));
+    assert.equal(await decrypt(env, other, cbtc.address, alice.address), 0n);
+    await assert.rejects(decrypt(env, returned, cusdt.address, bob.address));
     assert.equal(await balance(s, cusdt, alice.address), usdtBefore + parseUnits("90000", 6));
     await assertions.revertWithCustomErrorWithArgs(
       orders.write.cancel([orderId], { account: alice }),
@@ -190,7 +222,7 @@ void describe("TintLimitOrders", async () => {
       [orderId]
     );
     const expiresAt = (await now(env)) + 3600n;
-    await place(s, alice, cbtc, 100n, { expiresAt });
+    await place(s, alice, sellBitcoin(s, 100n), { expiresAt });
     const late = await lastOrderId(s);
     await env.networkHelpers.time.increase(3601);
     await assertions.revertWithCustomErrorWithArgs(
@@ -205,8 +237,8 @@ void describe("TintLimitOrders", async () => {
     assert.equal(await orders.read.openCountOf([alice.address]), 0n);
   });
 
-  void it("refreshes prices in the attempt, charges the price fee and refunds the rest", async () => {
-    await place(s, alice, cbtc, 100n);
+  void it("refreshes prices in the attempt, charges the price fee, refunds the rest and stays within limits", async () => {
+    const created = await place(s, alice, sellBitcoin(s, 100n));
     const orderId = await lastOrderId(s);
     const update = await bitcoinUpdate(s, "56000");
     const fee = await s.prices.read.pythUpdateFee([[update]]);
@@ -226,9 +258,14 @@ void describe("TintLimitOrders", async () => {
     const after = await client.getBalance({ address: bob.address });
     assert.equal(before - after - receipt.gasUsed * receipt.effectiveGasPrice, fee);
     assert.equal((await hidden(s, orderId, alice.address)).filled, true);
-    const { globalHCU, maxHCUDepth } = await env.fhevm.computeTransactionHCU(hash);
-    assert.ok(globalHCU <= MAX_HCU_PER_TX, `tryFill used ${globalHCU} HCU`);
-    assert.ok(maxHCUDepth <= MAX_HCU_DEPTH_PER_TX, `tryFill reached depth ${maxHCUDepth}`);
+    for (const [name, tx] of [
+      ["create", created],
+      ["tryFill", hash],
+    ] as const) {
+      const { globalHCU, maxHCUDepth } = await env.fhevm.computeTransactionHCU(tx);
+      assert.ok(globalHCU <= MAX_HCU_PER_TX, `${name} used ${globalHCU} HCU`);
+      assert.ok(maxHCUDepth <= MAX_HCU_DEPTH_PER_TX, `${name} reached depth ${maxHCUDepth}`);
+    }
     const caller = await env.viem.deployContract("RejectingCaller");
     await setBitcoin(s);
     const data = encodeFunctionData({
@@ -244,42 +281,42 @@ void describe("TintLimitOrders", async () => {
     await caller.write.forward([orders.address, data]);
   });
 
-  void it("refuses bad expiries, unlisted tokens, another account's limit and a fourth order", async () => {
+  void it("refuses bad expiries, unlisted tokens, pairs out of order, another account's inputs and a fourth order", async () => {
     const t = await now(env);
     await assertions.revertWithCustomError(
-      place(s, alice, cbtc, 1n, { expiresAt: t }),
+      place(s, alice, sellBitcoin(s, 1n), { expiresAt: t }),
       orders,
       "ExpiryOutOfRange"
     );
     await assertions.revertWithCustomError(
-      place(s, alice, cbtc, 1n, { expiresAt: t + 8n * DAY }),
+      place(s, alice, sellBitcoin(s, 1n), { expiresAt: t + 8n * DAY }),
       orders,
       "ExpiryOutOfRange"
     );
     await assertions.revertWithCustomErrorWithArgs(
-      place(s, alice, cbtc, 1n, { tokenOut: s.ceur.address }),
+      place(s, alice, { sell: cbtc, buy: s.ceur, amount: 1n }),
       orders,
       "TokenNotListed",
       [s.ceur.address]
     );
     await assertions.revertWithCustomErrorWithArgs(
-      place(s, alice, cbtc, 1n, { tokenOut: cbtc.address }),
+      place(
+        s,
+        alice,
+        sellBitcoin(s, 1n, {
+          tokens: { tokenA: pair.tokenB.address, tokenB: pair.tokenA.address },
+        })
+      ),
       orders,
-      "SameToken",
-      [cbtc.address]
+      "UnorderedPair",
+      [pair.tokenB.address, pair.tokenA.address]
     );
-    const data = await orderData(s, bob, {
-      tokenOut: cusdt.address,
-      side: SELL,
-      expiresAt: t + DAY,
-      limitPrice: 1n,
-    });
-    await assert.rejects(fund(s, cbtc, alice, orders.address, 1n, data));
-    await place(s, alice, cbtc, 1n);
-    await place(s, alice, cbtc, 1n);
+    await assert.rejects(place(s, alice, sellBitcoin(s, 1n, { encryptedBy: bob })));
+    await place(s, alice, sellBitcoin(s, 1n));
+    await place(s, alice, sellBitcoin(s, 1n));
     assert.equal(await orders.read.openCountOf([alice.address]), 3n);
     await assertions.revertWithCustomErrorWithArgs(
-      place(s, alice, cbtc, 1n),
+      place(s, alice, sellBitcoin(s, 1n)),
       orders,
       "TooManyActive",
       [alice.address, 3n]
@@ -298,13 +335,13 @@ void describe("TintLimitOrders limits and administration", async () => {
     const accounts = wallets.slice(1, 11).map((wallet) => wallet.account);
     for (const account of accounts) {
       await give(s, s.btc, cbtc, account.address, parseUnits("0.001", 8));
-      for (let i = 0; i < 3; i++) await place(s, account, cbtc, 1n);
+      for (let i = 0; i < 3; i++) await place(s, account, sellBitcoin(s, 1n));
     }
     assert.equal((await orders.read.openOrders()).length, 30);
     const extra = wallets[11].account;
     await give(s, s.btc, cbtc, extra.address, parseUnits("0.001", 8));
     await assertions.revertWithCustomErrorWithArgs(
-      place(s, extra, cbtc, 1n),
+      place(s, extra, sellBitcoin(s, 1n)),
       orders,
       "TooManyInTotal",
       [30n]
@@ -319,7 +356,11 @@ void describe("TintLimitOrders limits and administration", async () => {
       "OwnableUnauthorizedAccount"
     );
     await orders.write.pause();
-    await assertions.revertWithCustomError(place(s, alice, cbtc, 1n), orders, "EnforcedPause");
+    await assertions.revertWithCustomError(
+      place(s, alice, sellBitcoin(s, 1n)),
+      orders,
+      "EnforcedPause"
+    );
     const [orderId] = await orders.read.openOrders();
     await assertions.revertWithCustomError(
       orders.write.tryFill([orderId, []]),
@@ -338,7 +379,7 @@ void describe("TintLimitOrders limits and administration", async () => {
 
   void it("starts with a pool, upgrades only by the owner and reports its version", async () => {
     assert.equal((await orders.read.pool()).toLowerCase(), s.pool.address.toLowerCase());
-    assert.equal(await orders.read.version(), "1.1.0");
+    assert.equal(await orders.read.version(), "2.0.0");
     await assert.rejects(
       env.api.deployProxy("TintLimitOrders", [env.owner.account.address, ZERO], { kind: "uups" })
     );
@@ -360,14 +401,15 @@ void describe("TintLimitOrders limits and administration", async () => {
 
 void describe("TintLimitOrders clean-up", async () => {
   const s = await setupJobs();
-  const { env, orders, cbtc } = s;
+  const { env, orders, cbtc, cusdt } = s;
   const { assertions } = env.viem;
   const alice = env.alice.account;
   const bob = env.bob.account;
+  const pair = sorted(s, cbtc, cusdt);
   await give(s, s.btc, cbtc, alice.address, parseUnits("0.1", 8));
 
   void it("lets the contract owner cancel any order and always returns the rest to the order owner", async () => {
-    await place(s, alice, cbtc, 5_000n);
+    await place(s, alice, sellBitcoin(s, 5_000n));
     const orderId = await lastOrderId(s);
     await assertions.revertWithCustomErrorWithArgs(
       orders.write.cancel([orderId], { account: bob }),
@@ -377,17 +419,11 @@ void describe("TintLimitOrders clean-up", async () => {
     );
     const before = await balance(s, cbtc, alice.address);
     const hash = await orders.write.cancel([orderId]);
-    const receipt = await (await env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
-    const [event] = parseEventLogs({
-      abi: orders.abi,
-      logs: receipt.logs,
-      eventName: "OrderCancelled",
-    });
+    const [event] = (await events(s, hash)).filter((log) => log.eventName === "OrderCancelled");
     assert.equal(event.args.caller.toLowerCase(), env.owner.account.address.toLowerCase());
-    assert.equal(await decrypt(env, event.args.returned, cbtc.address, alice.address), 5_000n);
-    await assert.rejects(
-      decrypt(env, event.args.returned, cbtc.address, env.owner.account.address)
-    );
+    const returned = pair.sellsA ? event.args.returnedA : event.args.returnedB;
+    assert.equal(await decrypt(env, returned, cbtc.address, alice.address), 5_000n);
+    await assert.rejects(decrypt(env, returned, cbtc.address, env.owner.account.address));
     assert.equal(await balance(s, cbtc, alice.address), before + 5_000n);
     assert.equal(await orders.read.openCountOf([alice.address]), 0n);
   });

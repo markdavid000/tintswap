@@ -53,7 +53,7 @@ async function planJobs(publicClient: PublicClient, plans: Address, now: bigint)
       functionName: "planOf",
       args: [id],
     });
-    const tokens = [plan.tokenIn, plan.tokenOut];
+    const tokens = [plan.tokenA, plan.tokenB];
     if (now > plan.endsAt) jobs.push({ kind: "close-plan", id, tokens });
     else if (now >= plan.nextRunAt) jobs.push({ kind: "run", id, tokens });
   }
@@ -74,7 +74,7 @@ async function orderJobs(publicClient: PublicClient, orders: Address, now: bigin
       functionName: "orderOf",
       args: [id],
     });
-    const tokens = [order.tokenIn, order.tokenOut];
+    const tokens = [order.tokenA, order.tokenB];
     jobs.push({ kind: now > order.expiresAt ? "close-order" : "try", id, tokens });
   }
   return jobs;

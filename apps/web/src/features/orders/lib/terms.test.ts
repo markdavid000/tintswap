@@ -1,124 +1,57 @@
-import { decodeAbiParameters, pad } from "viem";
 import { describe, expect, it } from "vitest";
 import {
-  encodeOrderTerms,
-  encodePlanTerms,
   expectedOut,
   formatPrice,
+  hiddenPair,
+  invertPrice,
+  limitForPair,
   pairPrice,
+  priceText,
+  rateFromLimit,
   shiftPrice,
-  sideFromCode,
+  sideAmounts,
 } from "./terms";
 
-const BTC_HIDDEN = "0xcdfa0c3bF681e60aDAaE4b711d76Ebe743174cc1";
+const LOW = "0x1000000000000000000000000000000000000001";
+const HIGH = "0xf000000000000000000000000000000000000002";
+const UNIT = 10n ** 12n;
 
-describe("order and plan terms", () => {
-  it("encodes order terms in the order the orders book decodes them", () => {
-    const data = encodeOrderTerms({
-      limitPrice: pad("0x0b"),
-      tokenOut: BTC_HIDDEN,
-      expiresAt: 100n,
-      side: "sell",
-      proof: "0x1234",
-    });
-    const [terms] = decodeAbiParameters(
-      [
-        {
-          type: "tuple",
-          components: [
-            { name: "limitPrice", type: "bytes32" },
-            { name: "tokenOut", type: "address" },
-            { name: "expiresAt", type: "uint64" },
-            { name: "side", type: "uint8" },
-            { name: "proof", type: "bytes" },
-          ],
-        },
-      ],
-      data
-    );
-    expect(terms).toEqual({
-      limitPrice: pad("0x0b"),
-      tokenOut: BTC_HIDDEN,
-      expiresAt: 100n,
-      side: 0,
-      proof: "0x1234",
-    });
+describe("hidden pair terms", () => {
+  it("always sends the lower address first and hides which one is sold", () => {
+    expect(hiddenPair(LOW, HIGH)).toEqual({ tokenA: LOW, tokenB: HIGH, sellsA: true });
+    expect(hiddenPair(HIGH, LOW)).toEqual({ tokenA: LOW, tokenB: HIGH, sellsA: false });
+    expect(() => hiddenPair(LOW, LOW)).toThrow();
   });
 
-  it("encodes plan terms in the order the plans book decodes them", () => {
-    const data = encodePlanTerms({
-      tokenOut: BTC_HIDDEN,
-      interval: 3_600n,
-      endsAt: 200n,
-      amountPerRun: pad("0x0c"),
-      proof: "0x99",
-    });
-    const [terms] = decodeAbiParameters(
-      [
-        {
-          type: "tuple",
-          components: [
-            { name: "tokenOut", type: "address" },
-            { name: "interval", type: "uint64" },
-            { name: "endsAt", type: "uint64" },
-            { name: "amountPerRun", type: "bytes32" },
-            { name: "proof", type: "bytes" },
-          ],
-        },
-      ],
-      data
-    );
-    expect(terms).toEqual({
-      tokenOut: BTC_HIDDEN,
-      interval: 3_600n,
-      endsAt: 200n,
-      amountPerRun: pad("0x0c"),
-      proof: "0x99",
-    });
+  it("puts the real amount on the sold side and zero on the other", () => {
+    expect(sideAmounts(true, 25n)).toEqual([25n, 0n]);
+    expect(sideAmounts(false, 25n)).toEqual([0n, 25n]);
   });
 
-  it("reads the side code back", () => {
-    expect(sideFromCode(0)).toBe("sell");
-    expect(sideFromCode(1)).toBe("buy");
+  it("turns the price of the sold token into the price of the first token and back", () => {
+    const rate = 95_000n * UNIT;
+    expect(limitForPair(true, rate)).toBe(rate);
+    expect(limitForPair(false, rate)).toBe(invertPrice(rate));
+    expect(rateFromLimit(false, limitForPair(false, 4n * UNIT))).toBe(4n * UNIT);
+    expect(invertPrice(0n)).toBe(0n);
   });
 
-  it("prices one base token in quote tokens with 8 decimals", () => {
-    expect(pairPrice(5_000_000_000_000n, 100_000_000n)).toBe(5_000_000_000_000n);
-    expect(pairPrice(100_000_000n, 5_000_000_000_000n)).toBe(2_000n);
-  });
-
-  it("shifts a price by whole percents", () => {
-    expect(shiftPrice(10_000n, 5)).toBe(10_500n);
-    expect(shiftPrice(10_000n, -10)).toBe(9_000n);
-  });
-
-  it("estimates what a filled order brings in", () => {
+  it("works out the pair price, shifts and what you get", () => {
+    expect(pairPrice(9_500_000_000_000n, 100_000_000n)).toBe(95_000n * UNIT);
+    expect(shiftPrice(100n * UNIT, 5)).toBe(105n * UNIT);
     expect(
-      expectedOut({
-        amount: 50_000_000n,
-        limitPrice: 5_000_000_000_000n,
-        side: "sell",
-        sellDecimals: 6,
-        buyDecimals: 6,
-      })
-    ).toBe(2_500_000_000_000n);
+      expectedOut({ amount: 50_000_000n, rate: 95_000n * UNIT, sellDecimals: 8, buyDecimals: 6 })
+    ).toBe(47_500_000_000n);
     expect(
-      expectedOut({
-        amount: 1_000_000_000n,
-        limitPrice: 4_500_000_000_000n,
-        side: "buy",
-        sellDecimals: 6,
-        buyDecimals: 6,
-      })
-    ).toBe(22_222n);
-    expect(
-      expectedOut({ amount: 1n, limitPrice: 0n, side: "buy", sellDecimals: 6, buyDecimals: 6 })
-    ).toBe(0n);
+      expectedOut({ amount: 250_000_000n, rate: UNIT / 100n, sellDecimals: 6, buyDecimals: 8 })
+    ).toBe(250_000_000n);
   });
 
-  it("shows prices with 2 decimals above one and 8 below", () => {
-    expect(formatPrice(9_512_345_000_000n)).toBe("95,123.45");
-    expect(formatPrice(100_000_000n)).toBe("1");
-    expect(formatPrice(1_050n)).toBe("0.0000105");
+  it("shows prices with a handful of digits", () => {
+    expect(formatPrice(95_000n * UNIT)).toBe("95,000");
+    expect(formatPrice(1_234_567_000_000n)).toBe("1.23456");
+    expect(priceText(95_000_500_000_000_000n)).toBe("95000.5");
+    expect(priceText(invertPrice(95_000n * UNIT))).toBe("0.0000105263");
+    expect(priceText(0n)).toBe("0");
   });
 });

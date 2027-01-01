@@ -4,7 +4,6 @@ import { useState } from "react";
 import { sharedCopy } from "@/components/shared/copy";
 import { type AppToken, findToken } from "@/config/tokens";
 import { useHiddenBalance } from "@/hooks/use-hidden-balance";
-import { useNow } from "@/hooks/use-now";
 import { useWallet } from "@/hooks/use-wallet";
 import { isAmountInput, parseAmount } from "@/lib/amount";
 import { chooseFormButton } from "../lib/form-button";
@@ -32,7 +31,6 @@ export function usePlanForm(onCreated?: () => void) {
   const [picking, setPicking] = useState<PlanPicking | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const wallet = useWallet(sharedCopy.wallet);
-  const now = useNow();
   const plans = useActivePlans();
   const sell = findToken(sellKey);
   const buy = findToken(buyKey);
@@ -46,7 +44,6 @@ export function usePlanForm(onCreated?: () => void) {
   const runs = parseRuns(runsText);
   const total = perBuy !== null && runs !== null ? planBudget(perBuy, runs) : null;
   const seconds = INTERVAL_SECONDS[interval];
-  const lastRunAt = runs !== null && now > 0n ? now + seconds * BigInt(runs - 1) : null;
   const full = plans.status === "ready" && plans.items.length >= MAX_ACTIVE;
   const button = chooseFormButton({
     sell,
@@ -111,7 +108,6 @@ export function usePlanForm(onCreated?: () => void) {
     interval,
     pickInterval,
     total,
-    lastRunAt,
     balance,
     button,
     press,
