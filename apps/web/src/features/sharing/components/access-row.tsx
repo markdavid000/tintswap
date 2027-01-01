@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import type { Address } from "viem";
 import { AddressAvatar } from "@/components/shared/address-avatar";
 import { Button } from "@/components/ui/button";
@@ -30,18 +31,17 @@ export function AccessRow({ owner, delegate, onForget }: AccessRowProps) {
 
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-[16px] px-3 py-3 hover:bg-surface-2">
-      <AddressAvatar address={delegate} className="size-9 shrink-0" />
+      <AddressAvatar address={delegate} className="size-10 shrink-0" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-mono text-sm font-semibold">
+        <span className="block truncate font-mono text-base font-semibold">
           {shortAddress(delegate)}
         </span>
         <span
           aria-live="polite"
-          className={
-            state.status === "active"
-              ? "block text-xs text-success"
-              : "block text-xs text-muted-foreground"
-          }
+          className={cn(
+            "block text-sm",
+            state.status === "active" ? "text-success" : "text-muted-foreground"
+          )}
         >
           {detail}
         </span>

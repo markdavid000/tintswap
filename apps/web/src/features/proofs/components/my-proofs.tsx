@@ -11,12 +11,11 @@ interface MyProofsProps {
 }
 
 const panel =
-  "rounded-[24px] bg-surface px-5 py-6 text-center text-sm text-muted-foreground shadow-card";
+  "rounded-[24px] bg-surface px-5 py-8 text-center text-base text-muted-foreground shadow-card";
 
 export function MyProofs({ mine, copied, onCopy }: MyProofsProps) {
   return (
     <section aria-label={proofsCopy.mineTitle} className="flex flex-col gap-3">
-      <h2 className="px-2 text-xl font-semibold">{proofsCopy.mineTitle}</h2>
       {(mine.status === "none" || (mine.status === "ready" && mine.proofs.length === 0)) && (
         <p className={panel}>{proofsCopy.mineEmpty}</p>
       )}
@@ -36,7 +35,7 @@ export function MyProofs({ mine, copied, onCopy }: MyProofsProps) {
         </div>
       )}
       {mine.status === "ready" && mine.proofs.length > 0 && (
-        <ul className="rounded-[24px] bg-surface p-2 shadow-card">
+        <ul className="flex flex-col gap-1 rounded-[24px] bg-surface p-2 shadow-card">
           {mine.proofs.map((proof) => (
             <ProofRow
               key={proof.id.toString()}

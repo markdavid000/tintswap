@@ -4,11 +4,12 @@ import { InfoCircleIcon } from "@/components/ui/icons";
 
 interface InfoNoteProps {
   children: ReactNode;
+  icon?: ReactNode;
   role?: "status" | "note";
   className?: string;
 }
 
-export function InfoNote({ children, role = "note", className }: InfoNoteProps) {
+export function InfoNote({ children, icon, role = "note", className }: InfoNoteProps) {
   return (
     <p
       role={role}
@@ -17,7 +18,9 @@ export function InfoNote({ children, role = "note", className }: InfoNoteProps) 
         className
       )}
     >
-      <InfoCircleIcon className="mt-0.5 size-5 shrink-0" />
+      <span aria-hidden className="mt-0.5 flex size-5 shrink-0 items-center justify-center">
+        {icon ?? <InfoCircleIcon className="size-5" />}
+      </span>
       <span>{children}</span>
     </p>
   );

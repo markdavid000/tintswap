@@ -68,6 +68,20 @@ describe("SharingPage", () => {
     expect(state.switchNetwork).toHaveBeenCalled();
   });
 
+  it("opens on one clear share action, with what was shared with me on a second tab", () => {
+    render(<SharingPage />);
+    expect(screen.getByRole("radio", { name: sharingCopy.tabs.give })).toBeChecked();
+    const form = screen.getByRole("region", { name: sharingCopy.give.title });
+    expect(within(form).getByText(sharingCopy.give.note)).toBeInTheDocument();
+    expect(
+      within(form).getByRole("radio", { name: sharingCopy.give.durations.month })
+    ).toBeChecked();
+    expect(screen.getByRole("region", { name: sharingCopy.give.listTitle })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: sharingCopy.tabs.received }));
+    expect(screen.getByRole("region", { name: sharingCopy.received.title })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: sharingCopy.give.title })).not.toBeInTheDocument();
+  });
+
   it("guides the address, shares for the chosen time and lists the wallet", async () => {
     render(<SharingPage />);
     expect(screen.getByText(sharingCopy.give.listEmpty)).toBeInTheDocument();
@@ -90,7 +104,7 @@ describe("SharingPage", () => {
     expect(window.localStorage.getItem(sharedListKey(ME))).toBe(ACCOUNTANT);
     const list = screen.getByRole("region", { name: sharingCopy.give.listTitle });
     expect(within(list).getByText("0x8B42…57f2")).toBeInTheDocument();
-    expect(within(list).getByText(/Can see your balances until/)).toBeInTheDocument();
+    expect(within(list).getByText(/^Until /)).toBeInTheDocument();
   });
 
   it("removes access from the list", async () => {
@@ -107,7 +121,7 @@ describe("SharingPage", () => {
     window.localStorage.setItem(sharedListKey(ME), ACCOUNTANT);
     state.status = { isActive: false, expiryTimestamp: 1_700_000_000n };
     render(<SharingPage />);
-    expect(screen.getByText(/Access ended on/)).toBeInTheDocument();
+    expect(screen.getByText(/^Ended /)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: sharingCopy.access.forget }));
     expect(state.revoke).not.toHaveBeenCalled();
     expect(screen.getByText(sharingCopy.give.listEmpty)).toBeInTheDocument();
@@ -140,5 +154,30 @@ describe("SharingPage", () => {
     expect(
       screen.getByRole("button", { name: sharingCopy.received.button.noAccess })
     ).toBeDisabled();
+  });
+
+  it("shortens a large shared balance, keeping the full amount on hover", async () => {
+    state.codes = { status: "ready", held: [{ token: usdt, code: CODE }] };
+    state.reveal.mockResolvedValue({ [CODE]: 1_500_000_000_000n });
+    render(<SharingPage />);
+    fireEvent.click(screen.getByRole("radio", { name: sharingCopy.tabs.received }));
+    fireEvent.change(screen.getByLabelText(sharingCopy.received.addressLabel), {
+      target: { value: ACCOUNTANT },
+    });
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: sharingCopy.received.button.reveal }))
+    );
+    expect(screen.getByText("1.5M")).toBeInTheDocument();
+    expect(screen.getByTitle("1,500,000")).toBeInTheDocument();
+  });
+
+  it("says when a wallet holds no hidden tokens", () => {
+    state.codes = { status: "ready", held: [] };
+    render(<SharingPage />);
+    fireEvent.click(screen.getByRole("radio", { name: sharingCopy.tabs.received }));
+    fireEvent.change(screen.getByLabelText(sharingCopy.received.addressLabel), {
+      target: { value: ACCOUNTANT },
+    });
+    expect(screen.getByText(sharingCopy.received.holdsNothing)).toBeInTheDocument();
   });
 });
