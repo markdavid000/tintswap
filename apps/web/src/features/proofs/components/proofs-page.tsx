@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { WalletCheckingPill } from "@/components/shared/wallet-checking";
 import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,8 @@ export function ProofsPage() {
         </Notice>
       )}
 
+      {page.available && state.status === "loading" && <WalletCheckingPill className="w-full" />}
+
       {page.available && connected && (
         <Segmented
           label={proofsCopy.tabsLabel}
@@ -73,7 +76,7 @@ export function ProofsPage() {
               onPress={page.press}
             />
           )}
-          {(state.status === "disconnected" || state.status === "loading") && (
+          {state.status === "disconnected" && (
             <Notice>
               <p className="text-lg font-semibold text-foreground">{proofsCopy.connectTitle}</p>
               <Button onClick={() => page.setConnectOpen(true)}>{proofsCopy.connect}</Button>

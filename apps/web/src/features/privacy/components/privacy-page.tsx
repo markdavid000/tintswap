@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { WalletCheckingPanel } from "@/components/shared/wallet-checking";
 import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
 import { privacyCopy } from "../copy";
@@ -47,7 +48,9 @@ export function PrivacyPage() {
       >
         {page.tab === "who" && <WhoSeesTable />}
 
-        {page.tab !== "who" && (status === "disconnected" || status === "loading") && (
+        {page.tab !== "who" && status === "loading" && <WalletCheckingPanel />}
+
+        {page.tab !== "who" && status === "disconnected" && (
           <Notice>
             <p className="text-lg font-semibold text-foreground">{privacyCopy.connectTitle}</p>
             <Button onClick={() => page.setConnectOpen(true)}>{privacyCopy.connect}</Button>

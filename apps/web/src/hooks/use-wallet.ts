@@ -5,6 +5,7 @@ import { appChain } from "@/config/chain";
 import { GUEST_CONNECTOR_ID } from "@/lib/guest-connector";
 import { useAction } from "./use-action";
 import { type GuestCopy, useGuestAccount } from "./use-guest-account";
+import { useWalletChecking } from "./use-wallet-checking";
 
 export interface WalletOption {
   id: string;
@@ -35,6 +36,7 @@ interface WalletCopy {
 
 export function useWallet(copy: WalletCopy) {
   const connection = useConnection();
+  const checking = useWalletChecking();
   const connectors = useConnectors();
   const { mutateAsync: connectAsync } = useConnect();
   const { mutateAsync: switchAsync } = useSwitchChain();
@@ -84,7 +86,7 @@ export function useWallet(copy: WalletCopy) {
   }));
 
   let state: WalletState;
-  if (connection.status === "connecting" || connection.status === "reconnecting") {
+  if (checking) {
     state = { status: "loading" };
   } else if (connection.status === "connected" && connection.address) {
     state =

@@ -7,12 +7,14 @@ import type { ShareDuration } from "../lib/durations";
 import { useGrantAccess } from "./use-grant-access";
 import { useSharedList } from "./use-shared-list";
 
-export type ShareButton = "enter-address" | "bad-address" | "connect" | "switch" | "self" | "share";
+export type ShareButton =
+  "enter-address" | "bad-address" | "checking-wallet" | "connect" | "switch" | "self" | "share";
 
 function chooseShareButton(to: string, wallet: WalletState): ShareButton {
   if (to === "") return "enter-address";
   if (!isAddress(to, { strict: false })) return "bad-address";
-  if (wallet.status === "loading" || wallet.status === "disconnected") return "connect";
+  if (wallet.status === "loading") return "checking-wallet";
+  if (wallet.status === "disconnected") return "connect";
   if (wallet.status === "wrong-network") return "switch";
   if (isAddressEqual(wallet.address, to)) return "self";
   return "share";

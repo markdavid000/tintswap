@@ -70,6 +70,7 @@ export const sharedCopy = {
     disconnecting: "Disconnecting…",
     disconnected: "Wallet disconnected",
     confirmInWallet: "Confirm in your wallet",
+    checking: "Checking your wallet…",
     guest: {
       try: "Try without a wallet",
       note: "A throwaway test account with free test BNB, kept only in this browser.",

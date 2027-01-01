@@ -32,6 +32,10 @@ describe("chooseFormButton", () => {
     expect(chooseFormButton({ ...READY, wallet: "wrong-network" }).kind).toBe("switch");
   });
 
+  it("waits for the wallet to come back after a reload instead of asking to connect", () => {
+    expect(chooseFormButton({ ...READY, wallet: "loading" }).kind).toBe("checking-wallet");
+  });
+
   it("follows the hidden balance", () => {
     expect(
       chooseFormButton({

@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { trackWalletSession } from "@/lib/wallet-session";
 import { useWallet } from "./use-wallet";
 
 const copy = {
@@ -33,6 +34,7 @@ const wagmi = vi.hoisted(() => ({
   connect: vi.fn(() => Promise.resolve({ accounts: [], chainId: 97 })),
   disconnect: vi.fn(() => Promise.resolve()),
   switchChain: vi.fn(() => Promise.resolve()),
+  config: {},
   connection: { status: "disconnected" } as {
     status: string;
     address?: string;
@@ -44,6 +46,7 @@ const wagmi = vi.hoisted(() => ({
 vi.mock("@/lib/notify", () => ({ notify }));
 vi.mock("@/lib/fee-drip", () => ({ requestFeeDrip: vi.fn() }));
 vi.mock("wagmi", () => ({
+  useConfig: () => wagmi.config,
   useConnection: () => wagmi.connection,
   useConnectors: () => [
     { id: "io.metamask", name: "MetaMask", icon: undefined },
@@ -63,6 +66,7 @@ async function settle() {
 describe("useWallet", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    wagmi.config = {};
     wagmi.connection = { status: "disconnected" };
     Object.values(notify).forEach((fn) => fn.mockClear());
   });
@@ -122,5 +126,75 @@ describe("useWallet", () => {
       expect.objectContaining({ connector: expect.objectContaining({ id: "tintswap-guest" }) })
     );
     expect(notify.success).toHaveBeenCalledWith(copy.guest.started, { id: "guest-start" });
+  });
+
+  describe("before the wallet has come back after a reload", () => {
+    type Status = "connected" | "connecting" | "disconnected" | "reconnecting";
+
+    function pendingSession() {
+      let report: (status: Status) => void = () => {};
+      const config = {
+        subscribe: (_select: unknown, listener: (status: Status) => void) => {
+          report = listener;
+          return () => {};
+        },
+      };
+      trackWalletSession(config);
+      wagmi.config = config;
+      return (status: Status) => act(() => report(status));
+    }
+
+    it("reports loading, not disconnected, while wagmi has not tried to reconnect yet", () => {
+      pendingSession();
+      const { result } = renderHook(() => useWallet(copy));
+      expect(result.current.state).toEqual({ status: "loading" });
+    });
+
+    it("keeps loading while wagmi reconnects", () => {
+      const report = pendingSession();
+      const { result } = renderHook(() => useWallet(copy));
+      wagmi.connection = { status: "reconnecting" };
+      report("reconnecting");
+      expect(result.current.state).toEqual({ status: "loading" });
+    });
+
+    it("says disconnected once the reconnect found no wallet", () => {
+      const report = pendingSession();
+      const { result } = renderHook(() => useWallet(copy));
+      report("connecting");
+      report("disconnected");
+      expect(result.current.state).toEqual({ status: "disconnected" });
+    });
+
+    it("shows the address once the reconnect brought the wallet back", () => {
+      const report = pendingSession();
+      const { result } = renderHook(() => useWallet(copy));
+      wagmi.connection = {
+        status: "connected",
+        address: "0x00000000000000000000000000000000000000a1",
+        chainId: 97,
+        connector: { id: "io.metamask", name: "MetaMask" },
+      };
+      report("connected");
+      expect(result.current.state).toEqual({
+        status: "connected",
+        address: "0x00000000000000000000000000000000000000a1",
+      });
+    });
+
+    it("brings the test account back the same way", () => {
+      const report = pendingSession();
+      const { result } = renderHook(() => useWallet(copy));
+      expect(result.current.state).toEqual({ status: "loading" });
+      wagmi.connection = {
+        status: "connected",
+        address: "0x00000000000000000000000000000000000000a1",
+        chainId: 97,
+        connector: { id: "tintswap-guest", name: "Test account" },
+      };
+      report("connected");
+      expect(result.current.isGuest).toBe(true);
+      expect(result.current.state.status).toBe("connected");
+    });
   });
 });
