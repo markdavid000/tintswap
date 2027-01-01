@@ -28,12 +28,12 @@ describe("useCopy", () => {
     const writeText = vi.fn(() => Promise.resolve());
     stubClipboard(writeText);
     const { result } = renderHook(() => useCopy());
-    await act(async () => result.current.copy("pool", ADDRESS, developersCopy.copied));
+    await act(async () => result.current.copy(ADDRESS, developersCopy.copied));
     expect(writeText).toHaveBeenCalledWith(ADDRESS);
     expect(notify.success).toHaveBeenCalledWith(developersCopy.copied, { id: "developers-copy" });
-    expect(result.current.copied).toBe("pool");
+    expect(result.current.copied).toBe(true);
     act(() => vi.advanceTimersByTime(1_500));
-    expect(result.current.copied).toBeNull();
+    expect(result.current.copied).toBe(false);
   });
 
   it("says so when the browser refuses to copy", async () => {
@@ -41,11 +41,11 @@ describe("useCopy", () => {
       Promise.reject(new DOMException("Document is not focused.", "NotAllowedError"))
     );
     const { result } = renderHook(() => useCopy());
-    await act(async () => result.current.copy("pool", ADDRESS, developersCopy.copied));
+    await act(async () => result.current.copy(ADDRESS, developersCopy.copied));
     expect(notify.success).not.toHaveBeenCalled();
     expect(notify.error).toHaveBeenCalledWith(developersCopy.copyFailed, {
       id: "developers-copy",
     });
-    expect(result.current.copied).toBeNull();
+    expect(result.current.copied).toBe(false);
   });
 });
