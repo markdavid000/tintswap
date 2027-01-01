@@ -71,6 +71,10 @@ export const sharedCopy = {
     disconnected: "Wallet disconnected",
     confirmInWallet: "Confirm in your wallet",
     checking: "Checking your wallet…",
+    stepByStep: "Confirm step by step",
+    stepByStepInfo: "About confirming step by step",
+    stepByStepTip:
+      "Your wallet can do this in one confirmation by switching your account to a smart account. Prefer not to? Confirm each part on its own instead.",
     guest: {
       try: "Try without a wallet",
       note: "A throwaway test account with free test BNB, kept only in this browser.",

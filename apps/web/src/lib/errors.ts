@@ -1,10 +1,12 @@
 import {
+  AtomicReadyWalletRejectedUpgradeError,
   BaseError,
   ContractFunctionRevertedError,
   HttpRequestError,
   InsufficientFundsError,
   TimeoutError,
   UserRejectedRequestError,
+  WaitForCallsStatusTimeoutError,
 } from "viem";
 import { errorCopy } from "./copy";
 
@@ -67,13 +69,23 @@ export function explainProblem(error: unknown): ActionProblem {
       reverted instanceof ContractFunctionRevertedError ? reverted.data?.errorName : undefined;
     const refusal = errorName ? errorCopy.refusals[errorName] : undefined;
     if (refusal) return { kind: "refused", reason: refusal };
-    if (error.walk((cause) => cause instanceof UserRejectedRequestError)) {
+    if (
+      error.walk(
+        (cause) =>
+          cause instanceof UserRejectedRequestError ||
+          cause instanceof AtomicReadyWalletRejectedUpgradeError
+      )
+    ) {
       return { kind: "cancelled", reason: errorCopy.cancelled };
     }
     if (error.walk((cause) => cause instanceof InsufficientFundsError)) {
       return { kind: "failed", reason: errorCopy.needsBnb };
     }
-    if (error.walk((cause) => cause instanceof TimeoutError)) {
+    if (
+      error.walk(
+        (cause) => cause instanceof TimeoutError || cause instanceof WaitForCallsStatusTimeoutError
+      )
+    ) {
       return { kind: "unsure", reason: errorCopy.mayStillLand };
     }
     if (error.walk((cause) => cause instanceof HttpRequestError)) {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  AtomicReadyWalletRejectedUpgradeError,
   BaseError,
   ContractFunctionRevertedError,
   InsufficientFundsError,
   UserRejectedRequestError,
+  WaitForCallsStatusTimeoutError,
   encodeErrorResult,
   parseAbi,
 } from "viem";
@@ -26,6 +28,20 @@ describe("explainProblem", () => {
     expect(explainProblem({ code: 4001 })).toEqual({
       kind: "cancelled",
       reason: errorCopy.cancelled,
+    });
+  });
+
+  it("treats turning down the smart account switch as a cancel", () => {
+    const declined = new BaseError("wrapped", {
+      cause: new AtomicReadyWalletRejectedUpgradeError(new Error("x")),
+    });
+    expect(explainProblem(declined)).toEqual({ kind: "cancelled", reason: errorCopy.cancelled });
+  });
+
+  it("says a batch that took too long may still land", () => {
+    expect(explainProblem(new WaitForCallsStatusTimeoutError({ id: "0x1" }))).toEqual({
+      kind: "unsure",
+      reason: errorCopy.mayStillLand,
     });
   });
 

@@ -186,7 +186,8 @@ describe("SwapCard with BNB Chain tokens", () => {
     fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
     fireEvent.click(screen.getByRole("button", { name: swapCopy.review.confirm }));
     expect(state.swapStart).toHaveBeenCalledWith(
-      expect.objectContaining({ from: "visible", amount: 2_000_000n })
+      expect.objectContaining({ from: "visible", amount: 2_000_000n }),
+      "auto"
     );
   });
 

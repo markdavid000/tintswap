@@ -7,6 +7,7 @@ import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
 import { InfoTip } from "@/components/shared/info-tip";
 import { Segmented } from "@/components/shared/segmented";
+import { StepByStep } from "@/components/shared/step-by-step";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -279,11 +280,12 @@ export function ShieldCard() {
             !ACTIVE.has(card.button.kind) ||
             (card.button.kind === "reveal" && card.button.revealing)
           }
-          onClick={card.press}
+          onClick={() => card.press()}
         >
           {card.working ? card.workingLabel : buttonText(card.button)}
         </Button>
       )}
+      {card.pressSteps && <StepByStep disabled={card.working} onPress={card.pressSteps} />}
       <TokenPicker
         open={card.picking}
         onOpenChange={card.setPicking}

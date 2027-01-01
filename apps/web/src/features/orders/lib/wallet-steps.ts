@@ -9,8 +9,7 @@ import {
   writeContract,
 } from "wagmi/actions";
 import type { ActionStep } from "@/hooks/use-action";
-
-const OPERATOR_SECONDS = 365 * 24 * 60 * 60;
+import { missingOperators, operatorUntil } from "@/lib/wallet-calls";
 
 export async function networkFees(config: Config) {
   const { maxFeePerGas, maxPriorityFeePerGas } = await estimateFeesPerGas(config);
@@ -29,19 +28,17 @@ export async function letJobMove(
   report: (step: ActionStep) => void,
   input: { owner: Address; job: Address; tokens: readonly Address[] }
 ) {
-  for (const token of input.tokens) {
-    const allowed = await readContract(config, {
-      address: token,
-      abi: confidentialTokenAbi,
-      functionName: "isOperator",
-      args: [input.owner, input.job],
-    });
-    if (allowed) continue;
+  const missing = await missingOperators(config, {
+    owner: input.owner,
+    spender: input.job,
+    tokens: input.tokens,
+  });
+  for (const token of missing) {
     const checked = {
       address: token,
       abi: confidentialTokenAbi,
       functionName: "setOperator",
-      args: [input.job, Math.floor(Date.now() / 1000) + OPERATOR_SECONDS],
+      args: [input.job, operatorUntil()],
       account: input.owner,
       type: "eip1559",
     } as const;
