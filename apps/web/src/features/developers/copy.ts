@@ -13,6 +13,13 @@ export const developersCopy = {
     "Everything you need to build on TintSwap: contract addresses on BNB Chain testnet, every token, and the calls behind a hidden swap.",
   network: (chainId: number) => `BNB Smart Chain testnet · chain id ${chainId}`,
   repo: "View the code on GitHub",
+  contents: "On this page",
+  nav: {
+    contracts: "Contracts",
+    tokens: "Tokens",
+    integrate: "Integrate",
+    reference: "Prices and ABIs",
+  },
   contractsTitle: "Contracts",
   contractsLead: "Every contract is a UUPS proxy, so these addresses never change across upgrades.",
   contracts: {
@@ -47,9 +54,11 @@ export const developersCopy = {
   tokensLead:
     "Each token has a visible ERC-20 and a hidden ERC-7984 wrapper with 6 decimals. The pool trades the hidden ones.",
   tokensCaption: "Visible and hidden address of every TintSwap token",
-  officialTitle: "BNB Chain test tokens",
   officialLead:
     "BNB Chain's official BSC testnet tokens from its faucet, each with a hidden ERC-7984 wrapper with 6 decimals. They swap only with each other, in the BNB Chain pool.",
+  tokenSets: "Token list",
+  tintswapSet: "TintSwap",
+  officialSet: "BNB Chain",
   officialCaption: "Official BNB Chain test token and its hidden wrapper",
   tokenColumns: {
     token: "Token",
@@ -141,6 +150,9 @@ await writeContract({ address: FAUCET, abi: tintFaucetAbi, functionName: "claimM
 const nextAt = await readContract({ address: FAUCET, abi: tintFaucetAbi, functionName: "nextClaimAt", args: [account, "${a.usdt}"] });`,
     },
   },
+  snippetTabs: "Example",
+  snippetTabLabels: { balance: "Balance", swap: "Swap", faucet: "Faucet" },
+  language: "TypeScript",
   copyCode: (title: string) => `Copy ${title} code`,
   codeCopied: "Code copied",
   pricesTitle: "Price feed",

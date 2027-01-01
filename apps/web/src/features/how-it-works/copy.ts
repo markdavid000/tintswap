@@ -1,53 +1,87 @@
 export const howItWorksCopy = {
   title: "How it works",
-  intro:
-    "What TintSwap hides, what it cannot hide, and how Zama's encryption keeps your amounts to yourself on a public chain.",
-  contents: "On this page",
-  sections: {
-    overview: "Hidden and public",
-    flows: "Step by step",
-    table: "Who can see what",
-    fhe: "What Zama FHE does",
-    limits: "Honest limits",
-  },
-  overview: {
-    lead: "BNB Chain is public: every transaction, address and event is visible to anyone. TintSwap keeps the numbers out of that view.",
-    hiddenTitle: "Hidden",
-    hidden: [
-      "Your hidden token balances",
-      "How much you swap and how much you get back",
-      "Which way you swap: which token you sold and which you bought",
-      "Whether a swap filled or was refunded",
-      "How much you send to another wallet",
-      "The pool's reserves",
-    ],
-    publicTitle: "Public",
-    public: [
-      "That your address used TintSwap, and when",
-      "The two tokens of a swap pair",
-      "Who sent hidden tokens to whom",
-      "Amounts you shield or unshield",
-      "Free token claims and their fixed size",
-      "The network fee you paid",
-    ],
-  },
-  diagram: {
-    title: "Where your amount lives",
-    caption:
-      "Your amount is encrypted in your browser, stays encrypted on chain while the pool works on it, and is only turned back into a number for you.",
-    browser: "Your browser",
-    browserNote: "encrypts 250 USDT",
-    chain: "BNB Chain",
-    chainNote: "computes on ciphertext",
-    kms: "Zama KMS",
-    kmsNote: "reveals only to you",
-    observer: "Anyone watching sees",
-    observerValue: "0x9f3c…e1a0",
+  intro: "TintSwap hides your amounts on a public chain. Here is the whole idea in four steps.",
+  stepsLabel: "Four steps",
+  steps: [
+    {
+      key: "get",
+      title: "Get tokens",
+      body: "Claim free test tokens from the faucet, visible or already hidden.",
+    },
+    {
+      key: "shield",
+      title: "Shield",
+      body: "Turn visible tokens into hidden ones. Only you can see the balance.",
+    },
+    {
+      key: "use",
+      title: "Swap or send privately",
+      body: "Amounts stay encrypted the whole way, even while the pool prices your swap.",
+    },
+    {
+      key: "unshield",
+      title: "Unshield",
+      body: "Turn hidden tokens back into normal ones whenever you like.",
+    },
+  ],
+  stepLabel: (step: number) => `Step ${step}`,
+  compare: {
+    title: "One swap, two views",
     you: "You see",
     youValue: "250 USDT",
+    everyone: "Everyone else sees",
+    everyoneValue: "0x9f3c…e1a0",
+    caption: "Your browser encrypts the amount. Only you can turn it back into a number.",
+  },
+  matrix: {
+    title: "Who sees what",
+    caption: "Who can see each piece of information",
+    columns: {
+      information: "Information",
+      you: "You",
+      recipient: "Recipient",
+      everyone: "Everyone",
+    },
+    sees: "Can see",
+    hidden: "Hidden",
+    rows: [
+      { key: "balance", label: "Your balance", you: true, recipient: false, everyone: false },
+      {
+        key: "swap",
+        label: "Swap amounts, direction and result",
+        you: true,
+        recipient: false,
+        everyone: false,
+      },
+      { key: "send", label: "Amount you send", you: true, recipient: true, everyone: false },
+      {
+        key: "shield",
+        label: "Shield and unshield amounts",
+        you: true,
+        recipient: true,
+        everyone: true,
+      },
+      {
+        key: "public",
+        label: "Addresses, token pair and time",
+        you: true,
+        recipient: true,
+        everyone: true,
+      },
+    ],
+    note: "No one, including TintSwap, can reveal your balance or your swaps. The pool owner can reveal only the pool's total reserves.",
+  },
+  learnMore: {
+    title: "Learn more",
+    topics: {
+      flows: { title: "Each step in detail", hint: "What happens inside every action" },
+      fhe: { title: "How the hiding works", hint: "Zama's encryption in four points" },
+      limits: { title: "Honest limits", hint: "What a public chain still shows" },
+      check: { title: "Check it yourself", hint: "Read a real swap on BscScan" },
+    },
   },
   flowsLead:
-    "Every action below is a normal BNB Chain transaction you confirm in your wallet. The difference is what goes inside it.",
+    "Every action is a normal BNB Chain transaction you confirm in your wallet. The difference is what goes inside it.",
   flows: [
     {
       key: "faucet",
@@ -113,25 +147,6 @@ export const howItWorksCopy = {
     legB: "BTC",
     hidden: "encrypted",
   },
-  table: {
-    lead: "The same rules for every token on TintSwap.",
-    caption: "Who can see each piece of information",
-    columns: ["Information", "You", "Recipient", "Everyone else"],
-    yes: "Yes",
-    no: "No",
-    rows: [
-      { label: "Your hidden balance", you: true, recipient: false, everyone: false },
-      { label: "Swap amount in and out", you: true, recipient: false, everyone: false },
-      { label: "Swap direction", you: true, recipient: false, everyone: false },
-      { label: "Whether a swap filled", you: true, recipient: false, everyone: false },
-      { label: "Send amount", you: true, recipient: true, everyone: false },
-      { label: "Pair of tokens in a swap", you: true, recipient: false, everyone: true },
-      { label: "Sender and recipient addresses", you: true, recipient: true, everyone: true },
-      { label: "Shield and unshield amounts", you: true, recipient: false, everyone: true },
-      { label: "Time and network fee", you: true, recipient: true, everyone: true },
-    ],
-    note: "The pool owner can reveal the pool's total reserves to run it. No one, including TintSwap, can reveal your balance or your swaps.",
-  },
   fhe: {
     lead: "Fully homomorphic encryption lets a computer do maths on numbers it cannot read.",
     points: [
@@ -182,7 +197,6 @@ export const howItWorksCopy = {
       },
     ],
   },
-  checkTitle: "Check it yourself",
   checkBody:
     "Open any swap receipt on BscScan. You will see the Swapped event with your address and the two tokens, and ConfidentialTransfer events whose amounts are 32 byte handles, not numbers.",
   developersLink: "Contract addresses and code",

@@ -7,7 +7,7 @@ import { developersCopy } from "../copy";
 const COPIED_MS = 1_500;
 
 export function useCopy() {
-  const [copied, setCopied] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
 
   useEffect(
@@ -17,7 +17,7 @@ export function useCopy() {
     []
   );
 
-  async function copy(id: string, text: string, done: string) {
+  async function copy(text: string, done: string) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -25,9 +25,9 @@ export function useCopy() {
       return;
     }
     notify.success(done, { id: "developers-copy" });
-    setCopied(id);
+    setCopied(true);
     if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(null), COPIED_MS);
+    timer.current = window.setTimeout(() => setCopied(false), COPIED_MS);
   }
 
   return { copied, copy };

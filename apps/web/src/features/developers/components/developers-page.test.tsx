@@ -29,7 +29,7 @@ describe("DevelopersPage", () => {
     expect(screen.getByText(bscTestnetDeployment.faucet)).toBeInTheDocument();
     expect(screen.getByText(bscTestnetDeployment.bnbShield)).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: developersCopy.officialTitle })
+      screen.queryByRole("radiogroup", { name: developersCopy.tokenSets })
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: developersCopy.openExplorer("TintSwapPool") })
@@ -38,6 +38,19 @@ describe("DevelopersPage", () => {
       "href",
       siteConfig.repoUrl
     );
+  });
+
+  it("keeps every address on one line, shortened in the middle, with the full value on hover", () => {
+    render(<DevelopersPage />);
+    const prices = screen.getByText(bscTestnetDeployment.prices).closest("code");
+    if (!prices) throw new Error("TintPrices address is missing.");
+    expect(prices).toHaveAttribute("title", bscTestnetDeployment.prices);
+    expect(prices).toHaveClass("whitespace-nowrap");
+    expect(
+      within(prices).getByText(
+        `${bscTestnetDeployment.prices.slice(0, 6)}…${bscTestnetDeployment.prices.slice(-4)}`
+      )
+    ).toHaveAttribute("aria-hidden");
   });
 
   it("copies a contract address", async () => {
@@ -74,7 +87,21 @@ describe("DevelopersPage", () => {
 
   it("shows integration code with live addresses and copies it", async () => {
     render(<DevelopersPage />);
+    const examples = screen.getByRole("radiogroup", { name: developersCopy.snippetTabs });
+    expect(
+      screen.getByRole("article", { name: developersCopy.snippets.balance.title })
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(examples).getByRole("radio", { name: developersCopy.snippetTabLabels.swap })
+    );
+    expect(
+      screen.queryByRole("article", { name: developersCopy.snippets.balance.title })
+    ).not.toBeInTheDocument();
     const swap = screen.getByRole("article", { name: developersCopy.snippets.swap.title });
+    expect(within(swap).getByText("import")).toHaveClass("text-code-keyword");
+    for (const call of within(swap).getAllByText("writeContract")) {
+      expect(call).toHaveClass("text-code-function");
+    }
     expect(within(swap).getByText(new RegExp(bscTestnetDeployment.pool))).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(
