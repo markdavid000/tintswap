@@ -194,13 +194,16 @@ describe("LimitPage", () => {
     );
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     fireEvent.click(screen.getByRole("button", { name: copy.place }));
-    expect(state.place).toHaveBeenCalledWith({
-      sell: btc,
-      buy: usdt,
-      amount: BTC_UNIT / 2n,
-      rate: 99_750n * UNIT,
-      expiresAt: 1_800_000_000n + 7n * 86_400n - 300n,
-    });
+    expect(state.place).toHaveBeenCalledWith(
+      {
+        sell: btc,
+        buy: usdt,
+        amount: BTC_UNIT / 2n,
+        rate: 99_750n * UNIT,
+        expiresAt: 1_800_000_000n + 7n * 86_400n - 300n,
+      },
+      "auto"
+    );
     vi.restoreAllMocks();
   });
 
@@ -217,7 +220,8 @@ describe("LimitPage", () => {
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     fireEvent.click(screen.getByRole("button", { name: copy.place }));
     expect(state.place).toHaveBeenCalledWith(
-      expect.objectContaining({ sell: btc, buy: usdt, rate: 100_000n * UNIT })
+      expect.objectContaining({ sell: btc, buy: usdt, rate: 100_000n * UNIT }),
+      "auto"
     );
     vi.restoreAllMocks();
   });
@@ -239,7 +243,8 @@ describe("LimitPage", () => {
         buy: btc,
         amount: 10_000_000n,
         expiresAt: 1_800_000_000n + 3n * 86_400n,
-      })
+      }),
+      "auto"
     );
     vi.restoreAllMocks();
   });

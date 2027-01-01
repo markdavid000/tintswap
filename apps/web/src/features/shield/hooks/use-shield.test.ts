@@ -2,7 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { bscTestnetDeployment, confidentialTokenAbi } from "@tintswap/contracts";
 import { createElement, type ReactNode } from "react";
-import { encodeAbiParameters, encodeEventTopics } from "viem";
+import {
+  type Hex,
+  decodeFunctionData,
+  encodeAbiParameters,
+  encodeEventTopics,
+  erc20Abi,
+  getAddress,
+} from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findToken } from "@/config/tokens";
 import { useShieldActions } from "./use-shield";
@@ -26,6 +33,7 @@ const { ACCOUNT, state } = vi.hoisted(() => {
         chainId?: number;
       },
       simulate: vi.fn(),
+      read: vi.fn(),
       write: vi.fn(),
       wait: vi.fn(),
       fees: vi.fn(),
@@ -39,9 +47,18 @@ const { ACCOUNT, state } = vi.hoisted(() => {
   };
 });
 
+const batch = vi.hoisted(() => ({
+  canBatch: false,
+  willBatch: vi.fn(),
+  sendBatch: vi.fn(),
+  offerSteps: false,
+}));
+
+vi.mock("@/hooks/use-wallet-batch", () => ({ useWalletBatch: () => batch }));
 vi.mock("wagmi", () => ({ useConfig: () => ({}), useConnection: () => state.connection }));
 vi.mock("wagmi/actions", () => ({
   simulateContract: state.simulate,
+  readContract: state.read,
   writeContract: state.write,
   waitForTransactionReceipt: state.wait,
   estimateFeesPerGas: state.fees,
@@ -96,6 +113,12 @@ describe("useShieldActions", () => {
     state.pending = null;
     state.refresh.mockClear();
     state.record.mockClear();
+    state.read.mockReset().mockResolvedValue(0n);
+    batch.canBatch = false;
+    batch.willBatch
+      .mockReset()
+      .mockImplementation((mode: string) => batch.canBatch && mode === "auto");
+    batch.sendBatch.mockReset().mockResolvedValue({ hash: "0xba7c4", logs: [] });
   });
 
   it("shields a token in its own units with an exact approval and records it", async () => {
@@ -206,5 +229,100 @@ describe("useShieldActions", () => {
     const { result } = mount();
     await act(async () => result.current.action.start({ mode: "shield", token: usdt, amount: 5n }));
     expect(state.shield).not.toHaveBeenCalled();
+  });
+
+  describe("when the wallet can confirm everything at once", () => {
+    const raw = 5n * 10n ** BigInt(btc.publicDecimals - btc.decimals);
+
+    const sentCalls = () => {
+      const calls: { to: string; data: Hex }[] = batch.sendBatch.mock.calls[0]?.[0] ?? [];
+      return calls.map((call) => ({
+        to: call.to,
+        ...decodeFunctionData({
+          abi: call.to === btc.confidentialAddress ? confidentialTokenAbi : erc20Abi,
+          data: call.data,
+        }),
+      }));
+    };
+
+    beforeEach(() => {
+      batch.canBatch = true;
+    });
+
+    it("asks once for the exact approval and the shield, in that order", async () => {
+      const { result } = mount(btc);
+      await act(async () =>
+        result.current.action.start({ mode: "shield", token: btc, amount: 5n })
+      );
+      expect(state.shield).not.toHaveBeenCalled();
+      expect(batch.sendBatch).toHaveBeenCalledTimes(1);
+      expect(sentCalls()).toEqual([
+        {
+          to: btc.address,
+          functionName: "approve",
+          args: [getAddress(btc.confidentialAddress), raw],
+        },
+        { to: btc.confidentialAddress, functionName: "wrap", args: [ACCOUNT, raw] },
+      ]);
+      expect(state.read).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({
+          address: btc.address,
+          functionName: "allowance",
+          args: [ACCOUNT, btc.confidentialAddress],
+        })
+      );
+      expect(state.record).toHaveBeenCalledWith(
+        ACCOUNT,
+        expect.objectContaining({ kind: "shield", hash: "0xba7c4", tokens: [btc], amount: 5n })
+      );
+    });
+
+    it("clears a smaller old approval first, and skips approving when enough is approved", async () => {
+      state.read.mockResolvedValue(1n);
+      const { result } = mount(btc);
+      await act(async () =>
+        result.current.action.start({ mode: "shield", token: btc, amount: 5n })
+      );
+      expect(sentCalls().map((call) => [call.functionName, call.args?.[1]])).toEqual([
+        ["approve", 0n],
+        ["approve", raw],
+        ["wrap", raw],
+      ]);
+      batch.sendBatch.mockClear();
+      state.read.mockResolvedValue(raw);
+      await act(async () =>
+        result.current.action.start({ mode: "shield", token: btc, amount: 5n })
+      );
+      await vi.waitFor(() => expect(batch.sendBatch).toHaveBeenCalledTimes(1));
+      expect(sentCalls().map((call) => call.functionName)).toEqual(["wrap"]);
+    });
+
+    it("shields BNB in its single step, and uses the step by step path when chosen", async () => {
+      const native = mount(bnb);
+      await act(async () =>
+        native.result.current.action.start({ mode: "shield", token: bnb, amount: 8_000n })
+      );
+      expect(batch.sendBatch).not.toHaveBeenCalled();
+      expect(state.write).toHaveBeenCalledTimes(1);
+      const { result } = mount(btc);
+      await act(async () =>
+        result.current.action.start({ mode: "shield", token: btc, amount: 5n }, "steps")
+      );
+      expect(batch.sendBatch).not.toHaveBeenCalled();
+      expect(state.shield).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: raw, approvalStrategy: "exact" })
+      );
+    });
+
+    it("shows the failure and records nothing when the batch fails", async () => {
+      batch.sendBatch.mockRejectedValue(new Error("Batch 0x1 did not go through."));
+      const { result } = mount(btc);
+      await act(async () =>
+        result.current.action.start({ mode: "shield", token: btc, amount: 5n })
+      );
+      await vi.waitFor(() => expect(result.current.action.status.kind).toBe("failed"));
+      expect(state.record).not.toHaveBeenCalled();
+    });
   });
 });

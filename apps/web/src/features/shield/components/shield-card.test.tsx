@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   hidden: { status: "none" } as HiddenBalance,
   start: vi.fn(),
   working: false,
+  offerSteps: false,
   pending: null as null | { token: unknown; unwrapTxHash: string },
   finishStart: vi.fn(),
   done: null as ((outcome: ShieldOutcome) => void) | null,
@@ -53,6 +54,7 @@ vi.mock("../hooks/use-shield", async (original) => ({
     state.done = onDone;
     return {
       action: { start: state.start, working: state.working, label: shieldCopy.shielding },
+      offerSteps: state.offerSteps,
       pending: state.pending,
       finishPending: { start: state.finishStart, working: false, label: shieldCopy.finishing },
     };
@@ -103,6 +105,7 @@ describe("ShieldCard", () => {
     state.success.mockReset();
     state.switchNetwork.mockReset();
     state.working = false;
+    state.offerSteps = false;
     state.pending = null;
   });
 
@@ -146,7 +149,24 @@ describe("ShieldCard", () => {
     ).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.max }));
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.shield("USDT") }));
-    expect(state.start).toHaveBeenCalledWith({ mode: "shield", token: usdt, amount: 250_000_000n });
+    expect(state.start).toHaveBeenCalledWith(
+      { mode: "shield", token: usdt, amount: 250_000_000n },
+      "auto"
+    );
+    expect(screen.queryByRole("button", { name: sharedCopy.wallet.stepByStep })).toBeNull();
+  });
+
+  it("offers to shield step by step after the one confirmation was turned down", () => {
+    state.wallet = { status: "connected", address: ME };
+    state.visible = { status: "ready", amount: 250_000_000n };
+    state.offerSteps = true;
+    renderCard();
+    type("10");
+    fireEvent.click(screen.getByRole("button", { name: sharedCopy.wallet.stepByStep }));
+    expect(state.start).toHaveBeenCalledWith(
+      { mode: "shield", token: usdt, amount: 10_000_000n },
+      "steps"
+    );
   });
 
   it("sends you to the faucet when you hold none", () => {
@@ -186,7 +206,10 @@ describe("ShieldCard", () => {
       "0.008"
     );
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.button.shield("BNB") }));
-    expect(state.start).toHaveBeenCalledWith({ mode: "shield", token: bnb, amount: 8_000n });
+    expect(state.start).toHaveBeenCalledWith(
+      { mode: "shield", token: bnb, amount: 8_000n },
+      "auto"
+    );
   });
 
   it("unshields from the hidden balance once it is revealed", async () => {

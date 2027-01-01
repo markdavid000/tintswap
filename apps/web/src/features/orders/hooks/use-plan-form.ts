@@ -5,6 +5,7 @@ import { sharedCopy } from "@/components/shared/copy";
 import { type AppToken, findToken } from "@/config/tokens";
 import { useHiddenBalance } from "@/hooks/use-hidden-balance";
 import { useWallet } from "@/hooks/use-wallet";
+import type { ConfirmMode } from "@/hooks/use-wallet-batch";
 import { isAmountInput, parseAmount } from "@/lib/amount";
 import { chooseFormButton } from "../lib/form-button";
 import {
@@ -79,20 +80,23 @@ export function usePlanForm(onCreated?: () => void) {
     setPicking(null);
   }
 
-  function press() {
+  function press(mode: ConfirmMode = "auto") {
     if (button.kind === "connect") setConnectOpen(true);
     else if (button.kind === "switch") wallet.switchNetwork();
     else if (button.kind === "reveal" && balance.status === "sealed") balance.reveal();
     else if (button.kind === "balance-failed" && balance.status === "failed") balance.retry();
     else if (button.kind === "go" && sell && buy && perBuy && total && runs !== null) {
-      create.start({
-        sell,
-        buy,
-        budget: total,
-        amountPerRun: perBuy,
-        interval: seconds,
-        endsAt: planEnd(BigInt(Math.floor(Date.now() / 1000)), seconds, runs),
-      });
+      create.start(
+        {
+          sell,
+          buy,
+          budget: total,
+          amountPerRun: perBuy,
+          interval: seconds,
+          endsAt: planEnd(BigInt(Math.floor(Date.now() / 1000)), seconds, runs),
+        },
+        mode
+      );
     }
   }
 
@@ -118,6 +122,7 @@ export function usePlanForm(onCreated?: () => void) {
     setConnectOpen,
     wallet,
     working: create.working,
+    pressSteps: create.offerSteps ? () => press("steps") : null,
     workingLabel: create.label,
   };
 }

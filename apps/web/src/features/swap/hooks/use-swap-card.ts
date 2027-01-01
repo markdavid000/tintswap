@@ -16,6 +16,7 @@ import { type PublicBalance, usePublicBalance } from "@/hooks/use-public-balance
 import { useLivePrices } from "@/hooks/use-live-prices";
 import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useWallet } from "@/hooks/use-wallet";
+import type { ConfirmMode } from "@/hooks/use-wallet-batch";
 import { formatAmount, formatMoney, isAmountInput, parseAmount } from "@/lib/amount";
 import { priceOf, usdValue } from "@/lib/price-book";
 import { sharedCopy } from "@/components/shared/copy";
@@ -223,18 +224,21 @@ export function useSwapCard() {
     });
   }
 
-  function confirm() {
+  function confirm(mode: ConfirmMode = "auto") {
     if (button.kind !== "review" || !sellToken || !buyToken || !sellAmount || minimum === null) {
       return;
     }
-    swap.start({
-      sell: sellToken,
-      buy: buyToken,
-      amount: sellAmount,
-      minimum,
-      deadlineMinutes: form.deadlineMinutes,
-      from,
-    });
+    swap.start(
+      {
+        sell: sellToken,
+        buy: buyToken,
+        amount: sellAmount,
+        minimum,
+        deadlineMinutes: form.deadlineMinutes,
+        from,
+      },
+      mode
+    );
   }
 
   function openReview(open: boolean) {

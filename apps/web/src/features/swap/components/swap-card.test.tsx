@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   balance: { status: "none" } as HiddenBalance,
   swapStart: vi.fn(),
   swapWorking: false,
+  offerSteps: false,
   swapDone: null as ((outcome: SwapOutcome) => void) | null,
   result: { status: "loading" } as SwapResult,
 }));
@@ -43,6 +44,7 @@ vi.mock("../hooks/use-swap", () => ({
       working: state.swapWorking,
       label: swapCopy.swapping,
       status: { kind: "idle" },
+      offerSteps: state.offerSteps,
     };
   },
 }));
@@ -84,6 +86,7 @@ describe("SwapCard", () => {
     state.wallet = { status: "disconnected" };
     state.balance = { status: "none" };
     state.swapStart.mockReset();
+    state.offerSteps = false;
     state.swapWorking = false;
     state.result = { status: "loading" };
   });
@@ -231,14 +234,37 @@ describe("SwapCard", () => {
     );
     const usdt = findToken("USDT");
     const btc = findToken("BTC");
-    expect(state.swapStart).toHaveBeenCalledWith({
-      sell: usdt,
-      buy: btc,
-      amount: 1_000_000_000n,
-      minimum: 19_840n,
-      deadlineMinutes: 20,
-      from: "hidden",
-    });
+    expect(state.swapStart).toHaveBeenCalledWith(
+      {
+        sell: usdt,
+        buy: btc,
+        amount: 1_000_000_000n,
+        minimum: 19_840n,
+        deadlineMinutes: 20,
+        from: "hidden",
+      },
+      "auto"
+    );
+    expect(screen.queryByRole("button", { name: sharedCopy.wallet.stepByStep })).toBeNull();
+  });
+
+  it("offers to confirm step by step after the one confirmation was turned down", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 5_000_000_000n };
+    state.offerSteps = true;
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("1000");
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: sharedCopy.wallet.stepByStep,
+      })
+    );
+    expect(state.swapStart).toHaveBeenCalledWith(
+      expect.objectContaining({ from: "hidden", amount: 1_000_000_000n }),
+      "steps"
+    );
   });
 
   it("stays open while swapping and while the result is revealed, then closes once done", () => {

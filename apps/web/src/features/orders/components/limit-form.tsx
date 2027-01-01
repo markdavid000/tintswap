@@ -95,6 +95,7 @@ export function LimitForm({ actions, onPlaced }: LimitFormProps) {
         working={form.working}
         workingLabel={form.workingLabel}
         onPress={form.press}
+        onSteps={form.pressSteps}
       />
       <TokenPicker
         open={form.picking !== null}

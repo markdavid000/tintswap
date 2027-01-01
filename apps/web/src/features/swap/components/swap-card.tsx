@@ -235,7 +235,8 @@ export function SwapCard({ stage = false, heading }: SwapCardProps) {
             minimum={card.minimum}
             rate={card.rate}
             address={address}
-            onConfirm={card.confirm}
+            onConfirm={() => card.confirm()}
+            onConfirmSteps={card.swap.offerSteps ? () => card.confirm("steps") : null}
             swapping={card.swap.working}
             swappingLabel={card.swap.label}
             outcome={card.outcome}
