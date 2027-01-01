@@ -95,6 +95,11 @@
       "address": "0x7C71ce4E762cf2D3D760bBE4995288722f644324",
       "txHash": "0xf7045d87a2d42166c984df549a5de0bdf83af96f2733838629a5cb04fcd2deb7",
       "kind": "uups"
+    },
+    {
+      "address": "0x474826bE8a2E938d2c3d8F204d351C1c0B0945Ec",
+      "txHash": "0xa33734cbae7c221c6b6e2f28c9c0c39dea44224ce04f2f4e3c2bc7e1364f6f83",
+      "kind": "uups"
     }
   ],
   "impls": {
