@@ -1,7 +1,7 @@
 "use client";
 
 import { confidentialTokenAbi } from "@tintswap/contracts";
-import { useConfidentialBalances } from "@zama-fhe/react-sdk";
+import { useConfidentialBalances } from "./use-zama";
 import { isAddressEqual, zeroAddress, zeroHash } from "viem";
 import { useConnection, useReadContracts } from "wagmi";
 import { appChain } from "@/config/chain";

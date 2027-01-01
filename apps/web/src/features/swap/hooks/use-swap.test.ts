@@ -63,9 +63,9 @@ vi.mock("@/hooks/use-recent-activity", () => ({
   useRefreshActivity: () => state.refreshActivity,
   useRecordActivity: () => state.recordActivity,
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useEncrypt: () => ({ mutateAsync: state.encrypt }),
-  useZamaSDK: () => ({ createWrappedToken: state.wrapped }),
+  useLoadZamaSdk: () => async () => ({ createWrappedToken: state.wrapped }),
 }));
 vi.mock("@/lib/notify", () => ({
   notify: { loading: vi.fn(), success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() },

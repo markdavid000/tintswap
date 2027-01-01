@@ -241,11 +241,11 @@ There is no Lighthouse gate in CI, but the page must still feel instant on a mid
 
 - Server Components first. Client JavaScript is the main cost; ship as little as possible.
 - The wallet providers and the Zama SDK load only on routes that need a wallet. The landing page does not pay for them.
-- The Zama SDK's WASM starts loading when the user connects a wallet, so the first swap does not wait for it.
+- The Zama SDK and its relayer code load with a dynamic import when a wallet connects, or when an action first needs them. Feature code reaches the SDK only through `src/hooks/use-zama.ts`, whose reads wait without data or an error until the SDK is ready, so screens show their loading state instead of a wrong one. Nothing else imports `@zama-fhe/*` on the client.
 - Heavy client code (animation-heavy sections, charts) loads with `next/dynamic` or after interaction.
 - The system font stack is the default. A web font goes through `next/font` with `display: "swap"`.
 - Images through `next/image` with explicit `width`/`height` or `fill` plus `sizes`.
-- App modules never rely on being imported for side effects; only CSS is listed in `apps/web/package.json`'s `sideEffects`. That lets the bundler drop unused exports, so the landing page doesn't pay for code it never runs. The smoke test fails if the landing page's first-load JavaScript passes 600 KB gzipped. The budget was 400 KB until the swap card began reading hidden balances, which puts Zama's encryption SDK on the landing page.
+- App modules never rely on being imported for side effects; only CSS is listed in `apps/web/package.json`'s `sideEffects`. That lets the bundler drop unused exports, so the landing page doesn't pay for code it never runs. The smoke test fails if the landing page's first-load JavaScript passes 450 KB gzipped. It was raised to 600 KB when the swap card began reading hidden balances and pulled Zama's SDK onto the landing page; loading the SDK only after a wallet connects took the landing page from 556 KB to 423 KB, and the limit keeps about 6% headroom above that on the way back to 400 KB.
 
 ## Accessibility
 

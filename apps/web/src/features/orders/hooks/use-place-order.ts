@@ -6,7 +6,7 @@ import {
   confidentialTokenAbi,
   tintLimitOrdersAbi,
 } from "@tintswap/contracts";
-import { useEncrypt } from "@zama-fhe/react-sdk";
+import { useEncrypt } from "@/hooks/use-zama";
 import type { Hash } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import { simulateContract, writeContract } from "wagmi/actions";

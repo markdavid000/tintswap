@@ -1,13 +1,9 @@
 "use client";
 
-import { ZamaProvider } from "@zama-fhe/react-sdk";
-import { createConfig } from "@zama-fhe/react-sdk/wagmi";
-import { bscTestnet } from "@zama-fhe/sdk/chains";
-import { web } from "@zama-fhe/sdk/web";
-import { useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import type { Config } from "wagmi";
-
-const REVEAL_DAYS = 365;
+import { ZamaContext, useZamaLoader } from "@/hooks/use-zama-loader";
 
 export function AppZamaProvider({
   wagmiConfig,
@@ -16,15 +12,10 @@ export function AppZamaProvider({
   wagmiConfig: Config;
   children: ReactNode;
 }) {
-  const [config] = useState(() =>
-    createConfig({
-      chains: [bscTestnet],
-      wagmiConfig,
-      relayers: { [bscTestnet.id]: web() },
-      runtime: { singleThread: true },
-      permitTTL: REVEAL_DAYS,
-      transportKeyPairTTL: REVEAL_DAYS * 24 * 60 * 60,
-    })
+  const queryClient = useQueryClient();
+  const zama = useZamaLoader(
+    async () => (await import("./zama-runtime")).createZamaRuntime(wagmiConfig),
+    queryClient
   );
-  return <ZamaProvider config={config}>{children}</ZamaProvider>;
+  return <ZamaContext value={zama}>{children}</ZamaContext>;
 }
