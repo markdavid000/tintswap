@@ -9,7 +9,7 @@ import { AddressAvatar } from "@/components/shared/address-avatar";
 import { Tint } from "@/components/shared/tint";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ChevronDownIcon, EyeClosedIcon, InfoCircleIcon } from "@/components/ui/icons";
-import type { AppToken } from "@/config/tokens";
+import { type AppToken, faucetHref } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import { shortAddress } from "@/lib/address";
 import { formatAmount } from "@/lib/amount";
@@ -290,7 +290,7 @@ export function SendCard() {
             <span>{sendCopy.note}</span>
           </p>
           {card.button.kind === "get-tokens" ? (
-            <ButtonLink href="/faucet" size="main">
+            <ButtonLink href={faucetHref(card.button.token)} size="main">
               {buttonText(card.button)}
             </ButtonLink>
           ) : (

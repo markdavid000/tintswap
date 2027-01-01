@@ -40,4 +40,17 @@ describe("publicDetail", () => {
       privacyCopy.record.bnb("0.01")
     );
   });
+
+  it("shows the amount a balance proof asked about, never the balance", () => {
+    expect(
+      publicDetail({
+        kind: "proof",
+        hash: HASH,
+        time: 1,
+        tokens: [usdt],
+        threshold: 1_000_000_000n,
+        proofId: 1n,
+      })
+    ).toBe(privacyCopy.record.proof("1,000", "USDT"));
+  });
 });

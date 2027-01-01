@@ -62,7 +62,7 @@ export function PublicRecord({ activity, record, hasMore }: PublicRecordProps) {
           </ul>
           {hasMore && (
             <div className="flex justify-center px-2 pt-1 pb-2">
-              <ButtonLink href="/activity" size="chip" variant="ghost">
+              <ButtonLink href="/portfolio/activity" size="chip" variant="ghost">
                 {copy.seeAll}
               </ButtonLink>
             </div>

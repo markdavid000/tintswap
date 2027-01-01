@@ -93,4 +93,13 @@ describe("useRevealPermit", () => {
     state.has = { data: true, isError: false, isPlaceholderData: true, refetch: vi.fn() };
     expect(renderHook(() => useRevealPermit()).result.current.status).toBe("checking");
   });
+
+  it("also covers extra books such as limit orders when asked", async () => {
+    const book = "0x5FbDB2315678afecb367f032d93F642f64180aa3" as const;
+    const { result } = renderHook(() => useRevealPermit([book]));
+    const expected = [...appTokens.map((token) => token.confidentialAddress), book];
+    expect(state.hasConfig?.contractAddresses).toEqual(expected);
+    await act(async () => result.current.grant());
+    expect(state.grant).toHaveBeenCalledWith(expected);
+  });
 });

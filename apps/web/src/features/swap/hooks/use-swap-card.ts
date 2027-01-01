@@ -1,18 +1,27 @@
 "use client";
 
 import { useReducer, useState } from "react";
-import { type AppToken, POOL_FEE, PRICE_DECIMALS, findToken } from "@/config/tokens";
+import {
+  type AppToken,
+  POOL_FEE,
+  PRICE_DECIMALS,
+  SWAP_POOLS,
+  SWAP_POOL_ORDER,
+  type SwapPool,
+  findToken,
+} from "@/config/tokens";
 import { CURRENCY_SYMBOLS, CURRENCY_TOKEN } from "@/config/currency";
-import { useHiddenBalance } from "@/hooks/use-hidden-balance";
+import { type HiddenBalance, useHiddenBalance } from "@/hooks/use-hidden-balance";
+import { type PublicBalance, usePublicBalance } from "@/hooks/use-public-balance";
 import { useLivePrices } from "@/hooks/use-live-prices";
 import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useWallet } from "@/hooks/use-wallet";
 import { formatAmount, formatMoney, isAmountInput, parseAmount } from "@/lib/amount";
-import { priceOf } from "@/lib/price-book";
+import { priceOf, usdValue } from "@/lib/price-book";
 import { sharedCopy } from "@/components/shared/copy";
-import { minimumOut, quoteIn, quoteOut, unitRate, usdValue } from "../lib/quote";
+import { minimumOut, quoteIn, quoteOut, unitRate } from "../lib/quote";
 import { type EditedSide, initialSwapForm, swapFormReducer } from "../lib/swap-form";
-import { type SwapOutcome, useSwap } from "./use-swap";
+import { type SwapFrom, type SwapOutcome, useSwap } from "./use-swap";
 import { useSwapResult } from "./use-swap-result";
 
 export type SwapButton =
@@ -22,6 +31,7 @@ export type SwapButton =
   | { kind: "prices-failed"; retry: () => void }
   | { kind: "no-price"; token: AppToken }
   | { kind: "too-small" }
+  | { kind: "over-limit"; token: AppToken; limit: bigint }
   | { kind: "not-enough"; token: AppToken }
   | { kind: "get-tokens"; token: AppToken }
   | { kind: "reveal"; reveal: () => void; revealing: boolean }
@@ -46,6 +56,18 @@ export interface SwapSide {
 
 const QUICK_PICKS = ["BNB", "BTC", "ETH", "USDC", "USDT", "XAU"];
 
+const OPEN_POOLS: readonly SwapPool[] = SWAP_POOL_ORDER.filter((pool) => SWAP_POOLS[pool] !== null);
+
+function asBalance(visible: PublicBalance): HiddenBalance {
+  return visible.status === "ready" ? { status: "revealed", amount: visible.amount } : visible;
+}
+
+function overLimit(token: AppToken, amount: bigint): SwapButton | null {
+  return token.maxSwap !== null && amount > token.maxSwap
+    ? { kind: "over-limit", token, limit: token.maxSwap }
+    : null;
+}
+
 function formatRate(value: bigint, decimals: number) {
   return formatAmount(value, decimals, value >= 10n ** BigInt(decimals) ? 2 : decimals);
 }
@@ -69,7 +91,12 @@ export function useSwapCard() {
 
   const sellToken = findToken(form.sell);
   const buyToken = findToken(form.buy);
-  const balance = useHiddenBalance(sellToken);
+  const [chosenFrom, setFrom] = useState<SwapFrom>("hidden");
+  const canPayVisible = sellToken?.pool === "bnb-chain";
+  const from: SwapFrom = canPayVisible ? chosenFrom : "hidden";
+  const hiddenBalance = useHiddenBalance(sellToken);
+  const visibleBalance = usePublicBalance(from === "visible" ? sellToken : null);
+  const balance = from === "visible" ? asBalance(visibleBalance) : hiddenBalance;
   const swap = useSwap((result) => {
     setOutcome(result);
     dispatch({ type: "type", side: "sell", amount: "" });
@@ -140,8 +167,25 @@ export function useSwapCard() {
 
   const quickPicks = QUICK_PICKS.filter((key) => key !== form.sell && key !== form.buy)
     .map(findToken)
-    .filter((token): token is AppToken => token !== null);
+    .filter((token): token is AppToken => token !== null)
+    .filter((token) => !sellToken || token.pool === sellToken.pool);
 
+  function lockFor(sideName: EditedSide): SwapPool | null {
+    const other = sideName === "sell" ? buyToken : sellToken;
+    return other ? other.pool : null;
+  }
+
+  function pick(sideName: EditedSide, key: string) {
+    const token = findToken(key);
+    const other = sideName === "sell" ? buyToken : sellToken;
+    const alone = token !== null && other !== null && other.pool !== token.pool;
+    dispatch({ type: "pick", side: sideName, token: key, alone });
+  }
+
+  const limit =
+    sellToken && buyToken && sellAmount !== null && buyAmount !== null
+      ? (overLimit(sellToken, sellAmount) ?? overLimit(buyToken, buyAmount))
+      : null;
   let button: SwapButton;
   if (sellToken && balance.status === "revealed" && balance.amount === 0n)
     button = { kind: "get-tokens", token: sellToken };
@@ -152,6 +196,7 @@ export function useSwapCard() {
   else if (!sellPrice) button = { kind: "no-price", token: sellToken };
   else if (!buyPrice) button = { kind: "no-price", token: buyToken };
   else if (!buyAmount || !sellAmount || minimum === 0n) button = { kind: "too-small" };
+  else if (limit) button = limit;
   else if (balance.status === "sealed")
     button = { kind: "reveal", reveal: balance.reveal, revealing: balance.revealing };
   else if (balance.status === "loading") button = { kind: "checking-balance" };
@@ -187,6 +232,7 @@ export function useSwapCard() {
       amount: sellAmount,
       minimum,
       deadlineMinutes: form.deadlineMinutes,
+      from,
     });
   }
 
@@ -213,6 +259,12 @@ export function useSwapCard() {
     minimum,
     rate,
     quickPicks,
+    pools: OPEN_POOLS,
+    from,
+    canPayVisible,
+    setFrom,
+    lockFor,
+    pick,
     button,
     press,
     typeAmount,

@@ -15,3 +15,9 @@ export function relayerMnemonic(): string | null {
 export function bscRpcUrl(): string | undefined {
   return process.env.BSC_TESTNET_RPC_URL || undefined;
 }
+
+export const NODEREAL_BSC_TESTNET_URL = "https://bsc-testnet.nodereal.io/v1";
+
+export function noderealApiKey(): string | null {
+  return process.env.NODEREAL_API_KEY || null;
+}

@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { type AppToken, type TokenGroup, appTokens } from "@/config/tokens";
+import { OFFICIAL_FAUCET_URL } from "@/config/chain";
+import {
+  type AppToken,
+  SWAP_POOL_ORDER,
+  type SwapPool,
+  type TokenGroup,
+  appTokens,
+} from "@/config/tokens";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SearchIcon } from "@/components/ui/icons";
 import { type HiddenBalances, useHiddenBalances } from "@/hooks/use-hidden-balances";
@@ -23,6 +30,8 @@ interface TokenPickerProps {
   selected: string | null;
   onPick: (token: AppToken) => void;
   side?: TokenSide;
+  pools?: readonly SwapPool[];
+  lock?: SwapPool | null;
 }
 
 function matches(token: AppToken, search: string) {
@@ -38,17 +47,19 @@ interface TokenRowProps {
   side: TokenSide;
   selected: boolean;
   amount: bigint | "sealed" | undefined;
+  disabled: boolean;
   onPick: () => void;
 }
 
-function TokenRow({ token, side, selected, amount, onPick }: TokenRowProps) {
+function TokenRow({ token, side, selected, amount, disabled, onPick }: TokenRowProps) {
   return (
     <li>
       <button
         type="button"
         aria-current={selected}
+        disabled={disabled}
         onClick={onPick}
-        className="flex h-[58px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3 text-left transition-colors hover:bg-surface-2 aria-[current=true]:bg-accent-soft"
+        className="flex h-[58px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3 text-left transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent aria-[current=true]:bg-accent-soft"
       >
         <TokenIcon token={token} size={36} />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -86,11 +97,15 @@ function held(holdings: HiddenBalances, token: AppToken): bigint | "sealed" | un
 const heading =
   "px-3 pt-3 pb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground";
 
+const subheading = "px-3 pt-2 pb-1 text-xs font-semibold text-faint-foreground";
+
 interface TokenListProps {
   side: TokenSide;
   search: string;
   selected: string | null;
   onPick: (token: AppToken) => void;
+  pools: readonly SwapPool[];
+  lock: SwapPool | null;
 }
 
 function HiddenTokenList(props: Omit<TokenListProps, "side">) {
@@ -100,6 +115,7 @@ function HiddenTokenList(props: Omit<TokenListProps, "side">) {
       {...props}
       side="hidden"
       empty={holdings.status === "empty"}
+      known={["empty", "sealed", "revealed"].includes(holdings.status)}
       amountOf={(token) => held(holdings, token)}
     />
   );
@@ -112,6 +128,7 @@ function VisibleTokenList(props: Omit<TokenListProps, "side">) {
       {...props}
       side="visible"
       empty={holdings.status === "empty"}
+      known={holdings.status === "empty" || holdings.status === "ready"}
       amountOf={(token) => heldVisible(holdings, token)}
     />
   );
@@ -122,13 +139,38 @@ function TokenList({
   search,
   selected,
   onPick,
+  pools,
+  lock,
   empty,
+  known,
   amountOf,
 }: TokenListProps & {
   empty: boolean;
+  known: boolean;
   amountOf: (token: AppToken) => bigint | "sealed" | undefined;
 }) {
-  const shown = appTokens.filter((token) => matches(token, search));
+  const shown = appTokens.filter((token) => pools.includes(token.pool) && matches(token, search));
+  const sections = SWAP_POOL_ORDER.filter((pool) => shown.some((token) => token.pool === pool));
+  const titled = sections.length > 1;
+
+  function rows(tokens: readonly AppToken[], disabled: boolean) {
+    return (
+      <ul>
+        {tokens.map((token) => (
+          <TokenRow
+            key={token.key}
+            token={token}
+            side={side}
+            amount={amountOf(token)}
+            selected={token.key === selected}
+            disabled={disabled}
+            onPick={() => onPick(token)}
+          />
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
       {empty && (
@@ -144,24 +186,46 @@ function TokenList({
       {shown.length === 0 && (
         <p className="px-3 py-8 text-center text-muted-foreground">{sharedCopy.noTokenFound}</p>
       )}
-      {GROUP_ORDER.map((group) => {
-        const tokens = shown.filter((token) => token.group === group);
-        if (tokens.length === 0) return null;
+      {sections.map((pool) => {
+        const tokens = shown.filter((token) => token.pool === pool);
+        const locked = lock !== null && lock !== pool;
+        const noneHeld =
+          pool === "bnb-chain" && known && tokens.every((token) => amountOf(token) === undefined);
         return (
-          <section key={group} aria-label={sharedCopy.groups[group]}>
-            <h3 className={heading}>{sharedCopy.groups[group]}</h3>
-            <ul>
-              {tokens.map((token) => (
-                <TokenRow
-                  key={token.key}
-                  token={token}
-                  side={side}
-                  amount={amountOf(token)}
-                  selected={token.key === selected}
-                  onPick={() => onPick(token)}
-                />
-              ))}
-            </ul>
+          <section key={pool} aria-label={sharedCopy.pools[pool]}>
+            {titled && <h3 className={heading}>{sharedCopy.pools[pool]}</h3>}
+            {locked && lock && (
+              <p className="px-3 pb-1 text-sm text-muted-foreground">{sharedCopy.lockedTo[lock]}</p>
+            )}
+            {noneHeld && !locked && (
+              <div className="mx-3 mt-1 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+                <span className="text-muted-foreground">{sharedCopy.noBnbChainTokens}</span>
+                <a
+                  href={OFFICIAL_FAUCET_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 font-semibold text-foreground hover:underline"
+                >
+                  {sharedCopy.getBnbChainTokens}
+                </a>
+              </div>
+            )}
+            {pool === "bnb-chain"
+              ? rows(tokens, locked)
+              : GROUP_ORDER.map((group) => {
+                  const grouped = tokens.filter((token) => token.group === group);
+                  if (grouped.length === 0) return null;
+                  return (
+                    <section key={group} aria-label={sharedCopy.groups[group]}>
+                      {titled ? (
+                        <h4 className={subheading}>{sharedCopy.groups[group]}</h4>
+                      ) : (
+                        <h3 className={heading}>{sharedCopy.groups[group]}</h3>
+                      )}
+                      {rows(grouped, locked)}
+                    </section>
+                  );
+                })}
           </section>
         );
       })}
@@ -175,6 +239,8 @@ export function TokenPicker({
   selected,
   onPick,
   side = "hidden",
+  pools = SWAP_POOL_ORDER,
+  lock = null,
 }: TokenPickerProps) {
   const [search, setSearch] = useState("");
   function change(next: boolean) {
@@ -206,9 +272,21 @@ export function TokenPicker({
           </div>
         </div>
         {side === "visible" ? (
-          <VisibleTokenList search={search} selected={selected} onPick={pick} />
+          <VisibleTokenList
+            search={search}
+            selected={selected}
+            onPick={pick}
+            pools={pools}
+            lock={lock}
+          />
         ) : (
-          <HiddenTokenList search={search} selected={selected} onPick={pick} />
+          <HiddenTokenList
+            search={search}
+            selected={selected}
+            onPick={pick}
+            pools={pools}
+            lock={lock}
+          />
         )}
       </DialogContent>
     </Dialog>

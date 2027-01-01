@@ -20,7 +20,7 @@ describe("developer directory", () => {
   });
 
   it("gives every token its visible and hidden address", () => {
-    const entries = tokenEntries();
+    const entries = tokenEntries("tintswap");
     expect(entries).toHaveLength(appTokens.length);
     const usdt = entries.find((entry) => entry.token.key === "USDT");
     expect(usdt?.visible).toBe(bscTestnetDeployment.tokens.USDT?.underlying);

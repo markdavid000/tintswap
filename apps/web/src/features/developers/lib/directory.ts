@@ -1,7 +1,7 @@
 import { bscTestnetDeployment } from "@tintswap/contracts";
 import type { Address } from "viem";
 import { appChain } from "@/config/chain";
-import { type AppToken, appTokens, findToken } from "@/config/tokens";
+import { type AppToken, type SwapPool, appTokens, findToken } from "@/config/tokens";
 import { developersCopy } from "../copy";
 
 export const PYTH_DOCS_URL = "https://docs.pyth.network/pro";
@@ -22,18 +22,17 @@ export interface TokenEntry {
   price: string;
 }
 
-const CONTRACT_ORDER: readonly ContractKey[] = ["pool", "prices", "faucet", "bnbShield"];
+const CONTRACT_ORDER: readonly ContractKey[] = ["pool", "bnbPool", "prices", "faucet", "bnbShield"];
 
 export function explorerAddressUrl(address: Address) {
   return `${appChain.blockExplorers.default.url}/address/${address}`;
 }
 
 export function contractEntries(): ContractEntry[] {
-  return CONTRACT_ORDER.map((key) => ({
-    key,
-    ...developersCopy.contracts[key],
-    address: bscTestnetDeployment[key],
-  }));
+  return CONTRACT_ORDER.flatMap((key) => {
+    const address = bscTestnetDeployment[key];
+    return address ? [{ key, ...developersCopy.contracts[key], address }] : [];
+  });
 }
 
 export function priceLabel(token: AppToken) {
@@ -42,13 +41,15 @@ export function priceLabel(token: AppToken) {
     : developersCopy.pythPrice(token.price.proId);
 }
 
-export function tokenEntries(): TokenEntry[] {
-  return appTokens.map((token) => ({
-    token,
-    visible: token.address,
-    hidden: token.confidentialAddress,
-    price: priceLabel(token),
-  }));
+export function tokenEntries(pool: SwapPool): TokenEntry[] {
+  return appTokens
+    .filter((token) => token.pool === pool)
+    .map((token) => ({
+      token,
+      visible: token.address,
+      hidden: token.confidentialAddress,
+      price: priceLabel(token),
+    }));
 }
 
 function required(key: string) {

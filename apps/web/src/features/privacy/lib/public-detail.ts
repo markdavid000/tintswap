@@ -8,6 +8,8 @@ const copy = privacyCopy.record;
 export function publicDetail(entry: Activity): string {
   switch (entry.kind) {
     case "swap":
+    case "limit":
+    case "plan":
       return copy.swap;
     case "send":
       return copy.send(shortAddress(entry.to));
@@ -21,5 +23,10 @@ export function publicDetail(entry: Activity): string {
       return copy.claim(entry.tokens.map((token) => token.symbol).join(", "));
     case "bnb":
       return copy.bnb(formatAmount(entry.amount, 18));
+    case "proof":
+      return copy.proof(
+        formatAmount(entry.threshold, entry.tokens[0].decimals),
+        entry.tokens[0].symbol
+      );
   }
 }

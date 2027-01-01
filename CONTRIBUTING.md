@@ -81,19 +81,19 @@ Run from the repository root.
 
 Contract commands run with `pnpm --filter @tintswap/contracts <command>`:
 
-| Command                                   | What it does                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `compile`                                 | Compile the contracts and generate their types                                                   |
-| `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate                                  |
-| `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`)                      |
-| `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                                     |
-| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once                              |
-| `deploy:local`                            | Deploy everything to an in-memory chain                                                          |
-| `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pool (owner only)                                        |
-| `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only) |
-| `upgrade-faucet:bsc-testnet`              | Upgrade the faucet and set its relayer from `RELAYER_ADDRESS` (owner only)                       |
-| `upgrade-prices:bsc-testnet`              | Upgrade the price contract to Pyth Pro and re-set every live price source (owner only)           |
-| `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                       |
+| Command                                   | What it does                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `compile`                                 | Compile the contracts and generate their types                                                         |
+| `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate                                        |
+| `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`)                            |
+| `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                                           |
+| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once                                    |
+| `deploy:local`                            | Deploy everything to an in-memory chain                                                                |
+| `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pools (owner only); `SEED_OFFICIAL=1` seeds the BNB Chain pool |
+| `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only)       |
+| `upgrade-faucet:bsc-testnet`              | Upgrade the faucet and set its relayer from `RELAYER_ADDRESS` (owner only)                             |
+| `upgrade-prices:bsc-testnet`              | Upgrade the price contract to Pyth Pro and re-set every live price source (owner only)                 |
+| `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                             |
 
 CI runs coverage, Slither and the upgrade checks on every pull request.
 
@@ -269,6 +269,7 @@ TintSwap is for crypto-native users, including people who have never used a conf
   - `PYTH_API_KEY`: Pyth Pro, for prices and history.
   - `RELAYER_MNEMONIC`: the relayer wallet behind the gasless fee top-up (`/api/fee-drip`). It holds only its own fee money and can only ask the faucet for a top-up; never the owner's or the funding wallet's phrase.
   - `BSC_TESTNET_RPC_URL`: optional; without it the relayer uses the public BSC testnet RPC.
+  - `NODEREAL_API_KEY`: optional; a free NodeReal MegaNode key for the full wallet history on Portfolio Activity (`/api/wallet-history`). Without it the page shows TintSwap's own activity and says the list may be incomplete.
 - A secret never gets a `NEXT_PUBLIC_` prefix.
 
 ## Deployment

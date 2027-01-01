@@ -1,5 +1,13 @@
-import { POOL_FEE_BPS, TOKENS, bscTestnetDeployment, type TokenConfig } from "@tintswap/contracts";
-import { parseUnits } from "viem";
+import {
+  OFFICIAL_TOKENS,
+  POOL_FEE_BPS,
+  TOKENS,
+  bscTestnetDeployment,
+  type OfficialTokenConfig,
+  type TokenConfig,
+} from "@tintswap/contracts";
+import { type Address, parseUnits } from "viem";
+import { OFFICIAL_FAUCET_URL } from "./chain";
 
 const CONFIDENTIAL_DECIMALS = 6;
 export const PRICE_DECIMALS = 8;
@@ -20,6 +28,11 @@ const ICONS: Record<string, string> = {
   TSLA: "/tokens/tsla.svg",
   VOO: "/tokens/voo.png",
   QQQ: "/tokens/qqq.png",
+  BSC_USDT: "/tokens/usdt.svg",
+  BSC_USDC: "/tokens/usdc.svg",
+  BSC_BTCB: "/tokens/btc.svg",
+  BSC_ETH: "/tokens/eth.svg",
+  BSC_XRP: "/tokens/xrp.svg",
 };
 
 const CHART_SYMBOLS: Record<string, string> = {
@@ -37,6 +50,12 @@ const CHART_SYMBOLS: Record<string, string> = {
   TSLA: "Equity.US.TSLA/USD",
   VOO: "Equity.US.VOO/USD",
   QQQ: "Equity.US.QQQ/USD",
+  BSC_USDT: "Crypto.USDT/USD",
+  BSC_USDC: "Crypto.USDC/USD",
+  BSC_BTCB: "Crypto.BTC/USD",
+  BSC_ETH: "Crypto.ETH/USD",
+  BSC_DAI: "Crypto.DAI/USD",
+  BSC_XRP: "Crypto.XRP/USD",
 };
 
 export type TokenGroup = "dollars" | "crypto" | "metals" | "currencies" | "stocks";
@@ -50,6 +69,29 @@ const GROUPS: Record<string, TokenGroup> = {
   TSLA: "stocks",
   VOO: "stocks",
   QQQ: "stocks",
+  BSC_USDT: "dollars",
+  BSC_USDC: "dollars",
+  BSC_DAI: "dollars",
+  BSC_BUSD: "dollars",
+};
+
+export type SwapPool = "tintswap" | "bnb-chain";
+
+export const SWAP_POOL_ORDER: readonly SwapPool[] = ["tintswap", "bnb-chain"];
+
+export const SWAP_POOLS: Record<SwapPool, Address | null> = {
+  tintswap: bscTestnetDeployment.pool,
+  "bnb-chain": bscTestnetDeployment.bnbPool,
+};
+
+const MAX_SWAP: Record<string, string> = {
+  BSC_USDT: "20",
+  BSC_USDC: "20",
+  BSC_DAI: "20",
+  BSC_BUSD: "20",
+  BSC_XRP: "10",
+  BSC_ETH: "0.005",
+  BSC_BTCB: "0.0002",
 };
 
 export interface AppToken {
@@ -67,15 +109,19 @@ export interface AppToken {
   address: `0x${string}`;
   confidentialAddress: `0x${string}`;
   drop: bigint | null;
+  pool: SwapPool;
+  maxSwap: bigint | null;
 }
 
-function toAppToken(token: TokenConfig): AppToken {
+function toAppToken(token: TokenConfig | OfficialTokenConfig): AppToken {
   const addresses = bscTestnetDeployment.tokens[token.key];
   if (!addresses) throw new Error(`${token.key} is missing from the deployment record.`);
+  const official = token.origin === "official";
+  const maxSwap = MAX_SWAP[token.key];
   return {
     key: token.key,
     name: token.display,
-    symbol: token.key,
+    symbol: official ? token.symbol : token.key,
     publicSymbol: token.symbol,
     hiddenSymbol: token.confidentialSymbol,
     decimals: Math.min(token.decimals, CONFIDENTIAL_DECIMALS),
@@ -86,11 +132,20 @@ function toAppToken(token: TokenConfig): AppToken {
     price: token.price,
     address: addresses.underlying,
     confidentialAddress: addresses.confidential,
-    drop: token.drop === null ? null : parseUnits(token.drop, token.decimals),
+    drop: official || token.drop === null ? null : parseUnits(token.drop, token.decimals),
+    pool: official ? "bnb-chain" : "tintswap",
+    maxSwap: maxSwap ? parseUnits(maxSwap, CONFIDENTIAL_DECIMALS) : null,
   };
 }
 
-export const appTokens: readonly AppToken[] = TOKENS.map(toAppToken);
+export const appTokens: readonly AppToken[] = [
+  ...TOKENS.map(toAppToken),
+  ...OFFICIAL_TOKENS.filter((token) => bscTestnetDeployment.tokens[token.key]).map(toAppToken),
+];
+
+export function faucetHref(token: AppToken): string {
+  return token.pool === "bnb-chain" ? OFFICIAL_FAUCET_URL : "/faucet";
+}
 
 export function findToken(key: string | null): AppToken | null {
   return appTokens.find((token) => token.key === key) ?? null;

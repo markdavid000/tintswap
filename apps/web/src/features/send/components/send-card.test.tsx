@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sharedCopy } from "@/components/shared/copy";
+import { OFFICIAL_FAUCET_URL } from "@/config/chain";
 import { findToken } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import type { WalletState } from "@/hooks/use-wallet";
@@ -11,6 +13,11 @@ import { SendCard } from "./send-card";
 
 const ME = "0x300Fc4641844Fa7014d7eB154dC399c58B14Ac77";
 const FRIEND = "0x8B4214954FDE18BCF0b8d00D306cF654AD6c57f2";
+
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withBnbChainDeployment(await importOriginal());
+});
 
 const state = vi.hoisted(() => ({
   wallet: { status: "disconnected" } as WalletState,
@@ -167,6 +174,19 @@ describe("SendCard", () => {
     expect(screen.getByRole("link", { name: sendCopy.button.getTokens("USDT") })).toHaveAttribute(
       "href",
       "/faucet"
+    );
+  });
+
+  it("sends a BNB Chain token you hold none of to the BNB Chain faucet", () => {
+    state.wallet = { status: "connected", address: ME };
+    state.hidden = { status: "revealed", amount: 0n };
+    renderCard();
+    fireEvent.click(screen.getByRole("button", { name: sendCopy.pickToken }));
+    const bnbChain = screen.getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
+    fireEvent.click(within(bnbChain).getByRole("button", { name: /BNB Chain DAI/ }));
+    expect(screen.getByRole("link", { name: sendCopy.button.getTokens("DAI") })).toHaveAttribute(
+      "href",
+      OFFICIAL_FAUCET_URL
     );
   });
 

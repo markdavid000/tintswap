@@ -31,6 +31,10 @@ export const swapCopy = {
     retry: "Try again",
     empty: "No prices in this range yet.",
   },
+  payFrom: "Swap from",
+  fromOptions: { hidden: "Hidden balance", visible: "Visible balance" },
+  visibleNote:
+    "Your tokens are hidden, swapped and made visible again in one go. The amounts going in and coming out show; the swap itself stays hidden.",
   maxSlippage: "Max slippage",
   maxSlippageHelp:
     "If the price moves more than this before your swap goes through, it does not fill and you keep your tokens. Nobody else can see this limit.",
@@ -62,6 +66,7 @@ export const swapCopy = {
     marketClosed: (name: string) => `${name} trades again when its market opens`,
     noPrice: (name: string) => `${name} has no live price right now`,
     tooSmall: "Amount too small",
+    overLimit: (amount: string, name: string) => `Up to ${amount} ${name} per swap`,
     notEnough: (symbol: string) => `Not enough ${symbol}`,
     getTokens: (symbol: string) => `Get free ${symbol}`,
     revealToSwap: "Reveal your balance to swap",
@@ -92,6 +97,7 @@ export const swapCopy = {
     returnedBody:
       "The pool couldn't fill this swap, so your tokens came back. Try a smaller amount.",
     cameBack: (amount: string, symbol: string) => `${amount} ${symbol} returned`,
+    cameBackHidden: "They came back to your hidden balance. Unshield them on the Shield page.",
     sealedBody: "Your result is hidden. Reveal it to see what you got.",
     reveal: "Reveal result",
     revealing: "Revealing your result…",

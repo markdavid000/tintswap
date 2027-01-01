@@ -15,6 +15,15 @@ describe("swap form", () => {
     });
   });
 
+  it("clears the other side when a pick starts a new group", () => {
+    expect(
+      swapFormReducer(start, { type: "pick", side: "buy", token: "BSC_BTCB", alone: true })
+    ).toMatchObject({ sell: null, buy: "BSC_BTCB" });
+    expect(
+      swapFormReducer(start, { type: "pick", side: "sell", token: "BSC_USDT", alone: true })
+    ).toMatchObject({ sell: "BSC_USDT", buy: null });
+  });
+
   it("flips tokens and keeps the typed amount on the side it belongs to", () => {
     const typed = swapFormReducer(start, { type: "type", side: "sell", amount: "10" });
     expect(swapFormReducer(typed, { type: "flip" })).toMatchObject({

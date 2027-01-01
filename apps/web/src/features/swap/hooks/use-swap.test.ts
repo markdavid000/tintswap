@@ -2,8 +2,14 @@ import { act, renderHook } from "@testing-library/react";
 import { bscTestnetDeployment, confidentialTokenAbi } from "@tintswap/contracts";
 import { type Hex, encodeEventTopics, pad } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BNB_POOL_ADDRESS } from "@/config/bnb-chain-deployment.testing";
 import { findToken } from "@/config/tokens";
 import { useSwap } from "./use-swap";
+
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withBnbChainDeployment(await importOriginal());
+});
 
 const usdt = findToken("USDT");
 const btc = findToken("BTC");
@@ -30,6 +36,9 @@ const { ACCOUNT, state } = vi.hoisted(() => {
       wait: vi.fn(),
       fees: vi.fn(),
       encrypt: vi.fn(),
+      shield: vi.fn(),
+      resume: vi.fn(),
+      wrapped: vi.fn(),
       fetch: vi.fn(),
       now: 1_800_000_000_000,
       refresh: vi.fn(async () => undefined),
@@ -54,7 +63,10 @@ vi.mock("@/hooks/use-recent-activity", () => ({
   useRefreshActivity: () => state.refreshActivity,
   useRecordActivity: () => state.recordActivity,
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({ useEncrypt: () => ({ mutateAsync: state.encrypt }) }));
+vi.mock("@zama-fhe/react-sdk", () => ({
+  useEncrypt: () => ({ mutateAsync: state.encrypt }),
+  useZamaSDK: () => ({ createWrappedToken: state.wrapped }),
+}));
 vi.mock("@/lib/notify", () => ({
   notify: { loading: vi.fn(), success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
 }));
@@ -71,7 +83,14 @@ function transferLog(token: string, from: string, to: string, handle: Hex) {
   };
 }
 
-const PLAN = { sell: usdt, buy: btc, amount: 500_000_000n, minimum: 410n, deadlineMinutes: 20 };
+const PLAN = {
+  sell: usdt,
+  buy: btc,
+  amount: 500_000_000n,
+  minimum: 410n,
+  deadlineMinutes: 20,
+  from: "hidden" as const,
+};
 
 describe("useSwap", () => {
   beforeEach(() => {
@@ -102,11 +121,20 @@ describe("useSwap", () => {
     });
     vi.stubGlobal("fetch", state.fetch);
     state.refresh.mockClear();
+    state.shield.mockReset().mockResolvedValue({ txHash: "0xshield" });
+    state.resume.mockReset().mockResolvedValue({ txHash: "0xfinal" });
+    state.wrapped.mockReset().mockImplementation((address: string) => ({
+      address,
+      shield: state.shield,
+      resumeUnshield: state.resume,
+    }));
   });
 
-  it("refreshes both balances once the swap lands", async () => {
+  it("refreshes both balances once the swap lands, and leaves hidden tokens hidden", async () => {
     const { result } = renderHook(() => useSwap());
     await act(async () => result.current.start(PLAN));
+    expect(state.shield).not.toHaveBeenCalled();
+    expect(state.resume).not.toHaveBeenCalled();
     expect(state.refresh).toHaveBeenCalledWith([usdt, btc]);
     expect(state.recordActivity).toHaveBeenCalledWith(
       expect.any(String),
@@ -190,6 +218,7 @@ describe("useSwap", () => {
     await act(async () => result.current.start(PLAN));
     await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
     expect(onDone).toHaveBeenCalledWith({
+      from: "hidden",
       sold: usdt,
       bought: btc,
       received: PAID,
@@ -222,6 +251,96 @@ describe("useSwap", () => {
     expect(state.fetch).not.toHaveBeenCalled();
     const swap = state.simulate.mock.calls.find(([, call]) => call.functionName === "swap")?.[1];
     expect(swap).toMatchObject({ value: 0n, args: [expect.anything(), "0xproof", []] });
+  });
+
+  it("swaps two BNB Chain tokens in their own pool", async () => {
+    const cusdt = findToken("BSC_USDT");
+    const cbtcb = findToken("BSC_BTCB");
+    if (!cusdt || !cbtcb) throw new Error("BNB Chain tokens are missing.");
+    state.read.mockImplementation(async (_config, call: { functionName: string }) =>
+      call.functionName === "isOperator" ? false : 7n
+    );
+    const onDone = vi.fn();
+    const { result } = renderHook(() => useSwap(onDone));
+    await act(async () => result.current.start({ ...PLAN, sell: cusdt, buy: cbtcb }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(state.encrypt).toHaveBeenCalledWith(
+      expect.objectContaining({ contractAddress: BNB_POOL_ADDRESS })
+    );
+    const calls = state.simulate.mock.calls.map(([, call]) => call);
+    expect(calls.find((call) => call.functionName === "swap")).toMatchObject({
+      address: BNB_POOL_ADDRESS,
+    });
+    for (const call of calls.filter((entry) => entry.functionName === "setOperator"))
+      expect(call.args[0]).toBe(BNB_POOL_ADDRESS);
+    expect(calls.some((call) => call.address === POOL)).toBe(false);
+  });
+
+  it("hides visible tokens first, swaps, then makes what arrived visible again", async () => {
+    const cusdt = findToken("BSC_USDT");
+    const cbtcb = findToken("BSC_BTCB");
+    if (!cusdt || !cbtcb) throw new Error("BNB Chain tokens are missing.");
+    state.wait.mockResolvedValue({
+      status: "success",
+      logs: [transferLog(cbtcb.confidentialAddress, BNB_POOL_ADDRESS, ACCOUNT, PAID)],
+    });
+    const onDone = vi.fn();
+    const { result } = renderHook(() => useSwap(onDone));
+    await act(async () =>
+      result.current.start({
+        ...PLAN,
+        sell: cusdt,
+        buy: cbtcb,
+        amount: 5_000_000n,
+        from: "visible",
+      })
+    );
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(state.wrapped).toHaveBeenCalledWith(cusdt.confidentialAddress);
+    expect(state.shield).toHaveBeenCalledWith(
+      5_000_000_000_000_000_000n,
+      expect.objectContaining({ approvalStrategy: "exact" })
+    );
+    const writes = state.write.mock.calls.map(([, call]) => call);
+    const swapAt = writes.findIndex((call) => call.functionName === "swap");
+    const unwrapAt = writes.findIndex((call) => call.functionName === "unwrap");
+    expect(state.shield.mock.invocationCallOrder[0]).toBeLessThan(
+      state.write.mock.invocationCallOrder[swapAt] ?? 0
+    );
+    expect(unwrapAt).toBeGreaterThan(swapAt);
+    expect(writes[unwrapAt]).toMatchObject({
+      address: cbtcb.confidentialAddress,
+      args: [ACCOUNT, ACCOUNT, PAID],
+    });
+    expect(state.wrapped).toHaveBeenCalledWith(cbtcb.confidentialAddress);
+    expect(state.resume).toHaveBeenCalledWith("0xabc", expect.any(Object));
+    expect(onDone).toHaveBeenCalledWith(
+      expect.objectContaining({ from: "visible", received: PAID })
+    );
+  });
+
+  it("stops with an error when nothing arrived to make visible", async () => {
+    const cusdt = findToken("BSC_USDT");
+    const cbtcb = findToken("BSC_BTCB");
+    if (!cusdt || !cbtcb) throw new Error("BNB Chain tokens are missing.");
+    state.wait.mockResolvedValue({ status: "success", logs: [] });
+    const { result } = renderHook(() => useSwap());
+    await act(async () =>
+      result.current.start({ ...PLAN, sell: cusdt, buy: cbtcb, from: "visible" })
+    );
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(result.current.status.kind).toBe("failed");
+    expect(state.resume).not.toHaveBeenCalled();
+  });
+
+  it("refuses a pair across the two pools before asking the wallet anything", async () => {
+    const cusdt = findToken("BSC_USDT");
+    if (!cusdt) throw new Error("BNB Chain USDT is missing.");
+    const { result } = renderHook(() => useSwap());
+    await act(async () => result.current.start({ ...PLAN, buy: cusdt }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(result.current.status.kind).toBe("failed");
+    expect(state.write).not.toHaveBeenCalled();
   });
 
   it("fails without a wallet, and when prices or the swap fail", async () => {

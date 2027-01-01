@@ -9,10 +9,20 @@ interface StatementLabels {
     string
   >;
   kinds: Record<
-    "swap" | "claim" | "hiddenClaim" | "bnb" | "shield" | "unshield" | "send" | "balance",
+    | "swap"
+    | "claim"
+    | "hiddenClaim"
+    | "bnb"
+    | "shield"
+    | "unshield"
+    | "send"
+    | "proof"
+    | "limit"
+    | "plan"
+    | "balance",
     string
   >;
-  notes: Record<"hidden" | "seeReceipt" | "balance", string>;
+  notes: Record<"hidden" | "seeReceipt" | "balance" | "atLeast", string>;
   testBnb: string;
 }
 
@@ -49,7 +59,17 @@ function activityRow(entry: Activity, labels: StatementLabels): string[] {
   const receipt = explorerReceiptUrl(entry.hash);
   switch (entry.kind) {
     case "swap":
-      return [date, labels.kinds.swap, symbols(entry.tokens), "", labels.notes.hidden, "", receipt];
+    case "limit":
+    case "plan":
+      return [
+        date,
+        labels.kinds[entry.kind],
+        symbols(entry.tokens),
+        "",
+        labels.notes.hidden,
+        "",
+        receipt,
+      ];
     case "claim":
       return [
         date,
@@ -89,6 +109,16 @@ function activityRow(entry: Activity, labels: StatementLabels): string[] {
         formatUnits(entry.amount, entry.tokens[0].decimals),
         "",
         entry.to,
+        receipt,
+      ];
+    case "proof":
+      return [
+        date,
+        labels.kinds.proof,
+        entry.tokens[0].symbol,
+        formatUnits(entry.threshold, entry.tokens[0].decimals),
+        labels.notes.atLeast,
+        "",
         receipt,
       ];
   }
