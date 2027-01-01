@@ -31,6 +31,7 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     uint8 private constant _PROPERTY_PRICE = 0;
     uint8 private constant _PROPERTY_EXPONENT = 4;
     uint8 private constant _PROPERTY_CONFIDENCE = 5;
+    uint256 private constant _ALL_PROPERTIES = 7;
 
     bytes32 private constant _TINT_PRICES_STORAGE_LOCATION =
         0xc36476af29b3740a1bd3743376337bb31b1a520374f0933943720fb1e8e31500;
@@ -107,7 +108,7 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
     }
 
     function version() external pure returns (string memory) {
-        return "1.1.1";
+        return "1.2.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
@@ -186,23 +187,31 @@ contract TintPrices is ITintPrices, Initializable, UUPSUpgradeable, Ownable2Step
         (feedId, pos) = _read(payload, start, 4);
         (properties, pos) = _read(payload, pos, 1);
         next.publishTime = publishTime;
+        uint256 seen = 0;
         for (uint256 p = 0; p < properties; ++p) {
             uint256 property;
             uint256 value;
+            uint256 bit = 0;
             (property, pos) = _read(payload, pos, 1);
             if (property == _PROPERTY_EXPONENT) {
                 (value, pos) = _read(payload, pos, 2);
                 next.exponent = int16(uint16(value));
+                bit = 2;
             } else if (property == _PROPERTY_PRICE) {
                 (value, pos) = _read(payload, pos, 8);
                 next.price = int64(uint64(value));
+                bit = 1;
             } else if (property == _PROPERTY_CONFIDENCE) {
                 (value, pos) = _read(payload, pos, 8);
                 next.confidence = uint64(value);
+                bit = 4;
             } else {
                 revert UnknownProperty(uint8(property));
             }
+            if (seen & bit != 0) revert IncompleteFeed(uint32(feedId));
+            seen |= bit;
         }
+        if (seen != _ALL_PROPERTIES) revert IncompleteFeed(uint32(feedId));
         return (uint32(feedId), next, pos);
     }
 

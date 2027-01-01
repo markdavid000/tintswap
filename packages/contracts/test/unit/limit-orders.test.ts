@@ -338,7 +338,7 @@ void describe("TintLimitOrders limits and administration", async () => {
 
   void it("starts with a pool, upgrades only by the owner and reports its version", async () => {
     assert.equal((await orders.read.pool()).toLowerCase(), s.pool.address.toLowerCase());
-    assert.equal(await orders.read.version(), "1.0.0");
+    assert.equal(await orders.read.version(), "1.1.0");
     await assert.rejects(
       env.api.deployProxy("TintLimitOrders", [env.owner.account.address, ZERO], { kind: "uups" })
     );
@@ -355,5 +355,40 @@ void describe("TintLimitOrders limits and administration", async () => {
     );
     await orders.write.upgradeToAndCall([next.address, "0x"]);
     assert.equal((await orders.read.openOrders()).length, 29);
+  });
+});
+
+void describe("TintLimitOrders clean-up", async () => {
+  const s = await setupJobs();
+  const { env, orders, cbtc } = s;
+  const { assertions } = env.viem;
+  const alice = env.alice.account;
+  const bob = env.bob.account;
+  await give(s, s.btc, cbtc, alice.address, parseUnits("0.1", 8));
+
+  void it("lets the contract owner cancel any order and always returns the rest to the order owner", async () => {
+    await place(s, alice, cbtc, 5_000n);
+    const orderId = await lastOrderId(s);
+    await assertions.revertWithCustomErrorWithArgs(
+      orders.write.cancel([orderId], { account: bob }),
+      orders,
+      "NotOrderOwner",
+      [orderId, bob.address]
+    );
+    const before = await balance(s, cbtc, alice.address);
+    const hash = await orders.write.cancel([orderId]);
+    const receipt = await (await env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
+    const [event] = parseEventLogs({
+      abi: orders.abi,
+      logs: receipt.logs,
+      eventName: "OrderCancelled",
+    });
+    assert.equal(event.args.caller.toLowerCase(), env.owner.account.address.toLowerCase());
+    assert.equal(await decrypt(env, event.args.returned, cbtc.address, alice.address), 5_000n);
+    await assert.rejects(
+      decrypt(env, event.args.returned, cbtc.address, env.owner.account.address)
+    );
+    assert.equal(await balance(s, cbtc, alice.address), before + 5_000n);
+    assert.equal(await orders.read.openCountOf([alice.address]), 0n);
   });
 });

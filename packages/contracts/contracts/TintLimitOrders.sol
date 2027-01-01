@@ -120,7 +120,9 @@ contract TintLimitOrders is
         Order storage order = $.orders[orderId];
         if (!$.open.remove(orderId)) revert OrderNotOpen(orderId);
         address owner_ = order.owner;
-        if (msg.sender != owner_ && block.timestamp <= order.expiresAt) revert NotOrderOwner(orderId, msg.sender);
+        if (msg.sender != owner_ && msg.sender != owner() && block.timestamp <= order.expiresAt) {
+            revert NotOrderOwner(orderId, msg.sender);
+        }
         euint64 rest = order.amount;
         order.open = false;
         order.amount = _keep(FHE.asEuint64(0), owner_);
@@ -154,7 +156,7 @@ contract TintLimitOrders is
     }
 
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {

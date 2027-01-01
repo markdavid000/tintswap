@@ -323,7 +323,7 @@ void describe("TintPlans limits and administration", async () => {
 
   void it("starts with a pool, upgrades only by the owner and reports its version", async () => {
     assert.equal((await plans.read.pool()).toLowerCase(), s.pool.address.toLowerCase());
-    assert.equal(await plans.read.version(), "1.0.0");
+    assert.equal(await plans.read.version(), "1.1.0");
     await assert.rejects(
       env.api.deployProxy("TintPlans", [env.owner.account.address, ZERO], { kind: "uups" })
     );
@@ -340,5 +340,62 @@ void describe("TintPlans limits and administration", async () => {
     );
     await plans.write.upgradeToAndCall([next.address, "0x"]);
     assert.equal((await plans.read.activePlans()).length, 49);
+  });
+});
+
+void describe("TintPlans length and clean-up", async () => {
+  const s = await setupJobs();
+  const { env, plans, cusdt } = s;
+  const { assertions } = env.viem;
+  const alice = env.alice.account;
+  const bob = env.bob.account;
+  await give(s, s.usdt, cusdt, alice.address, parseUnits("1000", 6));
+
+  void it("refuses a plan that ends more than 366 days away or runs less than once in that time", async () => {
+    const longest = await plans.read.MAX_DURATION();
+    assert.equal(longest, 366n * DAY);
+    await assertions.revertWithCustomError(
+      createPlan(s, alice, 1n, { endsAt: (await now(env)) + longest + DAY }),
+      plans,
+      "EndTooFar"
+    );
+    await assertions.revertWithCustomErrorWithArgs(
+      createPlan(s, alice, 1n, { interval: longest + 1n }),
+      plans,
+      "IntervalTooLong",
+      [longest + 1n, longest]
+    );
+    await createPlan(s, alice, 1n, { endsAt: (await now(env)) + longest - DAY, interval: longest });
+    assert.equal(await plans.read.activeCountOf([alice.address]), 1n);
+  });
+
+  void it("lets the contract owner cancel any plan and always returns the rest to the plan owner", async () => {
+    await createPlan(s, alice, parseUnits("40", 6));
+    const planId = await lastPlanId(s);
+    await assertions.revertWithCustomErrorWithArgs(
+      plans.write.cancel([planId], { account: bob }),
+      plans,
+      "NotPlanOwner",
+      [planId, bob.address]
+    );
+    const before = await balance(s, cusdt, alice.address);
+    const hash = await plans.write.cancel([planId]);
+    const receipt = await (await env.viem.getPublicClient()).waitForTransactionReceipt({ hash });
+    const [event] = parseEventLogs({
+      abi: plans.abi,
+      logs: receipt.logs,
+      eventName: "PlanCancelled",
+    });
+    assert.equal(event.args.caller.toLowerCase(), env.owner.account.address.toLowerCase());
+    assert.equal(
+      await decrypt(env, event.args.returned, cusdt.address, alice.address),
+      parseUnits("40", 6)
+    );
+    await assert.rejects(
+      decrypt(env, event.args.returned, cusdt.address, env.owner.account.address)
+    );
+    assert.equal(await balance(s, cusdt, alice.address), before + parseUnits("40", 6));
+    assert.equal(await balance(s, cusdt, env.owner.account.address), 0n);
+    assert.equal(await plans.read.activeCountOf([alice.address]), 1n);
   });
 });

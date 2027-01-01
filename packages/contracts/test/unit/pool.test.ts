@@ -531,6 +531,31 @@ void describe("TintSwapPool administration", async () => {
     assert.equal(await upgraded.read.feeBps(), 50);
     assert.equal((await upgraded.read.prices()).toLowerCase(), s.prices.address.toLowerCase());
     assert.equal(await reserve(s, cusdt), 600_000n);
-    assert.equal(await upgraded.read.version(), "1.1.0");
+    assert.equal(await upgraded.read.version(), "1.2.0");
+  });
+});
+
+void describe("TintSwapPool price bounds", async () => {
+  const s = await setup();
+  const { env, pool, prices, cusdt, cbtc, usdt, btc } = s;
+  const { assertions } = env.viem;
+  const alice = env.alice.account;
+  await give(env, btc, cbtc, pool.address, parseUnits("1", 8));
+  await give(env, usdt, cusdt, pool.address, parseUnits("100000", 6));
+  for (const token of [cusdt, cbtc])
+    await token.write.setOperator([pool.address, Number(FAR_FUTURE)], { account: alice });
+
+  void it("refuses a price so high that the hidden math could overflow", async () => {
+    const highest = await pool.read.MAX_PRICE();
+    assert.equal(highest, 2n ** 64n / 10_000n);
+    await prices.write.setFixedSource([cusdt.address, highest + 1n]);
+    await assertions.revertWithCustomErrorWithArgs(
+      swap(s, cusdt, cbtc, 1n),
+      pool,
+      "PriceOutOfRange",
+      [cusdt.address, highest + 1n]
+    );
+    await prices.write.setFixedSource([cusdt.address, highest]);
+    await swap(s, cusdt, cbtc, 0n);
   });
 });

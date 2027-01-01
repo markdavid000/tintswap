@@ -14,7 +14,7 @@ type Deployment = {
   [key: string]: unknown;
 };
 
-const REQUIRED_POOL_VERSION = "1.1.0";
+const REQUIRED_POOL_VERSION = "1.2.0";
 
 const connection = await hre.network.create();
 const { viem, networkName } = connection;
