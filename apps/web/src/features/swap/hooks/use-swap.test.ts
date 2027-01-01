@@ -1,9 +1,21 @@
 import { act, renderHook } from "@testing-library/react";
 import { bscTestnetDeployment, confidentialTokenAbi, tintSwapPoolAbi } from "@tintswap/contracts";
-import { type Hex, decodeFunctionData, encodeEventTopics, erc20Abi, getAddress, pad } from "viem";
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  type Hex,
+  decodeFunctionData,
+  encodeErrorResult,
+  encodeEventTopics,
+  erc20Abi,
+  getAddress,
+  pad,
+} from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BNB_POOL_ADDRESS } from "@/config/bnb-chain-deployment.testing";
 import { findToken } from "@/config/tokens";
+import { errorCopy } from "@/lib/copy";
+import { LandedFailedError } from "@/lib/errors";
 import { useSwap } from "./use-swap";
 
 vi.mock("@tintswap/contracts", async (importOriginal) => {
@@ -99,6 +111,20 @@ const PLAN = {
   deadlineMinutes: 20,
   from: "hidden" as const,
 };
+
+function staleRefusal() {
+  return new BaseError("wrapped", {
+    cause: new ContractFunctionRevertedError({
+      abi: tintSwapPoolAbi,
+      functionName: "swap",
+      data: encodeErrorResult({
+        abi: tintSwapPoolAbi,
+        errorName: "StalePrice",
+        args: ["0x0000000000000000000000000000000000000001", 1n],
+      }),
+    }),
+  });
+}
 
 describe("useSwap", () => {
   beforeEach(() => {
@@ -384,6 +410,25 @@ describe("useSwap", () => {
     expect(result.current.status.kind).toBe("failed");
   });
 
+  it("says plainly when the price went old on the wallet prompt, and a retry asks for a fresh one", async () => {
+    state.wait.mockResolvedValueOnce({ status: "reverted", logs: [] });
+    state.simulate
+      .mockImplementationOnce(async (_config, request) => ({ request }))
+      .mockRejectedValueOnce(staleRefusal());
+    const { result } = renderHook(() => useSwap());
+    await act(async () => result.current.start(PLAN));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(result.current.status).toEqual({
+      kind: "failed",
+      reason: errorCopy.retryable.StalePrice,
+    });
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.start(PLAN));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(state.fetch).toHaveBeenCalledTimes(2);
+    expect(result.current.status.kind).toBe("done");
+  });
+
   describe("when the wallet can confirm everything at once", () => {
     const sentCalls = () => {
       const calls: { to: string; data: Hex; value?: bigint }[] =
@@ -513,6 +558,38 @@ describe("useSwap", () => {
       await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
       expect(result.current.status.kind).toBe("failed");
       expect(state.recordActivity).not.toHaveBeenCalled();
+    });
+
+    it("says plainly when the price went old on the prompt in one go, and a retry asks for a fresh one", async () => {
+      batch.sendBatch.mockRejectedValueOnce(new LandedFailedError("Batch 0x1"));
+      state.simulate.mockRejectedValueOnce(staleRefusal());
+      const { result } = renderHook(() => useSwap());
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(result.current.status).toEqual({
+        kind: "failed",
+        reason: errorCopy.retryable.StalePrice,
+      });
+      expect(state.simulate.mock.calls.at(-1)?.[1]).toMatchObject({
+        address: POOL,
+        functionName: "swap",
+        value: 7n,
+      });
+      expect(state.recordActivity).not.toHaveBeenCalled();
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(state.fetch).toHaveBeenCalledTimes(2);
+      expect(batch.sendBatch).toHaveBeenCalledTimes(2);
+      expect(result.current.status.kind).toBe("done");
+    });
+
+    it("does not replay the swap when the batch failed before it landed", async () => {
+      batch.sendBatch.mockRejectedValueOnce(new Error("The batch would not go through."));
+      const { result } = renderHook(() => useSwap());
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(result.current.status.kind).toBe("failed");
+      expect(state.simulate).not.toHaveBeenCalled();
     });
   });
 });

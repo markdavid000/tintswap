@@ -108,6 +108,10 @@ describe("SwapCard with BNB Chain tokens", () => {
         [USDT_FEED, 100_000_000n],
         [BTC_FEED, 5_000_000_000_000n],
       ]),
+      confidence: new Map([
+        [USDT_FEED, 0n],
+        [BTC_FEED, 0n],
+      ]),
     };
     state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
     state.balance = { status: "revealed", amount: 500_000_000n };

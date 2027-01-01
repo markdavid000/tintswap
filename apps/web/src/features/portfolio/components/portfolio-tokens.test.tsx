@@ -14,6 +14,7 @@ if (!btc || btc.price.kind !== "pyth") throw new Error("Tokens missing");
 const BTC_PRICE: LivePricesState = {
   status: "ready",
   prices: new Map([[btc.price.priceId.toLowerCase(), 5_000_000_000_000n]]),
+  confidence: new Map(),
 };
 
 const state = vi.hoisted(() => ({

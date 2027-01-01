@@ -5,8 +5,14 @@ const PRICE_MAX_AGE_SECONDS = 60;
 
 export type LivePrices = ReadonlyMap<string, bigint>;
 
+export interface LiveBook {
+  prices: LivePrices;
+  confidence: LivePrices;
+}
+
 interface SnapshotPrice {
   price: string;
+  confidence: string;
   publishTime: number;
 }
 
@@ -17,27 +23,38 @@ function isSnapshotPrice(value: unknown): value is SnapshotPrice {
     "price" in value &&
     typeof value.price === "string" &&
     /^\d+$/.test(value.price) &&
+    "confidence" in value &&
+    typeof value.confidence === "string" &&
+    /^\d+$/.test(value.confidence) &&
     "publishTime" in value &&
     typeof value.publishTime === "number"
   );
 }
 
-export function readLivePrices(body: unknown, nowSeconds: number): LivePrices {
+export function readLiveBook(body: unknown, nowSeconds: number): LiveBook {
   const prices = new Map<string, bigint>();
-  if (typeof body !== "object" || body === null || !("prices" in body)) return prices;
+  const confidence = new Map<string, bigint>();
+  const book = { prices, confidence };
+  if (typeof body !== "object" || body === null || !("prices" in body)) return book;
   const entries = body.prices;
-  if (typeof entries !== "object" || entries === null) return prices;
+  if (typeof entries !== "object" || entries === null) return book;
   for (const [id, value] of Object.entries(entries)) {
     if (!isSnapshotPrice(value)) continue;
     if (value.publishTime + PRICE_MAX_AGE_SECONDS < nowSeconds) continue;
     prices.set(id.toLowerCase(), BigInt(value.price));
+    confidence.set(id.toLowerCase(), BigInt(value.confidence));
   }
-  return prices;
+  return book;
 }
 
 export function priceOf(token: AppToken, prices: LivePrices): bigint | null {
   if (token.price.kind === "fixed") return parseAmount(token.price.usd, PRICE_DECIMALS);
   return prices.get(token.price.priceId.toLowerCase()) ?? null;
+}
+
+export function confidenceOf(token: AppToken, confidence: LivePrices): bigint | null {
+  if (token.price.kind === "fixed") return 0n;
+  return confidence.get(token.price.priceId.toLowerCase()) ?? null;
 }
 
 export function usdValue(amount: bigint, decimals: number, price: bigint): bigint {

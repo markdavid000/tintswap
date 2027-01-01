@@ -93,6 +93,22 @@ describe("explainProblem", () => {
     });
   });
 
+  it("explains a swap refused for an old price plainly and offers a retry", () => {
+    const abi = parseAbi(["error StalePrice(address token, uint64 updatedAt)"]);
+    const data = encodeErrorResult({
+      abi,
+      errorName: "StalePrice",
+      args: ["0x0000000000000000000000000000000000000001", 1n],
+    });
+    const stale = new BaseError("wrapped", {
+      cause: new ContractFunctionRevertedError({ abi, functionName: "swap", data }),
+    });
+    expect(explainProblem(stale)).toEqual({
+      kind: "failed",
+      reason: errorCopy.retryable.StalePrice,
+    });
+  });
+
   it("falls back to a generic sentence", () => {
     expect(explainProblem(new Error("boom"))).toEqual({
       kind: "failed",
