@@ -1,8 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { bscTestnetDeployment, confidentialTokenAbi, tintPlansAbi } from "@tintswap/contracts";
-import { useEncrypt } from "@/hooks/use-zama";
+import { bscTestnetDeployment, tintPlansAbi } from "@tintswap/contracts";
 import type { Hash } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import { simulateContract, writeContract } from "wagmi/actions";
@@ -11,12 +10,11 @@ import type { AppToken } from "@/config/tokens";
 import { useAction } from "@/hooks/use-action";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
+import { useEncrypt } from "@/hooks/use-zama";
 import { NoWalletError } from "@/lib/errors";
 import { ordersCopy } from "../copy";
-import { encodePlanTerms } from "../lib/terms";
-import { landed, networkFees } from "../lib/wallet-steps";
-
-const PLAN_ERRORS = tintPlansAbi.filter((item) => item.type === "error");
+import { hiddenPair, sideAmounts } from "../lib/terms";
+import { landed, letJobMove, networkFees } from "../lib/wallet-steps";
 
 export interface PlanSetup {
   sell: AppToken;
@@ -49,33 +47,42 @@ export function useCreatePlan(onDone?: (hash: Hash) => void) {
       if (!plans) throw new Error("Scheduled buys are not set up on the network yet.");
       if (!account) throw new NoWalletError();
       const owner = account;
-      const [budget, perRun] = await Promise.all([
+      const pair = hiddenPair(plan.sell.confidentialAddress, plan.buy.confidentialAddress);
+      const [amountA, amountB] = sideAmounts(pair.sellsA, plan.budget);
+      const [sealed] = await Promise.all([
         encrypt({
-          values: [{ type: "euint64" as const, value: plan.budget }],
-          contractAddress: plan.sell.confidentialAddress,
-          userAddress: owner,
-        }),
-        encrypt({
-          values: [{ type: "euint64" as const, value: plan.amountPerRun }],
+          values: [
+            { type: "euint64" as const, value: amountA },
+            { type: "euint64" as const, value: amountB },
+            { type: "ebool" as const, value: pair.sellsA },
+            { type: "euint64" as const, value: plan.amountPerRun },
+          ],
           contractAddress: plans,
           userAddress: owner,
         }),
+        letJobMove(config, report, { owner, job: plans, tokens: [pair.tokenA, pair.tokenB] }),
       ]);
-      const [budgetHandle] = budget.encryptedValues;
-      const [perRunHandle] = perRun.encryptedValues;
-      if (!budgetHandle || !perRunHandle) throw new Error("The plan could not be hidden.");
-      const data = encodePlanTerms({
-        tokenOut: plan.buy.confidentialAddress,
-        interval: plan.interval,
-        endsAt: plan.endsAt,
-        amountPerRun: perRunHandle,
-        proof: perRun.inputProof,
-      });
+      const [handleA, handleB, sellsA, amountPerRun] = sealed.encryptedValues;
+      if (!handleA || !handleB || !sellsA || !amountPerRun) {
+        throw new Error("The plan could not be hidden.");
+      }
       const checked = {
-        address: plan.sell.confidentialAddress,
-        abi: [...confidentialTokenAbi, ...PLAN_ERRORS],
-        functionName: "confidentialTransferAndCall",
-        args: [plans, budgetHandle, budget.inputProof, data],
+        address: plans,
+        abi: tintPlansAbi,
+        functionName: "create",
+        args: [
+          {
+            tokenA: pair.tokenA,
+            tokenB: pair.tokenB,
+            interval: plan.interval,
+            endsAt: plan.endsAt,
+            amountA: handleA,
+            amountB: handleB,
+            sellsA,
+            amountPerRun,
+            proof: sealed.inputProof,
+          },
+        ],
         account: owner,
         type: "eip1559",
       } as const;
@@ -84,7 +91,7 @@ export function useCreatePlan(onDone?: (hash: Hash) => void) {
       const hash = await writeContract(config, { ...checked, ...(await networkFees(config)) });
       await landed(config, report, hash);
       await Promise.all([
-        refreshBalances([plan.sell]),
+        refreshBalances([plan.sell, plan.buy]),
         queryClient.invalidateQueries({ queryKey: ["orders", "plans"] }),
         recordActivity(owner, {
           kind: "plan",

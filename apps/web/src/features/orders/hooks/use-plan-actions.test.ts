@@ -69,8 +69,9 @@ vi.mock("@/lib/notify", () => ({
 
 const ORDER: ActivePlan = {
   id: 7n,
-  sell: usdt,
-  buy: btc,
+  tokenA: usdt,
+  tokenB: btc,
+  sellsA: pad("0x03"),
   interval: 86_400n,
   nextRunAt: 1_800_000_000n,
   endsAt: 1_800_302_400n,

@@ -34,14 +34,14 @@ export function useOrderActions(order: OpenOrder) {
   async function finish(step: "tried" | "cancelled", hash: `0x${string}`) {
     if (!account) return;
     await Promise.all([
-      refreshBalances([order.sell, order.buy]),
+      refreshBalances([order.tokenA, order.tokenB]),
       queryClient.invalidateQueries({ queryKey: ["orders", "limit"] }),
       recordActivity(account, {
         kind: "limit",
         step,
         hash,
         time: Math.floor(Date.now() / 1000),
-        tokens: [order.sell, order.buy],
+        tokens: [order.tokenA, order.tokenB],
       }),
     ]);
   }
@@ -54,7 +54,7 @@ export function useOrderActions(order: OpenOrder) {
     run: async (report) => {
       if (!account) throw new NoWalletError();
       const orders = ordersAddress();
-      const updates = await freshUpdates([order.sell, order.buy]);
+      const updates = await freshUpdates([order.tokenA, order.tokenB]);
       const value = await updateFee(config, updates);
       const checked = {
         address: orders,
@@ -77,7 +77,7 @@ export function useOrderActions(order: OpenOrder) {
     id: `limit-cancel-${order.id}`,
     working: ordersCopy.limit.closing,
     confirmInWallet: ordersCopy.confirmInWallet,
-    done: ordersCopy.limit.closed(order.sell.symbol),
+    done: ordersCopy.limit.closed,
     run: async (report) => {
       if (!account) throw new NoWalletError();
       const checked = {

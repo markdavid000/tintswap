@@ -12,6 +12,7 @@ import {
 import { useListPanel } from "../hooks/use-list-panel";
 import type { ActivePlan } from "../types";
 import { ordersCopy } from "../copy";
+import { CardActions } from "./card-actions";
 import { ComingSoon } from "./coming-soon";
 import { JobListView } from "./job-list";
 import { PlanForm } from "./plan-form";
@@ -45,13 +46,15 @@ export function ScheduledPage() {
       <PlanForm
         onCreated={panel.show}
         actions={
-          <PanelToggle
-            open={panel.open}
-            label={ordersCopy.plan.panel}
-            name={ordersCopy.plan.panelName(listCount(list))}
-            count={listCount(list)}
-            onToggle={panel.toggle}
-          />
+          <CardActions infoLabel={ordersCopy.plan.infoLabel} info={ordersCopy.plan.info}>
+            <PanelToggle
+              open={panel.open}
+              label={ordersCopy.plan.panel}
+              name={ordersCopy.plan.panelName(listCount(list))}
+              count={listCount(list)}
+              onToggle={panel.toggle}
+            />
+          </CardActions>
         }
       />
     </SlideOutLayout>

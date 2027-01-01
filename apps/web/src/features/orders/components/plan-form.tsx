@@ -6,11 +6,9 @@ import { Segmented } from "@/components/shared/segmented";
 import { TokenPicker } from "@/components/shared/token-picker";
 import { TradeCard } from "@/components/shared/trade-card";
 import { TradeTabs } from "@/components/shared/trade-tabs";
-import { InfoCircleIcon } from "@/components/ui/icons";
-import { formatAmount, formatCompact } from "@/lib/amount";
+import { formatCompact } from "@/lib/amount";
 import { usePlanForm } from "../hooks/use-plan-form";
 import type { IntervalChoice } from "../lib/schedule";
-import { shortDate } from "../lib/time";
 import { ordersCopy } from "../copy";
 import { AmountField } from "./amount-field";
 import { FormAction } from "./form-button";
@@ -33,13 +31,10 @@ interface PlanFormProps {
 export function PlanForm({ actions, onCreated }: PlanFormProps) {
   const form = usePlanForm(onCreated);
   const runsId = useId();
-  const symbol = form.sell?.symbol ?? "";
-  const preview =
-    form.runs === 1
-      ? copy.previewOne
-      : form.runs !== null && form.lastRunAt !== null
-        ? copy.preview(copy.unit[form.interval], form.runs, shortDate(form.lastRunAt))
-        : null;
+  const go =
+    form.total !== null && form.total > 0n && form.sell
+      ? copy.createTotal(formatCompact(form.total, form.sell.decimals), form.sell.symbol)
+      : copy.create;
 
   return (
     <TradeCard
@@ -51,13 +46,12 @@ export function PlanForm({ actions, onCreated }: PlanFormProps) {
       <AmountField
         label={copy.perBuyLabel}
         token={form.sell}
-        text={form.perBuyText}
-        onType={form.typePerBuy}
+        entry={{ kind: "input", text: form.perBuyText, onType: form.typePerBuy }}
         onPick={() => form.setPicking("sell")}
         balance={form.balance}
       />
       <div className="flex items-center justify-between gap-3 rounded-[20px] bg-surface-2 p-4">
-        <p className="text-base font-semibold text-muted-foreground">{copy.buyToken}</p>
+        <p className="text-sm font-semibold text-muted-foreground">{copy.buyToken}</p>
         <TokenButton
           token={form.buy}
           label={ordersCopy.pickToken}
@@ -66,7 +60,7 @@ export function PlanForm({ actions, onCreated }: PlanFormProps) {
       </div>
       <div className="grid gap-4 rounded-[20px] border border-border bg-surface p-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <p className="text-base font-semibold text-muted-foreground">{copy.everyLabel}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{copy.everyLabel}</p>
           <Segmented
             label={copy.everyLabel}
             value={form.interval}
@@ -75,7 +69,7 @@ export function PlanForm({ actions, onCreated }: PlanFormProps) {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <label htmlFor={runsId} className="text-base font-semibold text-muted-foreground">
+          <label htmlFor={runsId} className="text-sm font-semibold text-muted-foreground">
             {copy.runsLabel}
           </label>
           <div className="flex items-center gap-1 rounded-full bg-surface-3 p-1">
@@ -106,35 +100,9 @@ export function PlanForm({ actions, onCreated }: PlanFormProps) {
           </div>
         </div>
       </div>
-      <div
-        aria-live="polite"
-        className="flex flex-col gap-1.5 rounded-[20px] bg-surface-2 px-4 py-3 text-[15px] sm:text-base"
-      >
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="font-semibold text-muted-foreground">{copy.totalLabel}</span>
-          <span
-            data-testid="plan-total"
-            title={
-              form.total !== null && form.sell
-                ? copy.total(formatAmount(form.total, form.sell.decimals), symbol)
-                : undefined
-            }
-            className="text-lg font-semibold text-foreground tabular-nums"
-          >
-            {form.total !== null && form.sell
-              ? copy.total(formatCompact(form.total, form.sell.decimals), symbol)
-              : copy.total("0", symbol)}
-          </span>
-        </div>
-        {preview && <p className="text-muted-foreground">{preview}</p>}
-      </div>
-      <p className="flex gap-2 px-2 pt-1 text-[15px] text-muted-foreground sm:text-base">
-        <InfoCircleIcon aria-hidden className="mt-1 size-4 shrink-0" />
-        <span>{copy.note}</span>
-      </p>
       <FormAction
         button={form.button}
-        go={copy.create}
+        go={go}
         working={form.working}
         workingLabel={form.workingLabel}
         onPress={form.press}

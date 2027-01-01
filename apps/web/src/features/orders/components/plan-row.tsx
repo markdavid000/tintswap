@@ -8,7 +8,7 @@ import { relativeTime } from "../lib/time";
 import type { ActivePlan, PlanRun } from "../types";
 import { ordersCopy } from "../copy";
 import { HiddenFigure } from "./hidden-figure";
-import { PairIcons } from "./pair-icons";
+import { PairTitle } from "./pair-title";
 import { RevealControl } from "./reveal-control";
 
 const copy = ordersCopy.plan;
@@ -37,11 +37,12 @@ export function PlanRow({ plans, plan, runs }: PlanRowProps) {
   return (
     <li className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4">
       <div className="flex items-center gap-3">
-        <PairIcons sell={plan.sell} buy={plan.buy} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{copy.pair(plan.sell.symbol, plan.buy.symbol)}</p>
-          <p className="text-sm text-muted-foreground">{ordersCopy.meta(every, timing)}</p>
-        </div>
+        <PairTitle
+          tokenA={plan.tokenA}
+          tokenB={plan.tokenB}
+          direction={secrets}
+          meta={ordersCopy.meta(every, timing)}
+        />
         <RevealControl secrets={row.secrets} />
       </div>
       <dl className="grid grid-cols-3 gap-3">
@@ -49,21 +50,34 @@ export function PlanRow({ plans, plan, runs }: PlanRowProps) {
           label={copy.left}
           value={
             secrets &&
-            `${formatCompact(secrets.budgetLeft, plan.sell.decimals)} ${plan.sell.symbol}`
+            ordersCopy.amount(
+              formatCompact(secrets.budgetLeft, secrets.sell.decimals),
+              secrets.sell.symbol
+            )
           }
           full={
-            secrets && `${formatAmount(secrets.budgetLeft, plan.sell.decimals)} ${plan.sell.symbol}`
+            secrets &&
+            ordersCopy.amount(
+              formatAmount(secrets.budgetLeft, secrets.sell.decimals),
+              secrets.sell.symbol
+            )
           }
         />
         <HiddenFigure
           label={copy.each}
           value={
             secrets &&
-            `${formatCompact(secrets.amountPerRun, plan.sell.decimals)} ${plan.sell.symbol}`
+            ordersCopy.amount(
+              formatCompact(secrets.amountPerRun, secrets.sell.decimals),
+              secrets.sell.symbol
+            )
           }
           full={
             secrets &&
-            `${formatAmount(secrets.amountPerRun, plan.sell.decimals)} ${plan.sell.symbol}`
+            ordersCopy.amount(
+              formatAmount(secrets.amountPerRun, secrets.sell.decimals),
+              secrets.sell.symbol
+            )
           }
         />
         <div className="flex flex-col gap-0.5">
@@ -78,20 +92,21 @@ export function PlanRow({ plans, plan, runs }: PlanRowProps) {
         ) : (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {runs.map((run, index) => {
-              const bought = secrets ? secrets.bought(run.bought) : null;
+              const bought = secrets ? secrets.bought(run) : null;
+              const token = secrets?.buy;
               return (
                 <HiddenFigure
                   key={run.hash}
                   label={copy.run(index + 1)}
                   value={
-                    bought === null
+                    bought === null || !token
                       ? null
-                      : `${formatCompact(bought, plan.buy.decimals)} ${plan.buy.symbol}`
+                      : ordersCopy.amount(formatCompact(bought, token.decimals), token.symbol)
                   }
                   full={
-                    bought === null
+                    bought === null || !token
                       ? null
-                      : `${formatAmount(bought, plan.buy.decimals)} ${plan.buy.symbol}`
+                      : ordersCopy.amount(formatAmount(bought, token.decimals), token.symbol)
                   }
                 />
               );

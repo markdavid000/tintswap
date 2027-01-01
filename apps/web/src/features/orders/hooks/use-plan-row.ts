@@ -1,9 +1,9 @@
 "use client";
 
-import type { Address, Hex } from "viem";
+import type { Address } from "viem";
 import { useNow } from "@/hooks/use-now";
 import { runsLeft } from "../lib/schedule";
-import type { ActivePlan, PlanRun } from "../types";
+import type { ActivePlan, Direction, PlanRun } from "../types";
 import { usePlanActions } from "./use-plan-actions";
 import { useRevealValues } from "./use-reveal-values";
 
@@ -12,35 +12,44 @@ type PlanSecrets =
   | { status: "sealed"; reveal: () => void; revealing: boolean }
   | { status: "loading" }
   | { status: "failed"; retry: () => void }
-  | {
+  | ({
       status: "revealed";
       budgetLeft: bigint;
       amountPerRun: bigint;
-      bought: (handle: Hex) => bigint | null;
-    };
+      bought: (run: PlanRun) => bigint | null;
+    } & Direction);
 
 export function usePlanRow(plans: Address, plan: ActivePlan, runs: readonly PlanRun[]) {
   const now = useNow();
   const actions = usePlanActions(plan);
   const values = useRevealValues(plans, [
+    { handle: plan.sellsA, contract: plans },
     { handle: plan.budgetLeft, contract: plans },
     { handle: plan.amountPerRun, contract: plans },
-    ...runs.map((run) => ({ handle: run.bought, contract: plan.buy.confidentialAddress })),
+    ...runs.flatMap((run) => [
+      { handle: run.paidA, contract: plan.tokenA.confidentialAddress },
+      { handle: run.paidB, contract: plan.tokenB.confidentialAddress },
+    ]),
   ]);
   let secrets: PlanSecrets;
   if (values.status !== "revealed") secrets = values;
   else {
+    const sellsA = values.read(plan.sellsA);
     const budgetLeft = values.read(plan.budgetLeft);
     const amountPerRun = values.read(plan.amountPerRun);
     secrets =
-      typeof budgetLeft === "bigint" && typeof amountPerRun === "bigint"
+      typeof sellsA === "boolean" &&
+      typeof budgetLeft === "bigint" &&
+      typeof amountPerRun === "bigint"
         ? {
             status: "revealed",
+            sell: sellsA ? plan.tokenA : plan.tokenB,
+            buy: sellsA ? plan.tokenB : plan.tokenA,
             budgetLeft,
             amountPerRun,
-            bought: (handle) => {
-              const value = values.read(handle);
-              return typeof value === "bigint" ? value : null;
+            bought: (run) => {
+              const paid = values.read(sellsA ? run.paidB : run.paidA);
+              return typeof paid === "bigint" ? paid : null;
             },
           }
         : { status: "loading" };

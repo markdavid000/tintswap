@@ -1,18 +1,31 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import {euint64} from "@fhevm/solidity/lib/FHE.sol";
+import {ebool, euint64, externalEbool, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ITintJobs} from "./ITintJobs.sol";
 
 interface ITintPlans is ITintJobs {
+    struct Terms {
+        address tokenA;
+        address tokenB;
+        uint64 interval;
+        uint64 endsAt;
+        externalEuint64 amountA;
+        externalEuint64 amountB;
+        externalEbool sellsA;
+        externalEuint64 amountPerRun;
+        bytes proof;
+    }
+
     struct Plan {
         address owner;
-        address tokenIn;
-        address tokenOut;
+        address tokenA;
+        address tokenB;
         uint64 interval;
         uint64 nextRunAt;
         uint64 endsAt;
         bool active;
+        ebool sellsA;
         euint64 amountPerRun;
         euint64 budgetLeft;
     }
@@ -20,13 +33,13 @@ interface ITintPlans is ITintJobs {
     event PlanCreated(
         uint256 indexed planId,
         address indexed owner,
-        address indexed tokenIn,
-        address tokenOut,
+        address tokenA,
+        address tokenB,
         uint64 interval,
         uint64 endsAt
     );
-    event PlanRan(uint256 indexed planId, address indexed caller, uint64 nextRunAt, euint64 bought);
-    event PlanCancelled(uint256 indexed planId, address indexed caller, euint64 returned);
+    event PlanRan(uint256 indexed planId, address indexed caller, uint64 nextRunAt, euint64 paidA, euint64 paidB);
+    event PlanCancelled(uint256 indexed planId, address indexed caller, euint64 returnedA, euint64 returnedB);
 
     error IntervalTooShort(uint64 interval, uint64 minimum);
     error EndInPast(uint64 endsAt);
@@ -36,6 +49,8 @@ interface ITintPlans is ITintJobs {
     error RunNotDue(uint256 planId, uint64 nextRunAt);
     error PlanEnded(uint256 planId, uint64 endsAt);
     error NotPlanOwner(uint256 planId, address caller);
+
+    function create(Terms calldata terms) external returns (uint256 planId);
 
     function run(uint256 planId, bytes[] calldata priceUpdates) external payable;
 

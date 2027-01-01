@@ -34,14 +34,14 @@ export function usePlanActions(plan: ActivePlan) {
   async function finish(step: "ran" | "cancelled", hash: `0x${string}`) {
     if (!account) return;
     await Promise.all([
-      refreshBalances([plan.sell, plan.buy]),
+      refreshBalances([plan.tokenA, plan.tokenB]),
       queryClient.invalidateQueries({ queryKey: ["orders"] }),
       recordActivity(account, {
         kind: "plan",
         step,
         hash,
         time: Math.floor(Date.now() / 1000),
-        tokens: [plan.sell, plan.buy],
+        tokens: [plan.tokenA, plan.tokenB],
       }),
     ]);
   }
@@ -54,7 +54,7 @@ export function usePlanActions(plan: ActivePlan) {
     run: async (report) => {
       if (!account) throw new NoWalletError();
       const plans = plansAddress();
-      const updates = await freshUpdates([plan.sell, plan.buy]);
+      const updates = await freshUpdates([plan.tokenA, plan.tokenB]);
       const value = await updateFee(config, updates);
       const checked = {
         address: plans,
@@ -77,7 +77,7 @@ export function usePlanActions(plan: ActivePlan) {
     id: `plan-cancel-${plan.id}`,
     working: ordersCopy.plan.stopping,
     confirmInWallet: ordersCopy.confirmInWallet,
-    done: ordersCopy.plan.stopped(plan.sell.symbol),
+    done: ordersCopy.plan.stopped,
     run: async (report) => {
       if (!account) throw new NoWalletError();
       const checked = {

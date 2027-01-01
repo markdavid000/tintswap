@@ -6,12 +6,3 @@ export function relativeTime(target: bigint, now: bigint): string {
   if (size < 86_400) return format.format(Math.round(seconds / 3_600), "hour");
   return format.format(Math.round(seconds / 86_400), "day");
 }
-
-export function shortDate(seconds: bigint): string {
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(Number(seconds) * 1000);
-}
