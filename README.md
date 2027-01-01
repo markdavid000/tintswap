@@ -81,19 +81,19 @@ More in [`docs/architecture.md`](docs/architecture.md).
 
 From [`packages/contracts/deployments/bscTestnet.json`](packages/contracts/deployments/bscTestnet.json). Every contract we wrote is an upgradeable proxy, so addresses stay fixed.
 
-| Contract                        | Address                                                |
-| ------------------------------- | ------------------------------------------------------ |
-| TintSwapPool (TintSwap tokens)  | `0x3bdfC31745F58Be4528F7854279Be1cb0AF54C41`           |
-| TintPrices                      | `0x0290135d58B702B2125Cc052833d053fd30D6A47`           |
-| TintFaucet                      | `0xE1006D652eCa5e993b9e71fd804e4aDfa764146A`           |
-| BnbShield                       | `0xc114164c94A7409d931eb124ecEf7AaBDb3D86ed`           |
-| TintProofs                      | `0x7C71ce4E762cf2D3D760bBE4995288722f644324`           |
-| Test token beacon               | `0xBC918DF6c56EafCc400dE797E68C60d6056CCb7b`           |
-| TintSwapPool (BNB Chain tokens) | `0x474826bE8a2E938d2c3d8F204d351C1c0B0945Ec` (pending) |
-| TintPlans 2.0.0                 | `0x0FF050c2d9f686C2b88F7ED80F4BcDd841CE100b` (pending) |
-| TintLimitOrders 2.0.0           | `0xb24369F09d8D41346aF582174b228d45f9Fdc1E6` (pending) |
+| Contract                        | Address                                      |
+| ------------------------------- | -------------------------------------------- |
+| TintSwapPool (TintSwap tokens)  | `0x3bdfC31745F58Be4528F7854279Be1cb0AF54C41` |
+| TintPrices                      | `0x0290135d58B702B2125Cc052833d053fd30D6A47` |
+| TintFaucet                      | `0xE1006D652eCa5e993b9e71fd804e4aDfa764146A` |
+| BnbShield                       | `0xc114164c94A7409d931eb124ecEf7AaBDb3D86ed` |
+| TintProofs                      | `0x7C71ce4E762cf2D3D760bBE4995288722f644324` |
+| Test token beacon               | `0xBC918DF6c56EafCc400dE797E68C60d6056CCb7b` |
+| TintSwapPool (BNB Chain tokens) | `0x474826bE8a2E938d2c3d8F204d351C1c0B0945Ec` |
+| TintPlans 2.0.0                 | `0x0FF050c2d9f686C2b88F7ED80F4BcDd841CE100b` |
+| TintLimitOrders 2.0.0           | `0xb24369F09d8D41346aF582174b228d45f9Fdc1E6` |
 
-"Pending": the owner has deployed these, and the record is on the `chore/deploy-bnb-pool` branch. Until that rollout pull request is merged into `dev`, the deployment file on `dev` lists no current plans or limit orders contract, and the Limit and Scheduled screens say "Coming soon". The 1.x contracts `0xE92dD5e491A340bEE071ad2D806756054ca56bC4` (plans) and `0x31BFAE989B4a61BEe15dbF7f7789Ac8dCFf77d19` (limit orders) are retired.
+The 1.x contracts `0xE92dD5e491A340bEE071ad2D806756054ca56bC4` (plans) and `0x31BFAE989B4a61BEe15dbF7f7789Ac8dCFf77d19` (limit orders) are paused and retired; the 2.0.0 contracts above hide each order's direction.
 
 The hidden token addresses are in the deployment file and on [/developers](https://tintswap.vercel.app/developers).
 
