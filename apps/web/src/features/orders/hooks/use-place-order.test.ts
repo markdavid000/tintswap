@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import type * as contracts from "@tintswap/contracts";
-import { decodeAbiParameters, getAddress, pad } from "viem";
+import { pad } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findToken } from "@/config/tokens";
 import { usePlaceOrder } from "./use-place-order";
@@ -20,6 +20,7 @@ const { ACCOUNT, ORDERS_ADDRESS, state } = vi.hoisted(() => ({
     write: vi.fn(),
     wait: vi.fn(),
     fees: vi.fn(),
+    read: vi.fn(),
     invalidate: vi.fn(async () => undefined),
     refresh: vi.fn(async () => undefined),
     record: vi.fn(async () => undefined),
@@ -48,7 +49,7 @@ vi.mock("wagmi/actions", () => ({
   writeContract: state.write,
   waitForTransactionReceipt: state.wait,
   estimateFeesPerGas: state.fees,
-  readContract: vi.fn(),
+  readContract: state.read,
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: state.invalidate }),
@@ -68,41 +69,32 @@ vi.mock("@/lib/notify", () => ({
   },
 }));
 
-const AMOUNT_HANDLE = pad("0x0a");
-const LIMIT_HANDLE = pad("0x0b");
-const PLAN = {
+const HANDLES = [pad("0x0a"), pad("0x0b"), pad("0x0c"), pad("0x0d")];
+const UNIT = 10n ** 12n;
+const BUY_BTC = {
   sell: usdt,
   buy: btc,
-  side: "buy" as const,
   amount: 250_000_000n,
-  limitPrice: 9_000_000_000_000n,
+  rate: UNIT / 90_000n,
   expiresAt: 1_800_086_400n,
 };
-
-const TERMS = [
-  {
-    type: "tuple",
-    components: [
-      { name: "limitPrice", type: "bytes32" },
-      { name: "tokenOut", type: "address" },
-      { name: "expiresAt", type: "uint64" },
-      { name: "side", type: "uint8" },
-      { name: "proof", type: "bytes" },
-    ],
-  },
-] as const;
+const SELL_BTC = {
+  sell: btc,
+  buy: usdt,
+  amount: 50_000_000n,
+  rate: 95_000n * UNIT,
+  expiresAt: 1_800_086_400n,
+};
+const PLAN = BUY_BTC;
+const [LOW, HIGH] =
+  BigInt(usdt.confidentialAddress) < BigInt(btc.confidentialAddress) ? [usdt, btc] : [btc, usdt];
 
 describe("usePlaceOrder", () => {
   beforeEach(() => {
     state.orders = ORDERS_ADDRESS;
     state.chainId = 97;
-    state.encrypt
-      .mockReset()
-      .mockImplementation(async (input: { contractAddress: string }) =>
-        input.contractAddress === ORDERS_ADDRESS
-          ? { encryptedValues: [LIMIT_HANDLE], inputProof: "0x2222" }
-          : { encryptedValues: [AMOUNT_HANDLE], inputProof: "0x1111" }
-      );
+    state.encrypt.mockReset().mockResolvedValue({ encryptedValues: HANDLES, inputProof: "0x2222" });
+    state.read.mockReset().mockResolvedValue(true);
     state.simulate.mockReset().mockResolvedValue({});
     state.write.mockReset().mockResolvedValue("0xfeed");
     state.wait.mockReset().mockResolvedValue({ status: "success", logs: [] });
@@ -113,48 +105,66 @@ describe("usePlaceOrder", () => {
     state.error.mockClear();
   });
 
-  it("hides the amount for the token and the limit price for the orders book, both for this wallet", async () => {
+  it("hides the real amount on the sold side, zero on the other, the side and the price", async () => {
     const { result } = renderHook(() => usePlaceOrder());
-    await act(async () => result.current.start(PLAN));
+    await act(async () => result.current.start(SELL_BTC));
+    const sellsA = LOW.key === "BTC";
+    const limit = sellsA ? SELL_BTC.rate : (UNIT * UNIT) / SELL_BTC.rate;
     expect(state.encrypt).toHaveBeenCalledWith({
-      values: [{ type: "euint64", value: 250_000_000n }],
-      contractAddress: usdt.confidentialAddress,
-      userAddress: ACCOUNT,
-    });
-    expect(state.encrypt).toHaveBeenCalledWith({
-      values: [{ type: "euint64", value: 9_000_000_000_000n }],
+      values: [
+        { type: "euint64", value: sellsA ? 50_000_000n : 0n },
+        { type: "euint64", value: sellsA ? 0n : 50_000_000n },
+        { type: "ebool", value: sellsA },
+        { type: "euint64", value: limit },
+      ],
       contractAddress: ORDERS_ADDRESS,
       userAddress: ACCOUNT,
     });
   });
 
-  it("sends the hidden amount to the orders book with the terms it expects", async () => {
+  it("sends the two tokens in fixed order to the orders book in one call", async () => {
     const { result } = renderHook(() => usePlaceOrder());
-    await act(async () => result.current.start(PLAN));
+    await act(async () => result.current.start(BUY_BTC));
     const call = state.write.mock.calls[0]?.[1];
     expect(call).toMatchObject({
-      address: usdt.confidentialAddress,
-      functionName: "confidentialTransferAndCall",
+      address: ORDERS_ADDRESS,
+      functionName: "create",
       account: ACCOUNT,
       maxFeePerGas: 5n,
     });
-    const [to, amount, proof, data] = call.args;
-    expect([to, amount, proof]).toEqual([ORDERS_ADDRESS, AMOUNT_HANDLE, "0x1111"]);
-    const [terms] = decodeAbiParameters(TERMS, data);
-    expect(terms).toEqual({
-      limitPrice: LIMIT_HANDLE,
-      tokenOut: getAddress(btc.confidentialAddress),
+    expect(call.args[0]).toEqual({
+      tokenA: LOW.confidentialAddress,
+      tokenB: HIGH.confidentialAddress,
       expiresAt: 1_800_086_400n,
-      side: 1,
+      amountA: HANDLES[0],
+      amountB: HANDLES[1],
+      sellsA: HANDLES[2],
+      limitPrice: HANDLES[3],
       proof: "0x2222",
     });
+    expect(state.write).toHaveBeenCalledTimes(1);
+  });
+
+  it("first lets the orders book move each token that is not allowed yet", async () => {
+    state.read.mockImplementation(
+      async (_config, call: { address: string }) => call.address === btc.confidentialAddress
+    );
+    const { result } = renderHook(() => usePlaceOrder());
+    await act(async () => result.current.start(BUY_BTC));
+    expect(state.write).toHaveBeenCalledTimes(2);
+    expect(state.write.mock.calls[0]?.[1]).toMatchObject({
+      address: usdt.confidentialAddress,
+      functionName: "setOperator",
+    });
+    expect(state.write.mock.calls[0]?.[1].args[0]).toBe(ORDERS_ADDRESS);
+    expect(state.write.mock.calls[1]?.[1]).toMatchObject({ functionName: "create" });
   });
 
   it("refreshes the balance, reloads the orders and records the activity once it lands", async () => {
     const onDone = vi.fn();
     const { result } = renderHook(() => usePlaceOrder(onDone));
     await act(async () => result.current.start(PLAN));
-    expect(state.refresh).toHaveBeenCalledWith([usdt]);
+    expect(state.refresh).toHaveBeenCalledWith([usdt, btc]);
     expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ["orders", "limit"] });
     expect(state.record).toHaveBeenCalledWith(
       ACCOUNT,

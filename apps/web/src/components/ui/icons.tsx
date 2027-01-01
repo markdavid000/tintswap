@@ -416,3 +416,56 @@ export function CloseIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function UsersIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <circle cx="12" cy="6" r="4" fill="currentColor" />
+      <ellipse cx="12" cy="17" rx="7" ry="4" fill="currentColor" />
+      <g fill="currentColor" className="icon-tone">
+        <circle cx="18.5" cy="7.5" r="2.5" />
+        <circle cx="5.5" cy="7.5" r="2.5" />
+        <path d="M20.2 20.5c1.8-.4 2.8-1.4 2.8-2.5c0-1.3-1.6-2.4-3.8-2.8c.8.8 1.3 1.7 1.3 2.8s-.1 1.6-.3 2.5M3.8 20.5c-1.8-.4-2.8-1.4-2.8-2.5c0-1.3 1.6-2.4 3.8-2.8c-.8.8-1.3 1.7-1.3 2.8s.1 1.6.3 2.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function ClockIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <circle cx="12" cy="12" r="10" className="icon-tone" />
+        <path strokeLinejoin="round" d="M12 8V12L14.5 14.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function ShieldCheckIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <path
+          d="M3 10.417C3 7.219 3 5.62 3.378 5.082C3.755 4.545 5.258 4.03 8.265 3.001L8.838 2.805C10.405 2.268 11.188 2 12 2C12.812 2 13.595 2.268 15.162 2.805L15.735 3.001C18.742 4.03 20.245 4.545 20.622 5.082C21 5.62 21 7.22 21 10.417V11.991C21 17.629 16.761 20.366 14.101 21.527C13.38 21.842 13.019 22 12 22C10.981 22 10.62 21.842 9.899 21.527C7.239 20.365 3 17.63 3 11.991V10.417Z"
+          className="icon-tone"
+        />
+        <path strokeLinejoin="round" d="M9.5 12.4L11.214 14L14.5 10" />
+      </g>
+    </svg>
+  );
+}
+
+export function DocumentIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <path
+          d="M3 10C3 6.229 3 4.343 4.172 3.172C5.343 2 7.229 2 11 2H13C16.771 2 18.657 2 19.828 3.172C21 4.343 21 6.229 21 10V14C21 17.771 21 19.657 19.828 20.828C18.657 22 16.771 22 13 22H11C7.229 22 5.343 22 4.172 20.828C3 19.657 3 17.771 3 14V10Z"
+          className="icon-tone"
+        />
+        <path d="M8 10H16M8 14H13" />
+      </g>
+    </svg>
+  );
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BNB_POOL_ADDRESS } from "./bnb-chain-deployment.testing";
 import { OFFICIAL_FAUCET_URL } from "./chain";
-import { SWAP_POOLS, appTokens, faucetHref, findToken } from "./tokens";
+import { SWAP_POOLS, appTokens, faucetHref, findToken, listedTokens, pythPriceIds } from "./tokens";
 
 vi.mock("@tintswap/contracts", async (importOriginal) => {
   const { withBnbChainDeployment } = await import("./bnb-chain-deployment.testing");
@@ -53,5 +53,29 @@ describe("BNB Chain tokens", () => {
       "BSC_BUSD",
     ]);
     expect(findToken("BSC_BUSD")?.price).toEqual({ kind: "fixed", usd: "1" });
+  });
+
+  it("names each live price feed once, even when two tokens share it", () => {
+    const btc = findToken("BTC");
+    const btcb = findToken("BSC_BTCB");
+    if (btc?.price.kind !== "pyth" || btcb?.price.kind !== "pyth")
+      throw new Error("Feeds missing.");
+    const shared = btc.price.priceId;
+    expect(btcb.price.priceId).toBe(shared);
+    expect(pythPriceIds.filter((id) => id === shared)).toHaveLength(1);
+    expect(new Set(pythPriceIds).size).toBe(pythPriceIds.length);
+  });
+
+  it("lists only the official tokens the BNB Chain faucet actually hands out", () => {
+    expect(official.filter((token) => !token.supplied).map((token) => token.key)).toEqual([
+      "BSC_BUSD",
+      "BSC_XRP",
+    ]);
+    expect(
+      listedTokens.filter((token) => token.pool === "bnb-chain").map((token) => token.key)
+    ).toEqual(["BSC_USDT", "BSC_USDC", "BSC_BTCB", "BSC_ETH", "BSC_DAI"]);
+    expect(listedTokens.filter((token) => token.pool === "tintswap")).toEqual(
+      appTokens.filter((token) => token.pool === "tintswap")
+    );
   });
 });

@@ -204,11 +204,12 @@ describe("ActivityPage", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("notes the list may be incomplete when the wallet history is unavailable", () => {
+  it("notes the list may be incomplete when the wallet history is unavailable", async () => {
     ready([swapEntry]);
     state.history = { status: "unavailable" };
     render(<ActivityPage />);
-    expect(screen.getByRole("status")).toHaveTextContent(activityCopy.incomplete);
+    fireEvent.click(screen.getByRole("button", { name: activityCopy.incompleteAbout }));
+    expect(await screen.findByText(activityCopy.incomplete)).toBeInTheDocument();
     expect(row(activityCopy.kinds.swap)).toBeInTheDocument();
   });
 

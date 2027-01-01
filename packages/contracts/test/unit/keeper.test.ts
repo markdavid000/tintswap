@@ -8,13 +8,13 @@ import { readProUpdate } from "../../scripts/pyth-pro.js";
 import {
   balance,
   BTC_FEED,
+  createOrder,
+  createPlan,
   DAY,
-  fund,
   give,
   HOUR,
-  orderData,
-  planData,
   setupJobs,
+  sorted,
 } from "../jobs.js";
 import { pythUpdate } from "../helpers.js";
 
@@ -55,20 +55,22 @@ void describe("the keeper", async () => {
 
   void it("runs due plans and tries open orders with a fresh price, then skips plans not due", async () => {
     const t = await now(env);
-    const plan = await planData(s, alice, {
-      tokenOut: cbtc.address,
-      interval: DAY,
-      endsAt: t + 2n * DAY,
-      amountPerRun: parseUnits("100", 6),
-    });
-    await fund(s, cusdt, alice, s.plans.address, parseUnits("200", 6), plan);
-    const order = await orderData(s, alice, {
-      tokenOut: cusdt.address,
-      side: 0,
-      expiresAt: t + HOUR,
-      limitPrice: PRICE("55000"),
-    });
-    await fund(s, cbtc, alice, s.orders.address, 10_000n, order);
+    await createPlan(
+      s,
+      alice,
+      { sell: cusdt, buy: cbtc, amount: parseUnits("200", 6) },
+      { interval: DAY, endsAt: t + 2n * DAY, amountPerRun: parseUnits("100", 6) }
+    );
+    const btcFirst = sorted(s, cbtc, cusdt).sellsA;
+    await createOrder(
+      s,
+      alice,
+      { sell: cbtc, buy: cusdt, amount: 10_000n },
+      {
+        expiresAt: t + HOUR,
+        limitPrice: btcFirst ? 55_000n * 10n ** 12n : 10n ** 12n / 55_000n,
+      }
+    );
     usd = "56000";
     const report = await runKeeper(publicClient, keeper, targets, deps);
     assert.deepEqual(report.failures, []);
@@ -97,13 +99,12 @@ void describe("the keeper", async () => {
 
   void it("records a failed job and carries on", async () => {
     const t = await now(env);
-    const plan = await planData(s, alice, {
-      tokenOut: cbtc.address,
-      interval: DAY,
-      endsAt: t + DAY,
-      amountPerRun: 1n,
-    });
-    await fund(s, cusdt, alice, s.plans.address, 1n, plan);
+    await createPlan(
+      s,
+      alice,
+      { sell: cusdt, buy: cbtc, amount: 1n },
+      { interval: DAY, endsAt: t + DAY, amountPerRun: 1n }
+    );
     const failing = {
       ...deps,
       fetchUpdate: () => Promise.reject(new Error("price service down")),

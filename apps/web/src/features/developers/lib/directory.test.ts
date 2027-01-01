@@ -1,5 +1,5 @@
 import { bscTestnetDeployment } from "@tintswap/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { appTokens, findToken } from "@/config/tokens";
 import {
   contractEntries,
@@ -9,7 +9,12 @@ import {
   tokenEntries,
 } from "./directory";
 
-describe("developer directory", () => {
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withoutBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withoutBnbChainDeployment(await importOriginal());
+});
+
+describe("developer directory before the BNB Chain pool is deployed", () => {
   it("lists the four contracts from the deployment record", () => {
     expect(contractEntries().map((entry) => [entry.name, entry.address])).toEqual([
       ["TintSwapPool", bscTestnetDeployment.pool],

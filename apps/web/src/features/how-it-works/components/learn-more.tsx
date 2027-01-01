@@ -1,4 +1,8 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { type ReactNode, useId, useState } from "react";
+import { cn } from "cn";
+import { Collapse } from "@/components/shared/collapse";
 import { ButtonLink } from "@/components/ui/button";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { howItWorksCopy as copy } from "../copy";
@@ -13,17 +17,32 @@ interface TopicProps {
 
 function Topic({ id, children }: TopicProps) {
   const topic = copy.learnMore.topics[id];
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   return (
-    <details className="group/topic">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[20px] px-4 py-4 outline-none hover:bg-surface-2 focus-visible:ring-4 focus-visible:ring-accent/25 sm:px-5 [&::-webkit-details-marker]:hidden">
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(!open)}
+        className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-[20px] px-4 py-4 text-left outline-none hover:bg-surface-2 focus-visible:ring-4 focus-visible:ring-accent/25 sm:px-5"
+      >
         <span className="flex flex-col gap-0.5">
           <span className="font-heading text-lg font-semibold text-foreground">{topic.title}</span>
           <span className="text-[15px] text-muted-foreground">{topic.hint}</span>
         </span>
-        <ChevronDownIcon className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open/topic:rotate-180 motion-reduce:transition-none" />
-      </summary>
-      <div className="flex flex-col gap-5 px-4 pt-1 pb-5 sm:px-5">{children}</div>
-    </details>
+        <ChevronDownIcon
+          className={cn(
+            "size-5 shrink-0 text-muted-foreground transition-transform duration-300 ease-(--ease-out-soft) motion-reduce:transition-none",
+            open && "rotate-180"
+          )}
+        />
+      </button>
+      <Collapse open={open} id={panelId}>
+        <div className="flex flex-col gap-5 px-4 pt-1 pb-5 sm:px-5">{children}</div>
+      </Collapse>
+    </div>
   );
 }
 

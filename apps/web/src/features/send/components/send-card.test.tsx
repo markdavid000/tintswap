@@ -116,7 +116,8 @@ describe("SendCard", () => {
     state.wallet = { status: "connected", address: ME };
     renderCard();
     const who = screen.getByRole("complementary", { name: sendCopy.whoTitle });
-    expect(who).toHaveTextContent(sendCopy.whoThemEmpty);
+    expect(who).toHaveTextContent(sendCopy.whoThem);
+    expect(screen.getByRole("button", { name: sendCopy.whoAbout })).toBeInTheDocument();
     expect(who).toHaveTextContent(sendCopy.balance("0", "USDT"));
     typeAmount("10");
     typeTo(FRIEND);

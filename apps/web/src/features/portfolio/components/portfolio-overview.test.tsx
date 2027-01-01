@@ -87,14 +87,17 @@ describe("PortfolioOverview", () => {
     expect(within(rows[1] as HTMLElement).getByText("$30.00")).toBeInTheDocument();
   });
 
-  it("counts only visible balances while hidden ones are sealed, and offers a reveal", () => {
+  it("counts only visible balances while hidden ones are sealed, and offers a reveal", async () => {
     const reveal = vi.fn();
     state.hidden = { status: "sealed", held: new Set(["USDT"]), reveal, revealing: false };
     renderOverview();
     const total = section(copy.total);
     expect(total.getByText("$75.00")).toBeInTheDocument();
     expect(total.getByText(copy.hiddenChip)).toBeInTheDocument();
-    expect(total.getByText(copy.hiddenNote(1))).toBeInTheDocument();
+    expect(total.queryByText(copy.hiddenNote(1))).not.toBeInTheDocument();
+    fireEvent.click(total.getByRole("button", { name: copy.hiddenAbout }));
+    expect(await screen.findByText(copy.hiddenNote(1))).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     fireEvent.click(total.getByRole("button", { name: portfolioCopy.reveal }));
     expect(reveal).toHaveBeenCalledOnce();
     expect(section(copy.topTokens).getAllByText(sharedCopy.hiddenAmount).length).toBe(2);

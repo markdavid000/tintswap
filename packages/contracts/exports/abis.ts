@@ -501,6 +501,14 @@ export const tintSwapPoolAbi = [
     name: "OwnableUnauthorizedAccount",
     type: "error",
   },
+  {
+    inputs: [
+      { internalType: "address", name: "token", type: "address" },
+      { internalType: "uint64", name: "price", type: "uint64" },
+    ],
+    name: "PriceOutOfRange",
+    type: "error",
+  },
   { inputs: [], name: "ReentrancyGuardReentrantCall", type: "error" },
   { inputs: [], name: "RefundFailed", type: "error" },
   {
@@ -647,6 +655,13 @@ export const tintSwapPoolAbi = [
     inputs: [],
     name: "MAX_FEE_BPS",
     outputs: [{ internalType: "uint16", name: "", type: "uint16" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_PRICE",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     stateMutability: "view",
     type: "function",
   },
@@ -884,6 +899,11 @@ export const tintPricesAbi = [
   },
   { inputs: [], name: "ERC1967NonPayable", type: "error" },
   { inputs: [], name: "FailedCall", type: "error" },
+  {
+    inputs: [{ internalType: "uint32", name: "feedId", type: "uint32" }],
+    name: "IncompleteFeed",
+    type: "error",
+  },
   {
     inputs: [{ internalType: "bytes32", name: "priceId", type: "bytes32" }],
     name: "InvalidFeedId",
@@ -1936,9 +1956,25 @@ export const tintPlansAbi = [
     name: "EndInPast",
     type: "error",
   },
+  {
+    inputs: [
+      { internalType: "uint64", name: "endsAt", type: "uint64" },
+      { internalType: "uint64", name: "latest", type: "uint64" },
+    ],
+    name: "EndTooFar",
+    type: "error",
+  },
   { inputs: [], name: "EnforcedPause", type: "error" },
   { inputs: [], name: "ExpectedPause", type: "error" },
   { inputs: [], name: "FailedCall", type: "error" },
+  {
+    inputs: [
+      { internalType: "uint64", name: "interval", type: "uint64" },
+      { internalType: "uint64", name: "maximum", type: "uint64" },
+    ],
+    name: "IntervalTooLong",
+    type: "error",
+  },
   {
     inputs: [
       { internalType: "uint64", name: "interval", type: "uint64" },
@@ -1991,8 +2027,11 @@ export const tintPlansAbi = [
     type: "error",
   },
   {
-    inputs: [{ internalType: "address", name: "token", type: "address" }],
-    name: "SameToken",
+    inputs: [
+      { internalType: "bytes32", name: "handle", type: "bytes32" },
+      { internalType: "address", name: "sender", type: "address" },
+    ],
+    name: "SenderNotAllowedToUseHandle",
     type: "error",
   },
   {
@@ -2017,6 +2056,14 @@ export const tintPlansAbi = [
   {
     inputs: [{ internalType: "bytes32", name: "slot", type: "bytes32" }],
     name: "UUPSUnsupportedProxiableUUID",
+    type: "error",
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "tokenA", type: "address" },
+      { internalType: "address", name: "tokenB", type: "address" },
+    ],
+    name: "UnorderedPair",
     type: "error",
   },
   {
@@ -2064,7 +2111,8 @@ export const tintPlansAbi = [
     inputs: [
       { indexed: true, internalType: "uint256", name: "planId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
-      { indexed: false, internalType: "euint64", name: "returned", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "returnedA", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "returnedB", type: "bytes32" },
     ],
     name: "PlanCancelled",
     type: "event",
@@ -2074,8 +2122,8 @@ export const tintPlansAbi = [
     inputs: [
       { indexed: true, internalType: "uint256", name: "planId", type: "uint256" },
       { indexed: true, internalType: "address", name: "owner", type: "address" },
-      { indexed: true, internalType: "address", name: "tokenIn", type: "address" },
-      { indexed: false, internalType: "address", name: "tokenOut", type: "address" },
+      { indexed: false, internalType: "address", name: "tokenA", type: "address" },
+      { indexed: false, internalType: "address", name: "tokenB", type: "address" },
       { indexed: false, internalType: "uint64", name: "interval", type: "uint64" },
       { indexed: false, internalType: "uint64", name: "endsAt", type: "uint64" },
     ],
@@ -2088,7 +2136,8 @@ export const tintPlansAbi = [
       { indexed: true, internalType: "uint256", name: "planId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
       { indexed: false, internalType: "uint64", name: "nextRunAt", type: "uint64" },
-      { indexed: false, internalType: "euint64", name: "bought", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "paidA", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "paidB", type: "bytes32" },
     ],
     name: "PlanRan",
     type: "event",
@@ -2116,6 +2165,13 @@ export const tintPlansAbi = [
     inputs: [],
     name: "MAX_ACTIVE_TOTAL",
     outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_DURATION",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     stateMutability: "view",
     type: "function",
   },
@@ -2163,23 +2219,35 @@ export const tintPlansAbi = [
   },
   {
     inputs: [
-      { internalType: "address", name: "initialOwner", type: "address" },
-      { internalType: "contract ITintSwapPool", name: "pool_", type: "address" },
+      {
+        components: [
+          { internalType: "address", name: "tokenA", type: "address" },
+          { internalType: "address", name: "tokenB", type: "address" },
+          { internalType: "uint64", name: "interval", type: "uint64" },
+          { internalType: "uint64", name: "endsAt", type: "uint64" },
+          { internalType: "externalEuint64", name: "amountA", type: "bytes32" },
+          { internalType: "externalEuint64", name: "amountB", type: "bytes32" },
+          { internalType: "externalEbool", name: "sellsA", type: "bytes32" },
+          { internalType: "externalEuint64", name: "amountPerRun", type: "bytes32" },
+          { internalType: "bytes", name: "proof", type: "bytes" },
+        ],
+        internalType: "struct ITintPlans.Terms",
+        name: "terms",
+        type: "tuple",
+      },
     ],
-    name: "initialize",
-    outputs: [],
+    name: "create",
+    outputs: [{ internalType: "uint256", name: "planId", type: "uint256" }],
     stateMutability: "nonpayable",
     type: "function",
   },
   {
     inputs: [
-      { internalType: "address", name: "", type: "address" },
-      { internalType: "address", name: "from", type: "address" },
-      { internalType: "euint64", name: "amount", type: "bytes32" },
-      { internalType: "bytes", name: "data", type: "bytes" },
+      { internalType: "address", name: "initialOwner", type: "address" },
+      { internalType: "contract ITintSwapPool", name: "pool_", type: "address" },
     ],
-    name: "onConfidentialTransferReceived",
-    outputs: [{ internalType: "ebool", name: "", type: "bytes32" }],
+    name: "initialize",
+    outputs: [],
     stateMutability: "nonpayable",
     type: "function",
   },
@@ -2212,12 +2280,13 @@ export const tintPlansAbi = [
       {
         components: [
           { internalType: "address", name: "owner", type: "address" },
-          { internalType: "address", name: "tokenIn", type: "address" },
-          { internalType: "address", name: "tokenOut", type: "address" },
+          { internalType: "address", name: "tokenA", type: "address" },
+          { internalType: "address", name: "tokenB", type: "address" },
           { internalType: "uint64", name: "interval", type: "uint64" },
           { internalType: "uint64", name: "nextRunAt", type: "uint64" },
           { internalType: "uint64", name: "endsAt", type: "uint64" },
           { internalType: "bool", name: "active", type: "bool" },
+          { internalType: "ebool", name: "sellsA", type: "bytes32" },
           { internalType: "euint64", name: "amountPerRun", type: "bytes32" },
           { internalType: "euint64", name: "budgetLeft", type: "bytes32" },
         ],
@@ -2347,8 +2416,11 @@ export const tintLimitOrdersAbi = [
   { inputs: [], name: "ReentrancyGuardReentrantCall", type: "error" },
   { inputs: [], name: "RefundFailed", type: "error" },
   {
-    inputs: [{ internalType: "address", name: "token", type: "address" }],
-    name: "SameToken",
+    inputs: [
+      { internalType: "bytes32", name: "handle", type: "bytes32" },
+      { internalType: "address", name: "sender", type: "address" },
+    ],
+    name: "SenderNotAllowedToUseHandle",
     type: "error",
   },
   {
@@ -2377,6 +2449,14 @@ export const tintLimitOrdersAbi = [
   },
   {
     inputs: [
+      { internalType: "address", name: "tokenA", type: "address" },
+      { internalType: "address", name: "tokenB", type: "address" },
+    ],
+    name: "UnorderedPair",
+    type: "error",
+  },
+  {
+    inputs: [
       { internalType: "uint256", name: "sent", type: "uint256" },
       { internalType: "uint256", name: "required", type: "uint256" },
     ],
@@ -2396,7 +2476,8 @@ export const tintLimitOrdersAbi = [
     inputs: [
       { indexed: true, internalType: "uint256", name: "orderId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
-      { indexed: false, internalType: "euint64", name: "returned", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "returnedA", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "returnedB", type: "bytes32" },
     ],
     name: "OrderCancelled",
     type: "event",
@@ -2406,9 +2487,8 @@ export const tintLimitOrdersAbi = [
     inputs: [
       { indexed: true, internalType: "uint256", name: "orderId", type: "uint256" },
       { indexed: true, internalType: "address", name: "owner", type: "address" },
-      { indexed: true, internalType: "address", name: "tokenIn", type: "address" },
-      { indexed: false, internalType: "address", name: "tokenOut", type: "address" },
-      { indexed: false, internalType: "enum ITintLimitOrders.Side", name: "side", type: "uint8" },
+      { indexed: false, internalType: "address", name: "tokenA", type: "address" },
+      { indexed: false, internalType: "address", name: "tokenB", type: "address" },
       { indexed: false, internalType: "uint64", name: "expiresAt", type: "uint64" },
     ],
     name: "OrderPlaced",
@@ -2420,7 +2500,8 @@ export const tintLimitOrdersAbi = [
       { indexed: true, internalType: "uint256", name: "orderId", type: "uint256" },
       { indexed: true, internalType: "address", name: "caller", type: "address" },
       { indexed: false, internalType: "uint64", name: "price", type: "uint64" },
-      { indexed: false, internalType: "euint64", name: "bought", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "paidA", type: "bytes32" },
+      { indexed: false, internalType: "euint64", name: "paidB", type: "bytes32" },
     ],
     name: "OrderTried",
     type: "event",
@@ -2512,23 +2593,34 @@ export const tintLimitOrdersAbi = [
   },
   {
     inputs: [
-      { internalType: "address", name: "initialOwner", type: "address" },
-      { internalType: "contract ITintSwapPool", name: "pool_", type: "address" },
+      {
+        components: [
+          { internalType: "address", name: "tokenA", type: "address" },
+          { internalType: "address", name: "tokenB", type: "address" },
+          { internalType: "uint64", name: "expiresAt", type: "uint64" },
+          { internalType: "externalEuint64", name: "amountA", type: "bytes32" },
+          { internalType: "externalEuint64", name: "amountB", type: "bytes32" },
+          { internalType: "externalEbool", name: "sellsA", type: "bytes32" },
+          { internalType: "externalEuint64", name: "limitPrice", type: "bytes32" },
+          { internalType: "bytes", name: "proof", type: "bytes" },
+        ],
+        internalType: "struct ITintLimitOrders.Terms",
+        name: "terms",
+        type: "tuple",
+      },
     ],
-    name: "initialize",
-    outputs: [],
+    name: "create",
+    outputs: [{ internalType: "uint256", name: "orderId", type: "uint256" }],
     stateMutability: "nonpayable",
     type: "function",
   },
   {
     inputs: [
-      { internalType: "address", name: "", type: "address" },
-      { internalType: "address", name: "from", type: "address" },
-      { internalType: "euint64", name: "amount", type: "bytes32" },
-      { internalType: "bytes", name: "data", type: "bytes" },
+      { internalType: "address", name: "initialOwner", type: "address" },
+      { internalType: "contract ITintSwapPool", name: "pool_", type: "address" },
     ],
-    name: "onConfidentialTransferReceived",
-    outputs: [{ internalType: "ebool", name: "", type: "bytes32" }],
+    name: "initialize",
+    outputs: [],
     stateMutability: "nonpayable",
     type: "function",
   },
@@ -2553,11 +2645,11 @@ export const tintLimitOrdersAbi = [
       {
         components: [
           { internalType: "address", name: "owner", type: "address" },
-          { internalType: "enum ITintLimitOrders.Side", name: "side", type: "uint8" },
           { internalType: "bool", name: "open", type: "bool" },
           { internalType: "uint64", name: "expiresAt", type: "uint64" },
-          { internalType: "address", name: "tokenIn", type: "address" },
-          { internalType: "address", name: "tokenOut", type: "address" },
+          { internalType: "address", name: "tokenA", type: "address" },
+          { internalType: "address", name: "tokenB", type: "address" },
+          { internalType: "ebool", name: "sellsA", type: "bytes32" },
           { internalType: "euint64", name: "amount", type: "bytes32" },
           { internalType: "euint64", name: "limitPrice", type: "bytes32" },
           { internalType: "ebool", name: "filled", type: "bytes32" },

@@ -39,6 +39,7 @@ contract TintSwapPool is
     }
 
     uint16 public constant MAX_FEE_BPS = 100;
+    uint64 public constant MAX_PRICE = type(uint64).max / _BPS;
     uint16 private constant _BPS = 10_000;
     uint8 private constant _CONFIDENTIAL_DECIMALS = 6;
 
@@ -151,7 +152,7 @@ contract TintSwapPool is
     }
 
     function version() external pure returns (string memory) {
-        return "1.1.0";
+        return "1.2.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
@@ -230,6 +231,7 @@ contract TintSwapPool is
         euint64 minOut
     ) private view returns (Leg memory leg) {
         leg.price = prices_.currentPrice(token);
+        if (leg.price > MAX_PRICE) revert PriceOutOfRange(token, leg.price);
         leg.token = token;
         leg.received = amount;
         leg.minOut = minOut;

@@ -41,4 +41,19 @@ describe("DevelopersPage with the BNB Chain pool deployed", () => {
       })
     ).toHaveAttribute("href", `https://testnet.bscscan.com/address/${usdt.address}`);
   });
+
+  it("keeps every official token listed and marks the ones with no supply yet", () => {
+    render(<DevelopersPage />);
+    const sets = screen.getByRole("radiogroup", { name: developersCopy.tokenSets });
+    fireEvent.click(within(sets).getByRole("radio", { name: developersCopy.officialSet }));
+    const official = screen.getByRole("table", { name: developersCopy.officialCaption });
+    const row = (name: string) => {
+      const found = within(official).getByText(name).closest("tr");
+      if (!found) throw new Error(`${name} row is missing.`);
+      return within(found);
+    };
+    expect(row("BNB Chain BUSD").getByText(developersCopy.noSupply)).toBeInTheDocument();
+    expect(row("BNB Chain XRP").getByText(developersCopy.noSupply)).toBeInTheDocument();
+    expect(row("BNB Chain USDT").queryByText(developersCopy.noSupply)).not.toBeInTheDocument();
+  });
 });

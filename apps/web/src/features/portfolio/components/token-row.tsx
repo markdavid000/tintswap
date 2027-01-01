@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Tint } from "@/components/shared/tint";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { PRICE_DECIMALS } from "@/config/tokens";
@@ -26,10 +27,26 @@ function Balance({ amount, decimals }: { amount: bigint; decimals: number }) {
   );
 }
 
-export function TokenRow({ row, symbol }: { row: Holding; symbol: string }) {
+interface TokenRowProps {
+  row: Holding;
+  symbol: string;
+  collapsed?: boolean;
+}
+
+export function TokenRow({ row, symbol, collapsed }: TokenRowProps) {
   const { token } = row;
+  const folding = collapsed !== undefined;
   return (
-    <tr className="hover:bg-surface-2 max-sm:mb-2 max-sm:block max-sm:rounded-[18px] max-sm:bg-surface-2/60 max-sm:p-4 max-sm:hover:bg-surface-2/60 sm:[&>*:first-child]:rounded-l-[16px] sm:[&>*:last-child]:rounded-r-[16px]">
+    <tr
+      data-state={folding ? (collapsed ? "closed" : "open") : undefined}
+      aria-hidden={collapsed || undefined}
+      inert={collapsed}
+      className={cn(
+        folding &&
+          "transition-[opacity,translate,display] transition-discrete duration-300 ease-(--ease-out-soft) data-[state=closed]:hidden data-[state=closed]:-translate-y-1 data-[state=closed]:opacity-0 motion-reduce:transition-none starting:-translate-y-1 starting:opacity-0",
+        "hover:bg-surface-2 max-sm:mb-2 max-sm:block max-sm:rounded-[18px] max-sm:bg-surface-2/60 max-sm:p-4 max-sm:hover:bg-surface-2/60 sm:[&>*:first-child]:rounded-l-[16px] sm:[&>*:last-child]:rounded-r-[16px]"
+      )}
+    >
       <th
         scope="row"
         className="px-4 text-left font-normal max-sm:block max-sm:px-0 max-sm:pb-2 sm:h-[72px]"

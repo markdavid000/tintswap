@@ -21,6 +21,7 @@
     "upgrade-faucet:bsc-testnet": "hardhat run scripts/upgrade-faucet.ts --network bscTestnetOwner",
     "upgrade-prices:bsc-testnet": "hardhat run scripts/upgrade-prices.ts --network bscTestnetOwner",
     "upgrade-pool:bsc-testnet": "hardhat run scripts/upgrade-pool.ts --network bscTestnetOwner",
+    "retire-jobs:bsc-testnet": "hardhat run scripts/retire-jobs.ts --network bscTestnetOwner",
     "top-up:bsc-testnet": "hardhat run --no-compile scripts/top-up.ts",
     "keeper:bsc-testnet": "hardhat run --no-compile scripts/keeper.ts",
     "validate-upgrades": "hardhat run scripts/validate-upgrades.ts --network hardhatMainnet",

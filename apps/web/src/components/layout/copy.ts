@@ -64,6 +64,7 @@ export const layoutCopy = {
     "This test account and every token in it will be gone for good. It lives only in this browser and can't be brought back.",
   forgetConfirm: "Forget it",
   keepGuest: "Keep it",
+  receiveAbout: "About receiving",
   receiveHint: "Share your address to receive tokens. Only send tokens on BNB Chain testnet.",
 };
 

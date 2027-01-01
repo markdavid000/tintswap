@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { connect, PRICE } from "../fixtures.js";
-import { concat, toHex } from "viem";
+import { concat, type Hex, toHex } from "viem";
 import {
   deployPrices,
   deployPricesWith,
@@ -19,6 +19,8 @@ const TSLA = feedId(1435);
 const TOKEN_A = "0x00000000000000000000000000000000000000a1" as const;
 const TOKEN_B = "0x00000000000000000000000000000000000000b2" as const;
 const TOKEN_C = "0x00000000000000000000000000000000000000c3" as const;
+const TOKEN_D = "0x00000000000000000000000000000000000000d4" as const;
+const TOKEN_E = "0x00000000000000000000000000000000000000e5" as const;
 
 void describe("TintPrices", async () => {
   const env = await connect();
@@ -185,7 +187,7 @@ void describe("TintPrices", async () => {
   });
 
   void it("knows its version and Pyth address, and only the owner can upgrade", async () => {
-    assert.equal(await prices.read.version(), "1.1.1");
+    assert.equal(await prices.read.version(), "1.2.0");
     assert.equal((await prices.read.PYTH_PRO()).toLowerCase(), pyth.address.toLowerCase());
     const next = await env.viem.deployContract("TintPrices", [pyth.address]);
     await assertions.revertWithCustomError(
@@ -267,6 +269,26 @@ void describe("TintPrices", async () => {
     );
   });
 
+  void it("prices two tokens from one shared feed and stores a feed named twice only once", async () => {
+    const eth = feedId(2);
+    await prices.write.setPythSource([TOKEN_D, eth, 60n]);
+    await prices.write.setPythSource([TOKEN_E, eth, 60n]);
+    const t = await now(env);
+    const twice = signed(
+      proPayload(
+        [
+          { id: eth, price: 300_000_000_000n, expo: -8 },
+          { id: eth, price: 100_000_000_000n, expo: -8 },
+        ],
+        t
+      )
+    );
+    await prices.write.updatePyth([[twice]], { value: await prices.read.pythUpdateFee([[twice]]) });
+    assert.equal(await prices.read.currentPrice([TOKEN_D]), 300_000_000_000n);
+    assert.equal(await prices.read.currentPrice([TOKEN_E]), 300_000_000_000n);
+    assert.equal((await prices.read.storedPrice([2])).publishTime, t);
+  });
+
   void it("refuses feed ids that are not Pyth Pro ids", async () => {
     for (const bad of [feedId(0), feedId(2 ** 32), TSLA_CORE]) {
       await assertions.revertWithCustomErrorWithArgs(
@@ -292,6 +314,49 @@ void describe("TintPrices", async () => {
       noSigner,
       "UnreadableUpdate"
     );
+  });
+
+  void it("refuses a feed that leaves out its price, exponent or confidence", async () => {
+    const id = feedId(2);
+    await prices.write.setPythSource([TOKEN_B, id, 60n]);
+    const t = await now(env);
+    const good = pythUpdate(id, 100_000_000n, -8, t, 10_000n);
+    await prices.write.updatePyth([[good]], { value: 1n });
+    const price = ["0x00", toHex(100_000_000n, { size: 8 })] as const;
+    const exponent = ["0x04", toHex(BigInt.asUintN(16, -8n), { size: 2 })] as const;
+    const confidence = ["0x05", toHex(10_000n, { size: 8 })] as const;
+    const partial = (properties: readonly (readonly [Hex, Hex])[], at: bigint) =>
+      signed(
+        concat([
+          "0x93c7d375",
+          toHex(at * 1_000_000n, { size: 8 }),
+          "0x03",
+          "0x01",
+          toHex(2, { size: 4 }),
+          toHex(properties.length, { size: 1 }),
+          ...properties.flat(),
+        ])
+      );
+    for (const [offset, properties] of [
+      [1n, [price]],
+      [2n, [price, confidence]],
+      [3n, [price, exponent]],
+      [4n, [exponent, confidence]],
+      [5n, [price, price, exponent]],
+    ] as const) {
+      await assertions.revertWithCustomErrorWithArgs(
+        prices.write.updatePyth([[partial(properties, t + offset)]], { value: 1n }),
+        prices,
+        "IncompleteFeed",
+        [2]
+      );
+    }
+    assert.equal(await prices.read.currentPrice([TOKEN_B]), PRICE("1"));
+    await prices.write.updatePyth([[partial([confidence, price, exponent], t + 6n)]], {
+      value: 1n,
+    });
+    assert.equal((await prices.read.storedPrice([2])).publishTime, t + 6n);
+    assert.equal(await prices.read.currentPrice([TOKEN_B]), PRICE("1"));
   });
 
   void it("refuses a zero Pyth address", async () => {

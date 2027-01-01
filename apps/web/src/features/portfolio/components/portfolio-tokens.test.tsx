@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedCopy } from "@/components/shared/copy";
-import { appTokens, findToken } from "@/config/tokens";
+import { listedTokens, findToken } from "@/config/tokens";
 import type { HiddenBalances } from "@/hooks/use-hidden-balances";
 import type { LivePricesState } from "@/hooks/use-live-prices";
 import type { PublicBalances } from "@/hooks/use-public-balances";
@@ -108,13 +108,17 @@ describe("PortfolioTokens", () => {
 
   it("keeps tokens you don't hold in a closed group under the same columns", () => {
     render(<PortfolioTokens />);
-    const count = appTokens.length - 3;
+    const count = listedTokens.length - 3;
     const toggle = screen.getByRole("button", { name: copy.notHeld(count) });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     const [, , others] = groups();
     if (!others) throw new Error("Group missing");
     expect(within(others).getAllByRole("row")).toHaveLength(1);
+    const folded = others.querySelectorAll("tr[data-state]");
+    expect(folded).toHaveLength(count);
+    for (const row of folded) expect(row).toHaveAttribute("data-state", "closed");
     fireEvent.click(toggle);
+    for (const row of folded) expect(row).toHaveAttribute("data-state", "open");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(within(others).getAllByRole("row")).toHaveLength(count + 1);
     fireEvent.click(toggle);
@@ -151,7 +155,7 @@ describe("PortfolioTokens", () => {
     render(<PortfolioTokens />);
     const usdt = rowFor("USDT");
     expect(usdt.getAllByText(sharedCopy.hiddenAmount)).toHaveLength(3);
-    expect(screen.getByText(copy.hiddenRow)).toBeInTheDocument();
+    expect(screen.getByText(portfolioCopy.overview.hiddenChip)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: portfolioCopy.reveal }));
     expect(reveal).toHaveBeenCalledOnce();
     expect(rowFor("Bitcoin").getByRole("meter", share("66.7%"))).toBeInTheDocument();
@@ -162,6 +166,6 @@ describe("PortfolioTokens", () => {
     state.hidden = { status: "empty" };
     render(<PortfolioTokens />);
     expect(screen.getByText(copy.noTokens)).toBeInTheDocument();
-    expect(screen.getByText(copy.notHeld(appTokens.length))).toBeInTheDocument();
+    expect(screen.getByText(copy.notHeld(listedTokens.length))).toBeInTheDocument();
   });
 });

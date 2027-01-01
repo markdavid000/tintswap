@@ -85,13 +85,17 @@ export function TokensTable({
               >
                 {copy.notHeld(notHeld.length)}
                 <ChevronDownIcon
-                  className={cn("size-4 transition-transform", showNotHeld && "rotate-180")}
+                  className={cn(
+                    "size-4 transition-transform duration-300 ease-(--ease-out-soft) motion-reduce:transition-none",
+                    showNotHeld && "rotate-180"
+                  )}
                 />
               </button>
             </td>
           </tr>
-          {showNotHeld &&
-            notHeld.map((row) => <TokenRow key={row.token.key} row={row} symbol={symbol} />)}
+          {notHeld.map((row) => (
+            <TokenRow key={row.token.key} row={row} symbol={symbol} collapsed={!showNotHeld} />
+          ))}
         </tbody>
       )}
     </table>

@@ -90,15 +90,23 @@ vi.mock("../hooks/use-order-actions", () => ({
 
 const ORDER = {
   owner: ME,
-  side: 1,
   open: true,
   expiresAt: 4_000_000_000n,
-  tokenIn: usdt.confidentialAddress,
-  tokenOut: btc.confidentialAddress,
+  tokenA: usdt.confidentialAddress,
+  tokenB: btc.confidentialAddress,
+  sellsA: pad("0x04"),
   amount: pad("0x01"),
   limitPrice: pad("0x02"),
   filled: pad("0x03"),
 };
+
+const UNIT = 10n ** 12n;
+const copy = ordersCopy.limit;
+const BTC_UNIT = 10n ** BigInt(btc.decimals);
+
+function before(first: HTMLElement, second: HTMLElement) {
+  return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -120,7 +128,7 @@ describe("LimitPage", () => {
     window.localStorage.clear();
     state.job = JOB_ADDRESS;
     state.wallet = { status: "connected", address: ME };
-    state.hidden = { status: "revealed", amount: 1_000_000_000n };
+    state.hidden = { status: "revealed", amount: BTC_UNIT };
     state.permit = "needed";
     state.decrypted = undefined;
     state.place.mockClear();
@@ -132,122 +140,145 @@ describe("LimitPage", () => {
     state.job = null;
     renderPage();
     expect(screen.getByText(ordersCopy.comingSoon.title)).toBeInTheDocument();
-    expect(screen.getByText(ordersCopy.comingSoon.body)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: ordersCopy.limit.place })).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.place })).toBeNull();
     expect(screen.getByRole("link", { name: sharedCopy.tradeTabs.limit })).toHaveAttribute(
       "aria-current",
       "page"
     );
   });
 
-  it("buys at the price picked from the live price, ending in 7 days unless changed", async () => {
+  it("lays the card out like the swap: price, you sell, you buy, expires, then one button", () => {
     renderPage();
-    const copy = ordersCopy.limit;
-    expect(screen.getByText(copy.now("95,000", "USDT"))).toBeInTheDocument();
-    expect(screen.getByText(copy.tail.buy)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: ordersCopy.button.enterAmount })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.amountLead.buy)), {
-      target: { value: "250" },
+    const price = screen.getByLabelText(copy.priceInput("BTC", "USDT"));
+    const sell = screen.getByLabelText(ordersCopy.amountLabel(copy.sell));
+    const buy = screen.getByLabelText(ordersCopy.amountLabel(copy.buy));
+    const expires = screen.getByRole("radiogroup", { name: copy.expires });
+    const button = screen.getByRole("button", { name: ordersCopy.button.enterAmount });
+    expect(screen.getByText(copy.when)).toBeInTheDocument();
+    expect(screen.getByText(copy.worth)).toBeInTheDocument();
+    expect(price).toHaveValue("95000");
+    for (const label of [copy.market, copy.shift(1), copy.shift(5), copy.shift(10)]) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: copy.market })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByRole("radio", { name: copy.expiry["7d"] })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(before(price, sell) && before(sell, buy) && before(buy, expires)).toBe(true);
+    expect(before(expires, button)).toBe(true);
+    expect(button).toBeDisabled();
+  });
+
+  it("shows no notes on the card and keeps the details behind the info button", async () => {
+    renderPage();
+    expect(screen.queryByText(copy.info)).toBeNull();
+    expect(screen.queryByText(/every 30 minutes/)).toBeNull();
+    fireEvent.mouseEnter(screen.getByRole("button", { name: copy.infoLabel }));
+    expect(await screen.findByText(copy.info)).toBeInTheDocument();
+  });
+
+  it("sells at the price picked from the live price and shows what you get", () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.sell)), {
+      target: { value: "0.5" },
     });
-    expect(screen.getByRole("button", { name: ordersCopy.button.enterPrice })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: copy.shift(-5) }));
-    expect(screen.getByLabelText(copy.priceInput("BTC", "USDT"))).toHaveValue("90250");
-    expect(screen.getByText(copy.expected("0.00277", "BTC"))).toBeInTheDocument();
-    expect(screen.getByText(copy.endsIn(copy.expiry["7d"]))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: copy.shift(5) }));
+    expect(screen.getByLabelText(copy.priceInput("BTC", "USDT"))).toHaveValue("99750");
+    expect(screen.getByLabelText(ordersCopy.amountLabel(copy.buy))).toHaveAttribute(
+      "title",
+      "49,875"
+    );
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
-    fireEvent.click(await screen.findByRole("button", { name: copy.place }));
+    fireEvent.click(screen.getByRole("button", { name: copy.place }));
     expect(state.place).toHaveBeenCalledWith({
-      sell: usdt,
-      buy: btc,
-      side: "buy",
-      amount: 250_000_000n,
-      limitPrice: 9_025_000_000_000n,
+      sell: btc,
+      buy: usdt,
+      amount: BTC_UNIT / 2n,
+      rate: 99_750n * UNIT,
       expiresAt: 1_800_000_000n + 7n * 86_400n - 300n,
     });
     vi.restoreAllMocks();
   });
 
-  it("lets the order end sooner from the ends in control", async () => {
+  it("turns the price the other way round without changing what you sell", () => {
     renderPage();
-    const copy = ordersCopy.limit;
-    fireEvent.click(screen.getByText(copy.endsIn(copy.expiry["7d"])));
-    fireEvent.click(await screen.findByRole("radio", { name: copy.expiry["3d"] }));
-    expect(screen.getByText(copy.endsIn(copy.expiry["3d"]))).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.amountLead.buy)), {
-      target: { value: "10" },
-    });
-    fireEvent.change(screen.getByLabelText(copy.priceInput("BTC", "USDT")), {
-      target: { value: "90000" },
+    fireEvent.click(screen.getByRole("button", { name: copy.flipPrice }));
+    const price = screen.getByLabelText(copy.priceInput("USDT", "BTC"));
+    expect(price).toHaveValue("0.0000105263");
+    expect(screen.getByRole("button", { name: copy.shift(-5) })).toBeInTheDocument();
+    fireEvent.change(price, { target: { value: "0.00001" } });
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.sell)), {
+      target: { value: "1" },
     });
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     fireEvent.click(screen.getByRole("button", { name: copy.place }));
     expect(state.place).toHaveBeenCalledWith(
-      expect.objectContaining({ expiresAt: 1_800_000_000n + 3n * 86_400n })
+      expect.objectContaining({ sell: btc, buy: usdt, rate: 100_000n * UNIT })
     );
     vi.restoreAllMocks();
   });
 
-  it("sells the same token when it is worth the price or more", () => {
-    state.hidden = { status: "revealed", amount: 10n ** BigInt(btc.decimals) };
+  it("swaps the two tokens and lets the order end sooner", () => {
+    state.hidden = { status: "revealed", amount: 1_000_000_000n };
     renderPage();
-    const copy = ordersCopy.limit;
-    fireEvent.click(screen.getByRole("radio", { name: copy.sides.sell }));
-    expect(screen.getByText(copy.verb.sell)).toBeInTheDocument();
-    expect(screen.getByText(copy.tail.sell)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.amountLead.sell)), {
-      target: { value: "0.5" },
+    fireEvent.click(screen.getByRole("button", { name: copy.flipTokens }));
+    expect(screen.getByLabelText(copy.priceInput("USDT", "BTC"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: copy.expiry["3d"] }));
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.sell)), {
+      target: { value: "10" },
     });
-    fireEvent.click(screen.getByRole("button", { name: copy.shift(10) }));
-    expect(screen.getByLabelText(copy.priceInput("BTC", "USDT"))).toHaveValue("104500");
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     fireEvent.click(screen.getByRole("button", { name: copy.place }));
     expect(state.place).toHaveBeenCalledWith(
       expect.objectContaining({
-        sell: btc,
-        buy: usdt,
-        side: "sell",
-        amount: 10n ** BigInt(btc.decimals) / 2n,
-        limitPrice: 10_450_000_000_000n,
+        sell: usdt,
+        buy: btc,
+        amount: 10_000_000n,
+        expiresAt: 1_800_000_000n + 3n * 86_400n,
       })
     );
     vi.restoreAllMocks();
   });
 
-  it("says when the balance is too low", () => {
-    state.hidden = { status: "revealed", amount: 1_000_000n };
+  it("asks for a price once the typed one is cleared", () => {
     renderPage();
-    fireEvent.change(
-      screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.limit.amountLead.buy)),
-      { target: { value: "5" } }
-    );
-    fireEvent.change(screen.getByLabelText(ordersCopy.limit.priceInput("BTC", "USDT")), {
-      target: { value: "90000" },
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.sell)), {
+      target: { value: "0.1" },
     });
-    expect(
-      screen.getByRole("button", { name: ordersCopy.button.notEnough("USDT") })
-    ).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(copy.priceInput("BTC", "USDT")), {
+      target: { value: "" },
+    });
+    expect(screen.getByRole("button", { name: ordersCopy.button.enterPrice })).toBeDisabled();
+  });
+
+  it("says when the balance is too low", () => {
+    state.hidden = { status: "revealed", amount: 1_000n };
+    renderPage();
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(copy.sell)), {
+      target: { value: "5" },
+    });
+    expect(screen.getByRole("button", { name: ordersCopy.button.notEnough("BTC") })).toBeDisabled();
   });
 
   it("keeps open orders closed until the button slides them out", async () => {
     renderPage();
-    const toggle = screen.getByRole("button", { name: ordersCopy.limit.panelName(0) });
+    const toggle = screen.getByRole("button", { name: copy.panelName(0) });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
-    expect((await screen.findByText(ordersCopy.limit.empty)).closest("[inert]")).not.toBeNull();
+    expect((await screen.findByText(copy.empty)).closest("[inert]")).not.toBeNull();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(ordersCopy.limit.empty).closest("[inert]")).toBeNull();
+    expect(screen.getByText(copy.empty).closest("[inert]")).toBeNull();
   });
 
   it("counts open orders on the button", async () => {
     listWith([ORDER]);
     renderPage();
-    const toggle = await screen.findByRole("button", { name: ordersCopy.limit.panelName(1) });
+    const toggle = await screen.findByRole("button", { name: copy.panelName(1) });
     expect(within(toggle).getByText("1")).toBeInTheDocument();
-  });
-
-  it("shows an empty list", async () => {
-    renderPage();
-    expect(await screen.findByText(ordersCopy.limit.empty)).toBeInTheDocument();
   });
 
   it("offers a retry when the orders can't load", async () => {
@@ -256,30 +287,35 @@ describe("LimitPage", () => {
     expect(await screen.findByText(ordersCopy.listFailed)).toBeInTheDocument();
   });
 
-  it("keeps an order's amount, price and outcome hidden until revealed", async () => {
+  it("shows the pair with a hidden direction until revealed", async () => {
     listWith([ORDER]);
     renderPage();
-    const row = (await screen.findByText(ordersCopy.limit.sellsFor("USDT", "BTC"))).closest("li");
+    const row = (await screen.findByText(ordersCopy.pair("USDT", "BTC"))).closest("li");
     if (!row) throw new Error("no row");
+    expect(within(row).getByText(ordersCopy.hiddenDirection)).toBeInTheDocument();
     expect(within(row).getAllByText(sharedCopy.hiddenAmount)).toHaveLength(3);
     fireEvent.click(within(row).getByRole("button", { name: ordersCopy.reveal }));
     expect(state.grant).toHaveBeenCalled();
-    fireEvent.click(within(row).getByRole("button", { name: ordersCopy.limit.tryNow }));
+    fireEvent.click(within(row).getByRole("button", { name: copy.tryNow }));
     expect(state.tryNow).toHaveBeenCalled();
   });
 
-  it("shows the revealed amount, price and whether it filled", async () => {
+  it("shows the direction, amount, price and whether it filled once revealed", async () => {
     state.permit = "granted";
-    state.decrypted = { [pad("0x01")]: 0n, [pad("0x02")]: 9_000_000_000_000n, [pad("0x03")]: true };
+    state.decrypted = {
+      [pad("0x04")]: true,
+      [pad("0x01")]: 0n,
+      [pad("0x02")]: UNIT / 90_000n,
+      [pad("0x03")]: true,
+    };
     listWith([ORDER]);
     renderPage();
-    expect(await screen.findByText(ordersCopy.limit.filled)).toBeInTheDocument();
-    expect(screen.getByText("90,000 USDT")).toBeInTheDocument();
-    expect(screen.getByText(ordersCopy.limit.filledHint)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: ordersCopy.limit.tryNow })).toBeNull();
-    await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: ordersCopy.limit.close }))
-    );
+    expect(await screen.findByText(ordersCopy.direction("USDT", "BTC"))).toBeInTheDocument();
+    expect(screen.queryByText(ordersCopy.hiddenDirection)).toBeNull();
+    expect(screen.getByText(copy.filled)).toBeInTheDocument();
+    expect(screen.getByText(copy.rate("BTC", "90,000", "USDT"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.tryNow })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: copy.close })));
     expect(state.cancel).toHaveBeenCalled();
   });
 });
