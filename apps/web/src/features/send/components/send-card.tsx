@@ -226,7 +226,7 @@ export function SendCard() {
         <h1 className="text-3xl font-semibold text-foreground">{sendCopy.title}</h1>
         <p className="text-muted-foreground">{sendCopy.intro}</p>
       </header>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section
           aria-label={sendCopy.formLabel}
           className="flex flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-card"

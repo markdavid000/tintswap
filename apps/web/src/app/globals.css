@@ -255,6 +255,27 @@ h3 {
   }
 }
 
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@utility motion-drawer {
+  &[data-state="open"] {
+    animation: drawer-in 320ms var(--ease-out-soft);
+  }
+  &[data-state="closed"] {
+    animation: drawer-out 200ms var(--ease-in-soft) forwards;
+  }
+}
+
 @utility motion-pop {
   transform-origin: var(--radix-popover-content-transform-origin);
   &[data-state="open"] {

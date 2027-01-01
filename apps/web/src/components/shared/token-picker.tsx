@@ -97,7 +97,7 @@ function held(holdings: HiddenBalances, token: AppToken): bigint | "sealed" | un
 const heading =
   "px-3 pt-3 pb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground";
 
-const subheading = "px-3 pt-2 pb-1 text-xs font-semibold text-faint-foreground";
+const subheading = "px-3 pt-2 pb-1 text-sm font-semibold text-faint-foreground";
 
 interface TokenListProps {
   side: TokenSide;
@@ -174,7 +174,7 @@ function TokenList({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
       {empty && (
-        <div className="mx-3 mt-1 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+        <div className="mx-3 mt-1 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-[15px]">
           <span className="text-muted-foreground">
             {side === "visible" ? sharedCopy.noVisibleHoldings : sharedCopy.noHoldings}
           </span>
@@ -195,10 +195,12 @@ function TokenList({
           <section key={pool} aria-label={sharedCopy.pools[pool]}>
             {titled && <h3 className={heading}>{sharedCopy.pools[pool]}</h3>}
             {locked && lock && (
-              <p className="px-3 pb-1 text-sm text-muted-foreground">{sharedCopy.lockedTo[lock]}</p>
+              <p className="px-3 pb-1 text-[15px] text-muted-foreground">
+                {sharedCopy.lockedTo[lock]}
+              </p>
             )}
             {noneHeld && !locked && (
-              <div className="mx-3 mt-1 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+              <div className="mx-3 mt-1 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-[15px]">
                 <span className="text-muted-foreground">{sharedCopy.noBnbChainTokens}</span>
                 <a
                   href={OFFICIAL_FAUCET_URL}
