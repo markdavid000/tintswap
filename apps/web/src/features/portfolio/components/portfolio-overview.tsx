@@ -1,13 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { usePortfolioOverview } from "../hooks/use-portfolio-overview";
 import { ActionTiles } from "./action-tiles";
 import { ReceiveDialog } from "./receive-dialog";
-import { RecentActivity } from "./recent-activity";
 import { TopTokens } from "./top-tokens";
 import { TotalValue } from "./total-value";
 
-export function PortfolioOverview() {
+export function PortfolioOverview({ activity }: { activity: ReactNode }) {
   const page = usePortfolioOverview();
   return (
     <div className="flex flex-col gap-8">
@@ -15,7 +15,7 @@ export function PortfolioOverview() {
       <ActionTiles onReceive={() => page.receive.setOpen(true)} />
       <div className="grid gap-8 lg:grid-cols-2">
         <TopTokens holdings={page.holdings} top={page.top} />
-        <RecentActivity activity={page.activity} recent={page.recent} />
+        {activity}
       </div>
       {page.address && (
         <ReceiveDialog

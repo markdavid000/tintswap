@@ -1,30 +1,44 @@
 "use client";
 
-import { useJobAddress, useOpenOrders } from "../hooks/use-job-lists";
+import { PanelToggle, SlideOutLayout } from "@/components/shared/slide-out-panel";
+import { listCount, useJobAddress, useOpenOrders } from "../hooks/use-job-lists";
+import { useListPanel } from "../hooks/use-list-panel";
 import { ordersCopy } from "../copy";
 import { ComingSoon } from "./coming-soon";
 import { JobListView } from "./job-list";
 import { LimitForm } from "./limit-form";
 import { OrderRow } from "./order-row";
 
-function OpenOrders({ orders }: { orders: `0x${string}` }) {
-  const list = useOpenOrders();
-  return (
-    <JobListView title={ordersCopy.limit.yours} empty={ordersCopy.limit.empty} list={list}>
-      {(items) =>
-        items.map((order) => <OrderRow key={order.id.toString()} orders={orders} order={order} />)
-      }
-    </JobListView>
-  );
-}
-
 export function LimitPage() {
   const orders = useJobAddress("limit");
+  const list = useOpenOrders();
+  const panel = useListPanel("tintswap-limit-orders");
   if (!orders) return <ComingSoon tab="limit" title={ordersCopy.limit.title} />;
   return (
-    <div className="mx-auto flex w-full max-w-[520px] flex-col gap-8">
-      <LimitForm />
-      <OpenOrders orders={orders} />
-    </div>
+    <SlideOutLayout
+      open={panel.open}
+      panel={
+        <JobListView title={ordersCopy.limit.yours} empty={ordersCopy.limit.empty} list={list}>
+          {(items) =>
+            items.map((order) => (
+              <OrderRow key={order.id.toString()} orders={orders} order={order} />
+            ))
+          }
+        </JobListView>
+      }
+    >
+      <LimitForm
+        onPlaced={panel.show}
+        actions={
+          <PanelToggle
+            open={panel.open}
+            label={ordersCopy.limit.panel}
+            name={ordersCopy.limit.panelName(listCount(list))}
+            count={listCount(list)}
+            onToggle={panel.toggle}
+          />
+        }
+      />
+    </SlideOutLayout>
   );
 }

@@ -96,9 +96,12 @@ describe("buildHoldings", () => {
     expect(result.held.at(-1)?.token.key).toBe("ETH");
   });
 
-  it("writes a share as a percentage with two decimals", () => {
-    expect(formatShare(3333)).toBe("33.33%");
-    expect(formatShare(5)).toBe("0.05%");
-    expect(formatShare(10_000)).toBe("100.00%");
+  it("writes a share as a short percentage", () => {
+    expect(formatShare(3333)).toBe("33.3%");
+    expect(formatShare(6666)).toBe("66.7%");
+    expect(formatShare(5000)).toBe("50%");
+    expect(formatShare(5)).toBe("<0.1%");
+    expect(formatShare(0)).toBe("0%");
+    expect(formatShare(10_000)).toBe("100%");
   });
 });

@@ -53,7 +53,7 @@ vi.mock("wagmi/actions", () => ({
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: state.invalidate }),
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({ useEncrypt: () => ({ mutateAsync: state.encrypt }) }));
+vi.mock("@/hooks/use-zama", () => ({ useEncrypt: () => ({ mutateAsync: state.encrypt }) }));
 vi.mock("@/hooks/use-refresh-hidden-balances", () => ({
   useRefreshHiddenBalances: () => state.refresh,
 }));

@@ -38,7 +38,7 @@ const { ACCOUNT, state } = vi.hoisted(() => {
 
 vi.mock("wagmi", () => ({ useConnection: () => state.connection }));
 vi.mock("./use-reveal-permit", () => ({ useRevealPermit: () => state.permit }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useConfidentialBalance: (
     config: { address: string; account: string | undefined },
     options: { enabled?: boolean }

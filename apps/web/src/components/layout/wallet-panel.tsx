@@ -33,6 +33,7 @@ import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useRevealPermit } from "@/hooks/use-reveal-permit";
 import { useTheme } from "@/hooks/use-theme";
 import { ActivityRow } from "@/components/shared/activity-row";
+import { InfoNote } from "@/components/shared/info-note";
 import { sharedCopy } from "@/components/shared/copy";
 import { shortAddress } from "@/lib/address";
 import { layoutCopy } from "./copy";
@@ -213,9 +214,9 @@ function ReceiveView({
       <p className="mt-4 font-heading text-2xl font-semibold tracking-tight tabular-nums">
         {shortAddress(address)}
       </p>
-      <p className="mt-2 max-w-72 text-center text-sm text-muted-foreground">
+      <InfoNote className="mt-4 w-full rounded-[18px] bg-surface-2 px-4 py-3">
         {layoutCopy.receiveHint}
-      </p>
+      </InfoNote>
       <button
         type="button"
         onClick={onCopy}
@@ -237,7 +238,7 @@ function ForgetView({ guest, onBack }: { guest: GuestAccount; onBack: () => void
       <span className="mt-4 inline-flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger">
         <DangerCircleIcon className="size-7" />
       </span>
-      <p className="mt-4 max-w-72 text-center text-sm text-muted-foreground">
+      <p className="mt-4 max-w-72 text-center text-[15px] text-muted-foreground md:text-base">
         {layoutCopy.forgetWarning}
       </p>
       <button
@@ -341,7 +342,7 @@ function HomeView({
         <CopyIcon className="size-[18px] text-muted-foreground opacity-0 transition-opacity group-hover/address:opacity-100 group-focus-visible/address:opacity-100" />
       </button>
       {guest && (
-        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-sm font-semibold text-success">
           <WrenchIcon className="size-3.5" />
           {layoutCopy.guestLabel}
         </p>
@@ -376,7 +377,7 @@ function ActivitySection({ address, onNavigate }: { address: string; onNavigate:
         <Link
           href="/portfolio/activity"
           onClick={onNavigate}
-          className="rounded-full text-sm font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25"
+          className="rounded-full text-[15px] font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25"
         >
           {layoutCopy.seeAll}
         </Link>
@@ -394,7 +395,7 @@ function ActivitySection({ address, onNavigate }: { address: string; onNavigate:
       {activity.status === "failed" && (
         <div
           role="alert"
-          className="mt-2 flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-4 text-sm text-muted-foreground"
+          className="mt-2 flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-4 text-[15px] text-muted-foreground"
         >
           {sharedCopy.activity.failed}
           <Button size="chip" variant="outline" onClick={activity.retry}>
@@ -403,7 +404,7 @@ function ActivitySection({ address, onNavigate }: { address: string; onNavigate:
         </div>
       )}
       {activity.status === "ready" && activity.entries.length === 0 && (
-        <p className="mt-2 rounded-[18px] bg-surface-2 px-4 py-5 text-center text-sm text-muted-foreground">
+        <p className="mt-2 rounded-[18px] bg-surface-2 px-4 py-5 text-center text-[15px] text-muted-foreground">
           {sharedCopy.activity.empty}
         </p>
       )}
@@ -426,7 +427,7 @@ export function WalletPanel(props: WalletPanelProps) {
   return (
     <div aria-label={layoutCopy.account} role="region" className="overflow-hidden">
       {props.view === "home" && (
-        <div className="flex items-center justify-center gap-2 border-b border-dashed border-success/30 bg-success-soft/50 px-4 py-3 text-sm font-semibold text-success">
+        <div className="flex items-center justify-center gap-2 border-b border-dashed border-success/30 bg-success-soft/50 px-4 py-3 text-[15px] font-semibold text-success">
           <WrenchIcon className="size-[18px] shrink-0" />
           {layoutCopy.testnet}
         </div>

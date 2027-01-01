@@ -10,6 +10,10 @@ import type { ActivePlan, ListState, OpenOrder, PlanRun } from "../types";
 
 export type JobList<T> = { status: "no-wallet" } | ListState<T>;
 
+export function listCount<T>(list: JobList<T>): number {
+  return list.status === "ready" ? list.items.length : 0;
+}
+
 function useOwner() {
   const connection = useConnection();
   return connection.status === "connected" && connection.chainId === appChain.id

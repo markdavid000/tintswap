@@ -10,7 +10,7 @@ import { TokenIcon } from "./token-icon";
 
 const copy = sharedCopy.activity;
 
-function timeAgo(seconds: number, now: number) {
+export function timeAgo(seconds: number, now: number) {
   const elapsed = Math.max(0, now - seconds);
   if (elapsed < 60) return copy.justNow;
   const format = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
@@ -19,7 +19,7 @@ function timeAgo(seconds: number, now: number) {
   return format.format(-Math.floor(elapsed / 86_400), "day");
 }
 
-function activityTitle(entry: Activity) {
+export function activityTitle(entry: Activity) {
   switch (entry.kind) {
     case "swap":
       return copy.swap(entry.tokens[0].symbol, entry.tokens[1].symbol);
@@ -78,7 +78,7 @@ function activityDetail(entry: Activity) {
 }
 
 const SIZES = {
-  sm: { box: "h-7 w-9", one: 28, two: 22, title: "text-sm", detail: "text-xs" },
+  sm: { box: "h-7 w-9", one: 28, two: 22, title: "text-[15px]", detail: "text-sm" },
   md: { box: "h-9 w-11", one: 36, two: 28, title: "text-base", detail: "text-sm" },
 } as const;
 
@@ -130,7 +130,7 @@ export function ActivityRow({ entry, now, size = "sm", detail }: ActivityRowProp
             {shownDetail}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+        <span className="flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
           {timeAgo(entry.time, now)}
           <ArrowRightUpIcon className="size-3.5 transition-transform group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5" />
         </span>

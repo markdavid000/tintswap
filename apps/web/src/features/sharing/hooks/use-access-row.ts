@@ -1,7 +1,7 @@
 "use client";
 
-import { useDelegationStatus, useRevokeDelegation } from "@zama-fhe/react-sdk";
-import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+import { useDelegationStatus, useRevokeDelegation } from "@/hooks/use-zama";
+import { WILDCARD_CONTRACT } from "@/config/zama";
 import type { Address } from "viem";
 import { useAction } from "@/hooks/use-action";
 import { sharingCopy } from "../copy";

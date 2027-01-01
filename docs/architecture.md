@@ -168,7 +168,7 @@ When two features keep needing each other, they are one feature. Merge them; do 
 
 - Components are Server Components by default. Add `"use client"` only to the smallest component that needs state, effects, event handlers or browser APIs.
 - The wallet, wagmi, TanStack Query and Zama SDK providers live in one `"use client"` file, `app/providers.tsx`, used only by the layouts of routes that need a wallet. The landing page and the learn pages do not load them.
-- The Zama SDK runs only in the browser (it uses WASM and IndexedDB). Nothing that imports it is evaluated on the server.
+- The Zama SDK runs only in the browser (it uses WASM and IndexedDB). Nothing that imports it is evaluated on the server. `app/zama-runtime.ts` is its only client entry, loaded with a dynamic import by `app/zama-provider.tsx` once a wallet connects or an action asks for it; features use the lazy hooks in `hooks/use-zama.ts`.
 - Secrets never reach the client. A value that would need a `NEXT_PUBLIC_` prefix to work is not a secret by definition.
 
 ## Rendering and caching

@@ -2,7 +2,7 @@
 
 import type { Address } from "viem";
 import { Button } from "@/components/ui/button";
-import { formatAmount } from "@/lib/amount";
+import { formatAmount, formatCompact } from "@/lib/amount";
 import { useOrderRow } from "../hooks/use-order-row";
 import { formatPrice } from "../lib/terms";
 import { relativeTime } from "../lib/time";
@@ -34,7 +34,7 @@ export function OrderRow({ orders, order }: { orders: Address; order: OpenOrder 
               row.ended
                 ? copy.ended
                 : row.now > 0n
-                  ? copy.endsIn(relativeTime(order.expiresAt, row.now))
+                  ? copy.endsAt(relativeTime(order.expiresAt, row.now))
                   : ""
             )}
           </p>
@@ -45,6 +45,9 @@ export function OrderRow({ orders, order }: { orders: Address; order: OpenOrder 
         <HiddenFigure
           label={copy.amount}
           value={
+            secrets && `${formatCompact(secrets.amount, order.sell.decimals)} ${order.sell.symbol}`
+          }
+          full={
             secrets && `${formatAmount(secrets.amount, order.sell.decimals)} ${order.sell.symbol}`
           }
         />

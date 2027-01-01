@@ -15,11 +15,11 @@ export function ProofVerdict({ verdict }: { verdict: Verdict }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
         LOOK[verdict]
       )}
     >
-      <Icon className={cn("size-3.5", verdict === "waiting" && "motion-safe:animate-spin")} />
+      <Icon className={cn("size-4", verdict === "waiting" && "motion-safe:animate-spin")} />
       {proofsCopy.verdict[verdict]}
     </span>
   );

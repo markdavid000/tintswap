@@ -2,9 +2,9 @@
 
 import { useId } from "react";
 import { AddressAvatar } from "@/components/shared/address-avatar";
+import { InfoNote } from "@/components/shared/info-note";
 import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
-import { CheckCircleIcon, InfoCircleIcon } from "@/components/ui/icons";
 import type { WalletState } from "@/hooks/use-wallet";
 import { sharingCopy } from "../copy";
 import { type ShareButton, useShareForm } from "../hooks/use-share-form";
@@ -31,15 +31,20 @@ const LABELS: Record<ShareButton, string> = {
 export function GiveAccess({ wallet }: { wallet: WalletState }) {
   const form = useShareForm(wallet);
   const addressId = useId();
+  const titleId = useId();
+  const owner = form.owner;
 
   return (
     <div className="flex flex-col gap-6">
       <section
-        aria-label={copy.button.share}
+        aria-labelledby={titleId}
         className="flex flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-card"
       >
+        <h2 id={titleId} className="px-3 pt-2 pb-1 text-lg font-semibold">
+          {copy.title}
+        </h2>
         <div className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4">
-          <label htmlFor={addressId} className="text-sm font-semibold">
+          <label htmlFor={addressId} className="text-sm font-semibold text-muted-foreground">
             {copy.addressLabel}
           </label>
           <div className="flex items-center gap-3">
@@ -58,7 +63,7 @@ export function GiveAccess({ wallet }: { wallet: WalletState }) {
           </div>
         </div>
         <div className="flex flex-col gap-3 rounded-[20px] border border-border p-4">
-          <span className="text-sm font-semibold">{copy.durationLabel}</span>
+          <span className="text-sm font-semibold text-muted-foreground">{copy.durationLabel}</span>
           <Segmented
             label={copy.durationLabel}
             value={form.duration}
@@ -66,38 +71,27 @@ export function GiveAccess({ wallet }: { wallet: WalletState }) {
             onChange={form.setDuration}
           />
         </div>
-        <ul className="flex flex-col gap-1.5 px-2 pt-1 text-sm text-muted-foreground">
-          <li className="flex gap-2">
-            <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-success" />
-            <span>{copy.canSee}</span>
-          </li>
-          <li className="flex gap-2">
-            <InfoCircleIcon className="mt-0.5 size-4 shrink-0" />
-            <span>{copy.cannot}</span>
-          </li>
-        </ul>
+        <InfoNote className="px-3 py-1">{copy.note}</InfoNote>
         <Button size="main" disabled={form.working || form.button !== "share"} onClick={form.share}>
           {form.working ? form.workingLabel : LABELS[form.button]}
         </Button>
       </section>
 
       <section aria-label={copy.listTitle} className="flex flex-col gap-3">
-        <h2 className="px-2 text-xl font-semibold">{copy.listTitle}</h2>
-        {form.owner && form.shared.list.length > 0 ? (
-          <ul className="rounded-[24px] bg-surface p-2 shadow-card">
-            {form.shared.list.map((delegate) =>
-              form.owner ? (
-                <AccessRow
-                  key={delegate}
-                  owner={form.owner}
-                  delegate={delegate}
-                  onForget={form.shared.remove}
-                />
-              ) : null
-            )}
+        <h2 className="px-2 text-lg font-semibold">{copy.listTitle}</h2>
+        {owner && form.shared.list.length > 0 ? (
+          <ul className="flex flex-col gap-1 rounded-[24px] bg-surface p-2 shadow-card">
+            {form.shared.list.map((delegate) => (
+              <AccessRow
+                key={delegate}
+                owner={owner}
+                delegate={delegate}
+                onForget={form.shared.remove}
+              />
+            ))}
           </ul>
         ) : (
-          <p className="rounded-[24px] bg-surface px-5 py-6 text-center text-sm text-muted-foreground shadow-card">
+          <p className="rounded-[24px] bg-surface px-5 py-6 text-center text-base text-muted-foreground shadow-card">
             {copy.listEmpty}
           </p>
         )}

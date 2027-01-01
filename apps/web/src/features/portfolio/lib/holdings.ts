@@ -94,6 +94,13 @@ export function buildHoldings({ visible, hidden, prices, currency }: HoldingsInp
   };
 }
 
+const TENTHS_OF_PERCENT = 10;
+
 export function formatShare(share: number): string {
-  return `${Math.floor(share / 100)}.${String(share % 100).padStart(2, "0")}%`;
+  if (share === 0) return "0%";
+  if (share < TENTHS_OF_PERCENT) return "<0.1%";
+  const tenths = Math.round(share / TENTHS_OF_PERCENT);
+  const whole = Math.floor(tenths / 10);
+  const rest = tenths % 10;
+  return rest === 0 ? `${whole}%` : `${whole}.${rest}%`;
 }

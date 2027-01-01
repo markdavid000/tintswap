@@ -5,7 +5,7 @@ import { portfolioCopy } from "../copy";
 export const card = "rounded-[24px] bg-surface shadow-card";
 
 export const viewAll =
-  "rounded-full text-sm font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25";
+  "rounded-full text-[15px] font-semibold text-muted-foreground transition-colors sm:text-base outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25";
 
 export function LoadingRows({ rows, className }: { rows: number; className?: string }) {
   return (
@@ -31,7 +31,7 @@ export function LoadFailed({ retry, message = portfolioCopy.failed, className }:
     <div
       role="alert"
       className={cn(
-        "flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-4 text-sm text-muted-foreground",
+        "flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-4 text-[15px] text-muted-foreground sm:text-base",
         className
       )}
     >

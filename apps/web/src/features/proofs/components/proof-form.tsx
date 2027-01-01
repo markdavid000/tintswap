@@ -3,7 +3,8 @@
 import { useId } from "react";
 import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { ChevronDownIcon, InfoCircleIcon } from "@/components/ui/icons";
+import { InfoNote } from "@/components/shared/info-note";
+import { ChevronDownIcon } from "@/components/ui/icons";
 import type { AppToken } from "@/config/tokens";
 import { proofsCopy } from "../copy";
 import type { ProofButton } from "../hooks/use-proofs-page";
@@ -57,7 +58,7 @@ export function ProofForm(props: ProofFormProps) {
       className="flex flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-card"
     >
       <div className="flex flex-col gap-3 rounded-[20px] border border-border bg-surface p-4 transition-colors focus-within:border-foreground/15">
-        <label htmlFor={amountId} className="text-sm font-semibold">
+        <label htmlFor={amountId} className="text-sm font-semibold text-muted-foreground">
           {proofsCopy.amountLabel}
         </label>
         <div className="flex items-center gap-3">
@@ -84,10 +85,7 @@ export function ProofForm(props: ProofFormProps) {
           </button>
         </div>
       </div>
-      <p className="flex gap-2 px-2 pt-1 text-sm text-muted-foreground">
-        <InfoCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span>{proofsCopy.steps}</span>
-      </p>
+      <InfoNote className="px-3 py-1">{proofsCopy.steps}</InfoNote>
       {button.kind === "no-balance" ? (
         <ButtonLink href="/shield" size="main">
           {buttonText(button)}

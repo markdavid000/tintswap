@@ -2,11 +2,12 @@
 
 import { useId } from "react";
 import { AddressAvatar } from "@/components/shared/address-avatar";
+import { InfoNote } from "@/components/shared/info-note";
 import { Tint } from "@/components/shared/tint";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { Button } from "@/components/ui/button";
 import type { WalletState } from "@/hooks/use-wallet";
-import { formatAmount } from "@/lib/amount";
+import { formatAmount, formatCompact } from "@/lib/amount";
 import { sharingCopy } from "../copy";
 import { type ReceivedButton, useSharedWithYou } from "../hooks/use-shared-with-you";
 import { formatEnd } from "../lib/durations";
@@ -30,16 +31,19 @@ const ACTIVE: ReadonlySet<ReceivedButton> = new Set(["reveal", "check-failed"]);
 export function SharedWithYou({ wallet }: { wallet: WalletState }) {
   const view = useSharedWithYou(wallet);
   const addressId = useId();
+  const titleId = useId();
   const access = view.access;
 
   return (
     <section
-      aria-label={sharingCopy.tabs.received}
+      aria-labelledby={titleId}
       className="flex flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-card"
     >
-      <p className="px-3 pt-2 pb-1 text-sm text-muted-foreground">{copy.intro}</p>
+      <h2 id={titleId} className="px-3 pt-2 pb-1 text-lg font-semibold">
+        {copy.title}
+      </h2>
       <div className="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4">
-        <label htmlFor={addressId} className="text-sm font-semibold">
+        <label htmlFor={addressId} className="text-sm font-semibold text-muted-foreground">
           {copy.addressLabel}
         </label>
         <div className="flex items-center gap-3">
@@ -58,10 +62,10 @@ export function SharedWithYou({ wallet }: { wallet: WalletState }) {
 
       <div aria-live="polite" className="flex flex-col gap-1 px-1">
         {access.status === "none" && (
-          <p className="px-2 py-2 text-sm text-muted-foreground">{copy.noAccess}</p>
+          <p className="px-2 py-2 text-base text-muted-foreground">{copy.noAccess}</p>
         )}
         {access.status === "active" && (
-          <p className="px-2 py-2 text-sm font-semibold text-success">
+          <p className="px-2 py-2 text-base font-semibold text-success">
             {access.end.kind === "forever"
               ? copy.activeForever
               : copy.activeUntil(formatEnd(access.end.date))}
@@ -70,7 +74,7 @@ export function SharedWithYou({ wallet }: { wallet: WalletState }) {
         {access.status === "active" && view.codes.status === "failed" && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 px-2 py-2 text-sm text-muted-foreground"
+            className="flex items-center justify-between gap-3 px-2 py-2 text-base text-muted-foreground"
           >
             {copy.codesFailed}
             <Button size="chip" variant="outline" onClick={view.codes.retry}>
@@ -81,7 +85,7 @@ export function SharedWithYou({ wallet }: { wallet: WalletState }) {
         {access.status === "active" &&
           view.codes.status === "ready" &&
           view.codes.held.length === 0 && (
-            <p className="px-2 py-2 text-sm text-muted-foreground">{copy.holdsNothing}</p>
+            <p className="px-2 py-2 text-base text-muted-foreground">{copy.holdsNothing}</p>
           )}
         {access.status === "active" &&
           view.codes.status === "ready" &&
@@ -92,11 +96,18 @@ export function SharedWithYou({ wallet }: { wallet: WalletState }) {
                   key={token.key}
                   className="flex items-center gap-3 rounded-[16px] px-2 py-2.5 hover:bg-surface-2"
                 >
-                  <TokenIcon token={token} size={24} />
+                  <TokenIcon token={token} size={28} />
                   <span className="flex-1 font-semibold">{token.symbol}</span>
-                  <span className="font-semibold tabular-nums">
+                  <span
+                    className="font-semibold tabular-nums"
+                    title={
+                      view.revealed
+                        ? formatAmount(view.revealed.get(token.key) ?? 0n, token.decimals)
+                        : undefined
+                    }
+                  >
                     <Tint sealed={view.revealed === null}>
-                      {formatAmount(view.revealed?.get(token.key) ?? 0n, token.decimals)}
+                      {formatCompact(view.revealed?.get(token.key) ?? 0n, token.decimals)}
                     </Tint>
                   </span>
                 </li>
@@ -105,6 +116,7 @@ export function SharedWithYou({ wallet }: { wallet: WalletState }) {
           )}
       </div>
 
+      <InfoNote className="px-3 py-1">{copy.note}</InfoNote>
       <Button size="main" disabled={view.working || !ACTIVE.has(view.button)} onClick={view.press}>
         {view.working ? view.workingLabel : LABELS[view.button]}
       </Button>

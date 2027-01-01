@@ -1,6 +1,6 @@
 "use client";
 
-import { useConfidentialTransfer } from "@zama-fhe/react-sdk";
+import { useConfidentialTransfer } from "@/hooks/use-zama";
 import { type Address, type Hash, zeroAddress } from "viem";
 import { useConnection } from "wagmi";
 import { appChain } from "@/config/chain";

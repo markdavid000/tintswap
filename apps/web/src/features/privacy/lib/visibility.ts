@@ -1,27 +1,21 @@
 export type VisibilityRow =
-  | "balance"
-  | "swapAmounts"
-  | "swapDirection"
-  | "swapTokens"
-  | "sendAmount"
-  | "sendWho"
-  | "shieldAmount"
-  | "claims";
+  "balance" | "swap" | "send" | "limit" | "plan" | "tokens" | "shield" | "proof" | "claims";
 
-export type Viewer = "you" | "recipient" | "everyone" | "shared";
+export type Viewer = "you" | "shared" | "everyone";
 
-export const VIEWERS: readonly Viewer[] = ["you", "recipient", "everyone", "shared"];
+export const VIEWERS: readonly Viewer[] = ["you", "shared", "everyone"];
 
-const PUBLIC = { you: true, recipient: true, everyone: true, shared: true } as const;
-const OWN = { you: true, recipient: false, everyone: false, shared: true } as const;
+const PUBLIC = { you: true, shared: true, everyone: true } as const;
+const OWN = { you: true, shared: true, everyone: false } as const;
 
 export const VISIBILITY: readonly { row: VisibilityRow; sees: Record<Viewer, boolean> }[] = [
   { row: "balance", sees: OWN },
-  { row: "swapAmounts", sees: OWN },
-  { row: "swapDirection", sees: OWN },
-  { row: "sendAmount", sees: { you: true, recipient: true, everyone: false, shared: true } },
-  { row: "swapTokens", sees: PUBLIC },
-  { row: "sendWho", sees: PUBLIC },
-  { row: "shieldAmount", sees: PUBLIC },
+  { row: "swap", sees: OWN },
+  { row: "send", sees: OWN },
+  { row: "limit", sees: OWN },
+  { row: "plan", sees: OWN },
+  { row: "tokens", sees: PUBLIC },
+  { row: "shield", sees: PUBLIC },
+  { row: "proof", sees: PUBLIC },
   { row: "claims", sees: PUBLIC },
 ];

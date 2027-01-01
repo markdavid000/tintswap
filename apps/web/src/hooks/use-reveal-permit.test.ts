@@ -27,7 +27,7 @@ const { ACCOUNT, state } = vi.hoisted(() => {
 });
 
 vi.mock("wagmi", () => ({ useConnection: () => state.connection }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useHasPermit: (config: { contractAddresses: string[] }) => {
     state.hasConfig = config;
     return state.has;

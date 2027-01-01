@@ -20,34 +20,35 @@ const MAX_OPEN = 3;
 export type LivePrice =
   { status: "loading" } | { status: "missing" } | { status: "ready"; price: bigint };
 
-export type PickingSide = "sell" | "buy";
+export type PickingSide = "base" | "quote";
 
 function plainAmount(value: bigint, decimals: number) {
   return formatAmount(value, decimals, decimals).replaceAll(",", "");
 }
 
-export function useLimitForm() {
-  const [sellKey, setSellKey] = useState("USDT");
-  const [buyKey, setBuyKey] = useState("BTC");
+export function useLimitForm(onPlaced?: () => void) {
+  const [baseKey, setBaseKey] = useState("BTC");
+  const [quoteKey, setQuoteKey] = useState("USDT");
   const [side, setSide] = useState<OrderSide>("buy");
   const [amountText, setAmountText] = useState("");
   const [priceText, setPriceText] = useState("");
-  const [expiry, setExpiry] = useState<ExpiryChoice>("1d");
+  const [expiry, setExpiry] = useState<ExpiryChoice>("7d");
   const [picking, setPicking] = useState<PickingSide | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const wallet = useWallet(sharedCopy.wallet);
   const prices = useLivePrices();
   const orders = useOpenOrders();
-  const sell = findToken(sellKey);
-  const buy = findToken(buyKey);
+  const base = findToken(baseKey);
+  const quote = findToken(quoteKey);
+  const sell = side === "buy" ? quote : base;
+  const buy = side === "buy" ? base : quote;
   const balance = useHiddenBalance(sell);
   const place = usePlaceOrder(() => {
     setAmountText("");
     setPriceText("");
+    onPlaced?.();
   });
 
-  const base = side === "sell" ? sell : buy;
-  const quote = side === "sell" ? buy : sell;
   let live: LivePrice = { status: "loading" };
   if (prices.status === "failed") live = { status: "missing" };
   else if (prices.status === "ready" && base && quote) {
@@ -97,19 +98,21 @@ export function useLimitForm() {
   }
 
   function switchSide(next: OrderSide) {
+    if (next === side) return;
     setSide(next);
+    setAmountText("");
     setPriceText("");
   }
 
   function pick(token: AppToken) {
-    if (picking === "sell") {
-      if (token.key === buyKey) setBuyKey(sellKey);
-      setSellKey(token.key);
-      setAmountText("");
-    } else if (picking === "buy") {
-      if (token.key === sellKey) setSellKey(buyKey);
-      setBuyKey(token.key);
+    if (picking === "base") {
+      if (token.key === quoteKey) setQuoteKey(baseKey);
+      setBaseKey(token.key);
+    } else if (picking === "quote") {
+      if (token.key === baseKey) setBaseKey(quoteKey);
+      setQuoteKey(token.key);
     }
+    setAmountText("");
     setPriceText("");
     setPicking(null);
   }

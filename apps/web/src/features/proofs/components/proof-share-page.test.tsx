@@ -112,6 +112,7 @@ describe("ProofSharePage", () => {
     render(<ProofSharePage id="7" />);
     expect(state.args).toEqual([7n]);
     expect(screen.getByText(copy.waiting)).toBeInTheDocument();
+    expect(screen.getByText(copy.waitingHelp)).toBeInTheDocument();
     expect(screen.getByText("0x300F…Ac77")).toBeInTheDocument();
     expect(screen.getByText("USDT")).toBeInTheDocument();
     expect(screen.getByText("1,000")).toBeInTheDocument();
@@ -123,7 +124,8 @@ describe("ProofSharePage", () => {
       isError: false,
     };
     render(<ProofSharePage id="7" />);
-    expect(screen.getByText(copy.yes("1,000", "USDT"))).toBeInTheDocument();
+    expect(screen.getByText(copy.yes("1K", "USDT"))).toBeInTheDocument();
+    expect(screen.getByText(copy.trust)).toBeInTheDocument();
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: proofsCopy.copyLink }))
     );
@@ -134,8 +136,8 @@ describe("ProofSharePage", () => {
   it("shows the checked no", () => {
     state.read = { data: raw({ finalized: true, result: false }), isError: false };
     render(<ProofSharePage id="7" />);
-    expect(screen.getByText(copy.no)).toBeInTheDocument();
-    expect(screen.queryByText(copy.yes("1,000", "USDT"))).not.toBeInTheDocument();
+    expect(screen.getByText(copy.no("1K", "USDT"))).toBeInTheDocument();
+    expect(screen.queryByText(copy.yes("1K", "USDT"))).not.toBeInTheDocument();
   });
 
   it("tells the person when the link can't be copied", async () => {

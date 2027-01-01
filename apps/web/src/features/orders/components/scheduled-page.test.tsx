@@ -8,6 +8,7 @@ import { sharedCopy } from "@/components/shared/copy";
 import { findToken } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import type { WalletState } from "@/hooks/use-wallet";
+import { shortDate } from "../lib/time";
 import { ordersCopy } from "../copy";
 import { ScheduledPage } from "./scheduled-page";
 
@@ -79,7 +80,7 @@ vi.mock("@/hooks/use-reveal-permit", () => ({
     retry: vi.fn(),
   }),
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useDecryptValues: () => ({ data: state.decrypted, isError: false, refetch: vi.fn() }),
 }));
 vi.mock("@/hooks/use-now", () => ({ useNow: () => state.now }));
@@ -129,6 +130,7 @@ function listWith(plans: unknown[]) {
 
 describe("ScheduledPage", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     state.job = JOB_ADDRESS;
     state.wallet = { status: "connected", address: ME };
     state.hidden = { status: "revealed", amount: 1_000_000_000n };
@@ -153,34 +155,88 @@ describe("ScheduledPage", () => {
     );
   });
 
-  it("starts hidden scheduled buys split across the runs", () => {
+  it("sets aside each buy times the number of buys and starts them", () => {
     renderPage();
-    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.plan.totalLabel)), {
-      target: { value: "100" },
+    expect(screen.getByLabelText(ordersCopy.plan.runsLabel)).toHaveValue("10");
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.plan.perBuyLabel)), {
+      target: { value: "25" },
     });
-    expect(screen.getByText(ordersCopy.plan.perRun("25", "USDT"))).toBeInTheDocument();
+    expect(screen.getByTestId("plan-total")).toHaveTextContent(
+      ordersCopy.plan.total("250", "USDT")
+    );
     fireEvent.click(screen.getByRole("radio", { name: ordersCopy.plan.intervals.weekly }));
     fireEvent.change(screen.getByLabelText(ordersCopy.plan.runsLabel), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.more }));
+    expect(screen.getByLabelText(ordersCopy.plan.runsLabel)).toHaveValue("3");
+    expect(screen.getByTestId("plan-total")).toHaveTextContent(ordersCopy.plan.total("75", "USDT"));
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.create }));
     expect(state.place).toHaveBeenCalledWith({
       sell: usdt,
       buy: btc,
-      budget: 100_000_000n,
-      amountPerRun: 50_000_000n,
+      budget: 75_000_000n,
+      amountPerRun: 25_000_000n,
       interval: 604_800n,
-      endsAt: 1_800_000_000n + 604_800n + 302_400n,
+      endsAt: 1_800_000_000n + 2n * 604_800n + 302_400n,
     });
     vi.restoreAllMocks();
   });
 
+  it("previews when the buys happen", () => {
+    renderPage();
+    expect(
+      screen.getByText(ordersCopy.plan.preview("day", 10, shortDate(1_800_000_000n + 9n * 86_400n)))
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.fewer }));
+    fireEvent.change(screen.getByLabelText(ordersCopy.plan.runsLabel), { target: { value: "1" } });
+    expect(screen.getByText(ordersCopy.plan.previewOne)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: ordersCopy.plan.fewer }));
+    expect(screen.getByLabelText(ordersCopy.plan.runsLabel)).toHaveValue("1");
+  });
+
+  it("shortens a large total and checks it against the balance", () => {
+    state.hidden = { status: "revealed", amount: 5_000_000_000_000n };
+    renderPage();
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.plan.perBuyLabel)), {
+      target: { value: "123456.789" },
+    });
+    const total = screen.getByTestId("plan-total");
+    expect(total).toHaveTextContent(ordersCopy.plan.total("1.23M", "USDT"));
+    expect(total).toHaveAttribute("title", ordersCopy.plan.total("1,234,567.89", "USDT"));
+    expect(screen.getByRole("button", { name: ordersCopy.plan.create })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText(ordersCopy.plan.runsLabel), { target: { value: "50" } });
+    expect(
+      screen.getByRole("button", { name: ordersCopy.button.notEnough("USDT") })
+    ).toBeDisabled();
+  });
+
   it("asks for a valid number of buys", () => {
     renderPage();
-    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.plan.totalLabel)), {
+    fireEvent.change(screen.getByLabelText(ordersCopy.amountLabel(ordersCopy.plan.perBuyLabel)), {
       target: { value: "100" },
     });
     fireEvent.change(screen.getByLabelText(ordersCopy.plan.runsLabel), { target: { value: "0" } });
     expect(screen.getByRole("button", { name: ordersCopy.button.enterRuns })).toBeDisabled();
+  });
+
+  it("keeps the list closed until the button slides it out", async () => {
+    renderPage();
+    const toggle = screen.getByRole("button", { name: ordersCopy.plan.panelName(0) });
+    const panel = (await screen.findByText(ordersCopy.plan.empty)).closest("[inert]");
+    expect(panel).not.toBeNull();
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(ordersCopy.plan.empty).closest("[inert]")).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText(ordersCopy.plan.empty).closest("[inert]")).not.toBeNull();
+  });
+
+  it("counts running plans on the button", async () => {
+    listWith([PLAN]);
+    renderPage();
+    const toggle = await screen.findByRole("button", { name: ordersCopy.plan.panelName(1) });
+    expect(within(toggle).getByText("1")).toBeInTheDocument();
   });
 
   it("shows an empty list", async () => {

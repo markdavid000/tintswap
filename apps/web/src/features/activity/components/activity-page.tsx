@@ -2,12 +2,14 @@
 
 import type { ReactNode } from "react";
 import { sharedCopy } from "@/components/shared/copy";
+import { InfoNote } from "@/components/shared/info-note";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { InfoCircleIcon, ReceiveIcon } from "@/components/ui/icons";
+import { ReceiveIcon } from "@/components/ui/icons";
 import { activityCopy } from "../copy";
 import { useActivityPage } from "../hooks/use-activity-page";
 import { ActivityDetails } from "./activity-details";
 import { ActivityFilters } from "./activity-filters";
+import { ActivityPages } from "./activity-pages";
 import { ActivityTable } from "./activity-table";
 
 const card = "rounded-[24px] bg-surface p-2 shadow-card";
@@ -60,8 +62,8 @@ export function ActivityPage() {
         </div>
         <div className="flex items-center justify-between gap-3 lg:justify-end">
           {page.status === "ready" && page.total > 0 && (
-            <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-              {activityCopy.count(page.total)}
+            <span className="text-[15px] font-semibold text-muted-foreground tabular-nums sm:text-base">
+              {activityCopy.count(page.matching)}
             </span>
           )}
           <Button
@@ -86,7 +88,7 @@ export function ActivityPage() {
       {page.retry && (
         <div
           role="alert"
-          className={`${card} flex items-center justify-between gap-3 px-5 py-5 text-sm text-muted-foreground`}
+          className={`${card} flex items-center justify-between gap-3 px-5 py-5 text-[15px] text-muted-foreground sm:text-base`}
         >
           {sharedCopy.activity.failed}
           <Button size="chip" variant="outline" onClick={page.retry}>
@@ -96,13 +98,7 @@ export function ActivityPage() {
       )}
 
       {page.status === "ready" && page.incomplete && (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-[18px] bg-surface-2 px-4 py-3 text-sm text-muted-foreground"
-        >
-          <InfoCircleIcon className="mt-0.5 size-4 shrink-0" />
-          {activityCopy.incomplete}
-        </p>
+        <InfoNote role="status">{activityCopy.incomplete}</InfoNote>
       )}
 
       {page.status === "ready" && page.total === 0 && (
@@ -119,7 +115,10 @@ export function ActivityPage() {
       )}
 
       {page.status === "ready" && page.lines.length > 0 && (
-        <ActivityTable lines={page.lines} now={page.now} onSelect={page.select} />
+        <>
+          <ActivityTable lines={page.lines} now={page.now} onSelect={page.select} />
+          <ActivityPages page={page.page} pages={page.pages} onPage={page.setPage} />
+        </>
       )}
 
       <ActivityDetails

@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
-import { AppFooter } from "@/components/layout/app-footer";
-import { AppHeader } from "@/components/layout/app-header";
+import { SiteFrame } from "@/components/layout/site-frame";
 import { Providers } from "../providers";
 
 export default function TradeLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <Providers>
-      <AppHeader />
-      {children}
-      <AppFooter />
+      <SiteFrame>{children}</SiteFrame>
     </Providers>
   );
 }
