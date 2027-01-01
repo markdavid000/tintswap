@@ -35,12 +35,18 @@ function activityTitle(entry: Activity) {
       return copy.proof(entry.tokens[0].symbol);
     case "claim":
       return entry.hidden ? copy.hiddenClaim : copy.claim;
+    case "limit":
+      return copy.limit[entry.step](entry.tokens[0].symbol, entry.tokens[1].symbol);
+    case "plan":
+      return copy.plan[entry.step](entry.tokens[0].symbol, entry.tokens[1].symbol);
   }
 }
 
 function activityDetail(entry: Activity) {
   switch (entry.kind) {
     case "swap":
+    case "limit":
+    case "plan":
       return copy.swapDetail;
     case "bnb":
       return `${formatAmount(entry.amount, 18)} tBNB`;

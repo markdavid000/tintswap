@@ -21,7 +21,7 @@ import { FeeDripUnavailableError, NoWalletError, RefusedError } from "@/lib/erro
 import { faucetCopy } from "../copy";
 import { claimState, feeTopUp, type ClaimState, type FeeTopUp } from "../lib/faucet";
 import { requestFeeDrip } from "@/lib/fee-drip";
-import { useNow } from "./use-now";
+import { useNow } from "@/hooks/use-now";
 
 export type FaucetMode = "hidden" | "visible";
 

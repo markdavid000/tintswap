@@ -23,6 +23,8 @@ function itemType(item: ActivityItem): Exclude<TypeFilter, "all"> {
   }
   switch (item.entry.kind) {
     case "swap":
+    case "limit":
+    case "plan":
       return "swap";
     case "send":
       return "send";

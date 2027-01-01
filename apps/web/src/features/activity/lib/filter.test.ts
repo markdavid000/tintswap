@@ -120,4 +120,25 @@ describe("activity filters", () => {
     expect(search("tbnb")).toEqual(["claim", "received", "sent"]);
     expect(search(hash("5").slice(0, 12))).toEqual(["app"]);
   });
+
+  it("files limit orders and scheduled buys under swaps with hidden amounts", () => {
+    const order: ActivityItem = {
+      id: "limit",
+      source: "app",
+      hash: hash("7"),
+      time: NOW,
+      entry: { kind: "limit", step: "placed", hash: hash("7"), time: NOW, tokens: [usdt, btc] },
+    };
+    const plan: ActivityItem = {
+      id: "plan",
+      source: "app",
+      hash: hash("8"),
+      time: NOW,
+      entry: { kind: "plan", step: "ran", hash: hash("8"), time: NOW, tokens: [usdt, btc] },
+    };
+    expect(matchesType(order, "swap")).toBe(true);
+    expect(matchesType(plan, "swap")).toBe(true);
+    expect(describeItem(order)).toMatchObject({ icon: "swap", amount: { kind: "hidden" } });
+    expect(describeItem(plan).title).not.toBe(describeItem(order).title);
+  });
 });

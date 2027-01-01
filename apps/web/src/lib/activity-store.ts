@@ -1,6 +1,17 @@
 import { isAddress, isHash, type Address } from "viem";
 import type { AppToken } from "@/config/tokens";
-import type { Activity } from "./activity";
+import type { Activity, LimitStep, PlanStep } from "./activity";
+
+const LIMIT_STEPS: readonly LimitStep[] = ["placed", "tried", "cancelled"];
+const PLAN_STEPS: readonly PlanStep[] = ["created", "ran", "cancelled"];
+
+function isLimitStep(value: unknown): value is LimitStep {
+  return LIMIT_STEPS.some((step) => step === value);
+}
+
+function isPlanStep(value: unknown): value is PlanStep {
+  return PLAN_STEPS.some((step) => step === value);
+}
 
 const LIMIT = 50;
 
@@ -13,6 +24,7 @@ interface Stored {
   amount?: string;
   to?: string;
   proofId?: string;
+  step?: string;
 }
 
 function storageKey(user: Address) {
@@ -36,6 +48,7 @@ function toStored(entry: Activity): Stored {
     ...(entry.kind === "proof"
       ? { amount: entry.threshold.toString(), proofId: entry.proofId.toString() }
       : {}),
+    ...(entry.kind === "limit" || entry.kind === "plan" ? { step: entry.step } : {}),
   };
 }
 
@@ -54,6 +67,14 @@ function fromStored(value: unknown, tokens: readonly AppToken[]): Activity | nul
   if (found.length === 0 || found.length !== item.tokens?.length) return null;
   if (item.kind === "swap" && found.length === 2) {
     return { kind: "swap", hash: item.hash, time: item.time, tokens: [found[0], found[1]] };
+  }
+  if (item.kind === "limit" && found.length === 2 && isLimitStep(item.step)) {
+    const pair: [AppToken, AppToken] = [found[0], found[1]];
+    return { kind: "limit", step: item.step, hash: item.hash, time: item.time, tokens: pair };
+  }
+  if (item.kind === "plan" && found.length === 2 && isPlanStep(item.step)) {
+    const pair: [AppToken, AppToken] = [found[0], found[1]];
+    return { kind: "plan", step: item.step, hash: item.hash, time: item.time, tokens: pair };
   }
   if (
     (item.kind === "shield" || item.kind === "unshield") &&
