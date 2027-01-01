@@ -14,6 +14,7 @@ import { type AccessEnd, accessEnd } from "../lib/durations";
 export type ReceivedButton =
   | "enter-address"
   | "bad-address"
+  | "checking-wallet"
   | "connect"
   | "switch"
   | "self"
@@ -62,7 +63,8 @@ function chooseButton(
 ): ReceivedButton {
   if (text === "") return "enter-address";
   if (!isAddress(text, { strict: false })) return "bad-address";
-  if (wallet.status === "loading" || wallet.status === "disconnected") return "connect";
+  if (wallet.status === "loading") return "checking-wallet";
+  if (wallet.status === "disconnected") return "connect";
   if (wallet.status === "wrong-network") return "switch";
   if (isAddressEqual(wallet.address, text)) return "self";
   if (access.status === "failed") return "check-failed";

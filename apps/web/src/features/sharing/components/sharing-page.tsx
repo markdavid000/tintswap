@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { WalletCheckingPanel } from "@/components/shared/wallet-checking";
 import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
 import { sharingCopy } from "../copy";
@@ -32,7 +33,9 @@ export function SharingPage() {
         <p className="text-base text-muted-foreground">{sharingCopy.intro}</p>
       </header>
 
-      {(state.status === "disconnected" || state.status === "loading") && (
+      {state.status === "loading" && <WalletCheckingPanel />}
+
+      {state.status === "disconnected" && (
         <Notice>
           <p className="text-lg font-semibold text-foreground">{sharingCopy.connectTitle}</p>
           <Button onClick={() => page.setConnectOpen(true)}>{sharingCopy.connect}</Button>

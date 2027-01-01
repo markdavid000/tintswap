@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type AppToken, findToken } from "@/config/tokens";
 import type { BalanceCodes } from "@/hooks/use-balance-codes";
 import type { RecentActivity } from "@/hooks/use-recent-activity";
+import { sharedCopy } from "@/components/shared/copy";
 import type { WalletState } from "@/hooks/use-wallet";
 import type { Activity } from "@/lib/activity";
 import { proofsCopy } from "../copy";
@@ -148,6 +149,16 @@ describe("ProofsPage", () => {
     expect(screen.getByText(proofsCopy.comingSoon)).toBeInTheDocument();
     expect(screen.getByText(proofsCopy.intro)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: proofsCopy.formLabel })).not.toBeInTheDocument();
+  });
+
+  it("holds the page while the wallet comes back after a reload, without asking to connect", () => {
+    state.wallet = { status: "loading" };
+    render(<ProofsPage />);
+    fireEvent.change(screen.getByLabelText(proofsCopy.amountField), { target: { value: "5" } });
+    expect(screen.queryByText(proofsCopy.connectTitle)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: proofsCopy.connect })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: sharedCopy.wallet.checking })).toBeDisabled();
+    expect(screen.getByRole("status", { name: sharedCopy.wallet.checking })).toBeInTheDocument();
   });
 
   it("asks for a wallet, or the right network", () => {

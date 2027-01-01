@@ -57,6 +57,14 @@ describe("SharingPage", () => {
     state.reveal.mockReset();
   });
 
+  it("holds the page while the wallet comes back after a reload, without asking to connect", () => {
+    state.wallet = { status: "loading" };
+    render(<SharingPage />);
+    expect(screen.queryByText(sharingCopy.connectTitle)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: sharingCopy.connect })).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: sharedCopy.wallet.checking })).toBeInTheDocument();
+  });
+
   it("asks for a wallet, or the right network, first", () => {
     state.wallet = { status: "disconnected" };
     const { unmount } = render(<SharingPage />);

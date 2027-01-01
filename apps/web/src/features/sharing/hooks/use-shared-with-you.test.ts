@@ -71,6 +71,12 @@ describe("useSharedWithYou", () => {
     expect(result.current.owner).toBeNull();
   });
 
+  it("waits for the wallet to come back after a reload instead of asking to connect", () => {
+    const { result } = renderHook(() => useSharedWithYou({ status: "loading" }));
+    act(() => result.current.setText(CLIENT));
+    expect(result.current.button).toBe("checking-wallet");
+  });
+
   it("asks for a wallet or the right network first", () => {
     const { result, rerender } = renderHook(({ wallet }) => useSharedWithYou(wallet), {
       initialProps: { wallet: { status: "disconnected" } as WalletState },

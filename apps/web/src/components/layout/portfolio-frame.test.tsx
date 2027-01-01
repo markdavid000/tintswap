@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sharedCopy } from "@/components/shared/copy";
 import type { WalletState } from "@/hooks/use-wallet";
 import { layoutCopy, portfolioFrameCopy } from "./copy";
 import { PortfolioFrame } from "./portfolio-frame";
@@ -71,6 +72,21 @@ describe("PortfolioFrame", () => {
     expect(tab(name)).toHaveClass("border-foreground");
   });
 
+  it("holds the wallet's place while it comes back after a reload, without asking to connect", () => {
+    state.wallet = { status: "loading" };
+    renderFrame();
+    expect(screen.queryByText(portfolioFrameCopy.connectTitle)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: portfolioFrameCopy.connect })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(portfolioFrameCopy.intro)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: portfolioFrameCopy.title })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("status", { name: sharedCopy.wallet.checking }).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("inside")).not.toBeInTheDocument();
+  });
+
   it("asks for a wallet first and keeps the page closed", () => {
     state.wallet = { status: "disconnected" };
     renderFrame();
@@ -86,12 +102,5 @@ describe("PortfolioFrame", () => {
     expect(screen.queryByText("inside")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: portfolioFrameCopy.switchNetwork }));
     expect(state.switchNetwork).toHaveBeenCalledOnce();
-  });
-
-  it("holds the page while the wallet reconnects", () => {
-    state.wallet = { status: "loading" };
-    renderFrame();
-    expect(document.querySelector("[aria-busy]")).not.toBeNull();
-    expect(screen.queryByText("inside")).not.toBeInTheDocument();
   });
 });

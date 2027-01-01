@@ -1,5 +1,6 @@
 "use client";
 
+import { WalletCheckingLabel } from "@/components/shared/wallet-checking";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
@@ -51,6 +52,8 @@ function buttonText(button: SwapButton) {
       return swapCopy.button.checkingBalance;
     case "balance-failed":
       return swapCopy.button.balanceFailed;
+    case "checking-wallet":
+      return <WalletCheckingLabel />;
     case "connect":
       return swapCopy.button.connect;
     case "switch":

@@ -37,6 +37,7 @@ export type SwapButton =
   | { kind: "reveal"; reveal: () => void; revealing: boolean }
   | { kind: "checking-balance" }
   | { kind: "balance-failed"; retry: () => void }
+  | { kind: "checking-wallet" }
   | { kind: "connect" }
   | { kind: "switch" }
   | { kind: "review" };
@@ -203,8 +204,8 @@ export function useSwapCard() {
   else if (balance.status === "failed") button = { kind: "balance-failed", retry: balance.retry };
   else if (balance.status === "revealed" && sellAmount > balance.amount)
     button = { kind: "not-enough", token: sellToken };
-  else if (wallet.state.status === "disconnected" || wallet.state.status === "loading")
-    button = { kind: "connect" };
+  else if (wallet.state.status === "loading") button = { kind: "checking-wallet" };
+  else if (wallet.state.status === "disconnected") button = { kind: "connect" };
   else if (wallet.state.status === "wrong-network") button = { kind: "switch" };
   else button = { kind: "review" };
 
