@@ -15,8 +15,6 @@ function buttonText(button: FormButton, go: string) {
       return copy.enterPrice;
     case "enter-runs":
       return copy.enterRuns;
-    case "too-small":
-      return copy.tooSmall;
     case "get-tokens":
       return copy.getTokens(button.token.symbol);
     case "connect":

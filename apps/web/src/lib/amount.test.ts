@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatMoney, isAmountInput, parseAmount } from "./amount";
+import { formatAmount, formatCompact, formatMoney, isAmountInput, parseAmount } from "./amount";
 
 describe("amounts", () => {
   it("accepts only digits and one dot while typing", () => {
@@ -31,5 +31,18 @@ describe("amounts", () => {
     expect(formatMoney(123_456_789n, 8, "$")).toBe("$1.23");
     expect(formatMoney(9_876_543_210_00000000n, 8, "$")).toBe("$9,876,543,210.00");
     expect(formatMoney(250_000_000n, 8, "€")).toBe("€2.50");
+  });
+
+  it("shortens long amounts without losing the leading digits", () => {
+    expect(formatCompact(1_234_567_891_000n, 6)).toBe("1.23M");
+    expect(formatCompact(12_345n, 9)).toBe("0.0000123");
+    expect(formatCompact(12_345_600n, 6)).toBe("12.35");
+    expect(formatCompact(999_999_000_000n, 6)).toBe("1M");
+    expect(formatCompact(12_500_000_000n, 6)).toBe("12.5K");
+    expect(formatCompact(4_200_000_000_000_000_000n, 6)).toBe("4.2T");
+    expect(formatCompact(500_000n, 6)).toBe("0.5");
+    expect(formatCompact(999_900n, 6)).toBe("1");
+    expect(formatCompact(0n, 6)).toBe("0");
+    expect(formatCompact(-1_500_000n, 6)).toBe("-1.5");
   });
 });

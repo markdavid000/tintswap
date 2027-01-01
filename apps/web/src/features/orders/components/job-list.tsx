@@ -12,9 +12,12 @@ interface JobListViewProps<T> {
 
 export function JobListView<T>({ title, empty, list, children }: JobListViewProps<T>) {
   return (
-    <section aria-label={title} className="flex flex-col gap-3">
-      <h2 className="px-2 text-xl font-semibold text-foreground">{title}</h2>
-      <div className="rounded-[24px] bg-surface p-2 shadow-card">
+    <section
+      aria-label={title}
+      className="flex flex-col gap-1 rounded-[24px] bg-surface p-2 shadow-card xl:max-h-[calc(100dvh-200px)] xl:overflow-y-auto"
+    >
+      <h2 className="px-3 pt-2 pb-1 text-lg font-semibold text-foreground">{title}</h2>
+      <div>
         {list.status === "no-wallet" && (
           <p className="px-4 py-8 text-center text-muted-foreground">{ordersCopy.connectToSee}</p>
         )}

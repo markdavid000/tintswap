@@ -1,7 +1,7 @@
 import { EyeClosedIcon } from "@/components/ui/icons";
 import type { AppToken } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
-import { formatAmount } from "@/lib/amount";
+import { formatAmount, formatCompact } from "@/lib/amount";
 import { ordersCopy } from "../copy";
 
 export function BalanceLine({ token, state }: { token: AppToken; state: HiddenBalance }) {
@@ -34,6 +34,8 @@ export function BalanceLine({ token, state }: { token: AppToken; state: HiddenBa
     );
   }
   return (
-    <span>{ordersCopy.balance(formatAmount(state.amount, token.decimals), token.symbol)}</span>
+    <span title={ordersCopy.balance(formatAmount(state.amount, token.decimals), token.symbol)}>
+      {ordersCopy.balance(formatCompact(state.amount, token.decimals), token.symbol)}
+    </span>
   );
 }

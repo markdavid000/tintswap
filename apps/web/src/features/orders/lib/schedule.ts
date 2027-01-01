@@ -35,8 +35,13 @@ export function runsLeft(nextRunAt: bigint, endsAt: bigint, interval: bigint): n
   return Number((endsAt - nextRunAt) / interval) + 1;
 }
 
-export function perRun(total: bigint, runs: number): bigint {
-  return runs > 0 ? total / BigInt(runs) : 0n;
+export function planBudget(perBuy: bigint, runs: number): bigint {
+  return perBuy * BigInt(runs);
+}
+
+export function stepRuns(runs: number | null, step: number): number {
+  const next = (runs ?? 0) + step;
+  return Math.min(MAX_RUNS, Math.max(1, next));
 }
 
 export function parseRuns(text: string): number | null {
