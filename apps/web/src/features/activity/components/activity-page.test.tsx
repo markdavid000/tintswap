@@ -7,6 +7,7 @@ import type { Activity } from "@/lib/activity";
 import type { RecentActivity } from "@/hooks/use-recent-activity";
 import type { WalletState } from "@/hooks/use-wallet";
 import { activityCopy } from "../copy";
+import type * as StatementModule from "../hooks/use-statement";
 import type { WalletHistory } from "../hooks/use-wallet-history";
 import { ActivityPage } from "./activity-page";
 
@@ -27,7 +28,18 @@ const state = vi.hoisted(() => ({
   user: undefined as string | null | undefined,
   historyUser: undefined as string | null | undefined,
   hidden: { status: "none" } as HiddenBalances,
+  statementEntries: 0,
 }));
+
+vi.mock("../hooks/use-statement", async (importOriginal) => {
+  const actual = await importOriginal<typeof StatementModule>();
+  return {
+    useStatement: (options: Parameters<typeof actual.useStatement>[0]) => {
+      state.statementEntries = options.entries.length;
+      return actual.useStatement(options);
+    },
+  };
+});
 
 vi.mock("@/hooks/use-hidden-balances", () => ({ useHiddenBalances: () => state.hidden }));
 vi.mock("@/hooks/use-live-prices", () => ({
@@ -228,5 +240,99 @@ describe("ActivityPage", () => {
     render(<ActivityPage />);
     fireEvent.click(screen.getByRole("button", { name: sharedCopy.activity.retry }));
     expect(retry).toHaveBeenCalled();
+  });
+
+  describe("pages", () => {
+    const many = (count: number): Activity[] =>
+      Array.from({ length: count }, (_, index) => ({
+        kind: "swap" as const,
+        hash: `0x${index.toString(16).padStart(64, "0")}` as const,
+        time: NOW - index * 60,
+        tokens: [usdt, btc] as [typeof usdt, typeof btc],
+      }));
+    const rows = () =>
+      screen.getAllByRole("button", { name: activityCopy.openDetails(activityCopy.kinds.swap) });
+    const pages = () => within(screen.getByRole("navigation", { name: activityCopy.pages.label }));
+    const current = () => pages().getByRole("button", { current: "page" }).textContent;
+
+    it("shows ten entries a page with previous, numbered and next controls", () => {
+      ready(many(23));
+      render(<ActivityPage />);
+      expect(rows()).toHaveLength(10);
+      expect(current()).toBe("1");
+      expect(pages().getByRole("button", { name: activityCopy.pages.previous })).toBeDisabled();
+      expect(pages().getByText(activityCopy.pages.position(1, 3))).toBeInTheDocument();
+      fireEvent.click(pages().getByRole("button", { name: activityCopy.pages.next }));
+      expect(current()).toBe("2");
+      expect(rows()).toHaveLength(10);
+      fireEvent.click(pages().getByRole("button", { name: activityCopy.pages.page(3) }));
+      expect(rows()).toHaveLength(3);
+      expect(pages().getByRole("button", { name: activityCopy.pages.next })).toBeDisabled();
+      fireEvent.click(pages().getByRole("button", { name: activityCopy.pages.previous }));
+      expect(current()).toBe("2");
+    });
+
+    it("hides the page controls when everything fits on one page", () => {
+      ready(many(10));
+      render(<ActivityPage />);
+      expect(rows()).toHaveLength(10);
+      expect(
+        screen.queryByRole("navigation", { name: activityCopy.pages.label })
+      ).not.toBeInTheDocument();
+    });
+
+    it("goes back to the first page when a filter or the search changes", () => {
+      ready(many(23));
+      render(<ActivityPage />);
+      fireEvent.click(pages().getByRole("button", { name: activityCopy.pages.page(3) }));
+      fireEvent.change(screen.getByLabelText(activityCopy.filters.timeLabel), {
+        target: { value: "month" },
+      });
+      expect(current()).toBe("1");
+      fireEvent.click(pages().getByRole("button", { name: activityCopy.pages.page(2) }));
+      fireEvent.change(screen.getByLabelText(activityCopy.filters.searchLabel), {
+        target: { value: "usdt" },
+      });
+      expect(current()).toBe("1");
+      fireEvent.click(pages().getByRole("button", { name: activityCopy.pages.page(2) }));
+      fireEvent.change(screen.getByLabelText(activityCopy.filters.typeLabel), {
+        target: { value: "swap" },
+      });
+      expect(current()).toBe("1");
+    });
+
+    it("keeps the statement covering every filtered entry, not only the page shown", () => {
+      ready(many(23));
+      render(<ActivityPage />);
+      fireEvent.click(pages().getByRole("button", { name: activityCopy.pages.page(3) }));
+      expect(state.statementEntries).toBe(23);
+      expect(screen.getByText(activityCopy.count(23))).toBeInTheDocument();
+    });
+  });
+
+  it("lines every heading up with its column using one grid for the head and the rows", () => {
+    ready([swapEntry, sendEntry]);
+    render(<ActivityPage />);
+    const head = screen
+      .getAllByText(activityCopy.columns.time)
+      .map((cell) => cell.parentElement)
+      .find((parent) => parent?.getAttribute("aria-hidden") === "true");
+    if (!head) throw new Error("Heading row missing");
+    const template = (element: Element) =>
+      [...element.classList].filter((name) => name.includes("grid-cols-") || name.includes("px-4"));
+    expect(template(head).length).toBeGreaterThan(0);
+    expect([...head.children].map((cell) => cell.textContent)).toEqual([
+      activityCopy.columns.time,
+      activityCopy.columns.type,
+      activityCopy.columns.amount,
+      activityCopy.columns.address,
+    ]);
+    expect(head).toHaveClass("text-sm", "font-semibold");
+    for (const line of screen.getAllByRole("button", {
+      name: (name) => name.endsWith(activityCopy.openDetails("")),
+    })) {
+      expect(template(line)).toEqual(template(head));
+      expect(line.children).toHaveLength(head.children.length);
+    }
   });
 });

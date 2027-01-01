@@ -23,7 +23,7 @@ export function ReceiveDialog({ address, open, onOpenChange, onCopy }: ReceiveDi
         <p className="mt-4 font-heading text-2xl font-semibold tracking-tight tabular-nums">
           {shortAddress(address)}
         </p>
-        <DialogDescription className="mt-2 max-w-72 text-center text-sm text-muted-foreground">
+        <DialogDescription className="mt-2 max-w-80 text-center text-[15px] text-muted-foreground sm:text-base">
           {copy.hint}
         </DialogDescription>
         <Button size="main" className="mt-6 h-12 rounded-full text-base" onClick={onCopy}>

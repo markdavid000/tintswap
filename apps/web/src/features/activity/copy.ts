@@ -2,8 +2,17 @@ export const activityCopy = {
   title: "Activity",
   count: (count: number) => (count === 1 ? "1 entry" : `${count} entries`),
   noneMatch: "Nothing matches these filters.",
-  incomplete:
-    "This list shows what you did on TintSwap. Moves made in other apps or wallets may be missing right now.",
+  incomplete: "Moves made in other apps or wallets may be missing right now.",
+  recent: "Recent activity",
+  viewAll: "View all",
+  pages: {
+    label: "Pages",
+    previous: "Previous",
+    next: "Next",
+    gap: "…",
+    page: (page: number) => `Page ${page}`,
+    position: (page: number, pages: number) => `Page ${page} of ${pages}`,
+  },
   filters: {
     typeLabel: "Type",
     timeLabel: "Time",
