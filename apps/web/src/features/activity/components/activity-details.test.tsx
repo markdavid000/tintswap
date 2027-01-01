@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedCopy } from "@/components/shared/copy";
 import { findToken } from "@/config/tokens";
 import { activityCopy } from "../copy";
-import type { ActivityLine } from "../hooks/use-activity-page";
+import type { ActivityLine } from "../hooks/use-activity-lines";
 import { describeItem } from "../lib/describe";
 import type { ActivityItem } from "../types";
 import { ActivityDetails } from "./activity-details";
@@ -36,7 +36,7 @@ vi.mock("@/lib/notify", () => ({ notify: state.notify }));
 const prices = new Map([[bnb.price.priceId.toLowerCase(), 600_00000000n]]);
 
 function line(item: ActivityItem, value: string | null = null): ActivityLine {
-  return { item, view: describeItem(item), value };
+  return { item, view: describeItem(item), value: value ? { short: value, full: value } : null };
 }
 
 const swap = line({

@@ -1,6 +1,7 @@
 import { EyeClosedIcon } from "@/components/ui/icons";
 import { PRICE_DECIMALS } from "@/config/tokens";
-import { formatMoney } from "@/lib/amount";
+import { InfoNote } from "@/components/shared/info-note";
+import { formatCompactMoney, formatMoney } from "@/lib/amount";
 import { portfolioCopy } from "../copy";
 import type { PortfolioHoldings } from "../hooks/use-holdings";
 import { LoadFailed } from "./holdings-status";
@@ -21,19 +22,20 @@ export function TotalValue({ holdings }: { holdings: PortfolioHoldings }) {
       {holdings.status === "failed" && <LoadFailed retry={holdings.retry} />}
       {holdings.status === "ready" && (
         <>
-          <p className="font-heading text-5xl font-semibold tracking-tight tabular-nums">
-            {formatMoney(holdings.holdings.total, PRICE_DECIMALS, holdings.symbol)}
+          <p
+            title={formatMoney(holdings.holdings.total, PRICE_DECIMALS, holdings.symbol)}
+            className="font-heading text-5xl font-semibold tracking-tight tabular-nums"
+          >
+            {formatCompactMoney(holdings.holdings.total, PRICE_DECIMALS, holdings.symbol)}
           </p>
           {holdings.sealed && (
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-hidden-soft py-1 pr-1 pl-3 text-sm font-semibold text-hidden">
+            <div className="flex flex-col items-start gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full bg-hidden-soft py-1 pr-1 pl-3 text-[15px] font-semibold text-hidden sm:text-base">
                 <EyeClosedIcon className="icon-tinted size-4" />
                 {copy.hiddenChip}
                 <RevealButton sealed={holdings.sealed} />
               </span>
-              <span className="text-sm text-muted-foreground">
-                {copy.hiddenNote(holdings.holdings.sealedCount)}
-              </span>
+              <InfoNote>{copy.hiddenNote(holdings.holdings.sealedCount)}</InfoNote>
             </div>
           )}
         </>

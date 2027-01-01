@@ -69,3 +69,18 @@ export function formatCompact(amount: bigint, decimals: number): string {
   const text = compactPositive(negative ? -amount : amount, decimals);
   return negative ? `-${text}` : text;
 }
+
+const COMPACT_STEP = 1000n;
+
+export function formatCompactMoney(value: bigint, decimals: number, symbol: string): string {
+  const negative = value < 0n;
+  const absolute = negative ? -value : value;
+  const base = 10n ** BigInt(decimals);
+  const tiny = absolute > 0n && absolute * 100n < base;
+  const large = absolute >= base * COMPACT_STEP;
+  const text =
+    tiny || large
+      ? `${symbol}${formatCompact(absolute, decimals)}`
+      : formatMoney(absolute, decimals, symbol);
+  return negative ? `-${text}` : text;
+}
