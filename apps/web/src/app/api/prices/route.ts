@@ -8,7 +8,7 @@ const KNOWN_IDS = new Set(pythPriceIds.map((id) => id.toLowerCase()));
 export async function GET(request: Request) {
   const asked = new URL(request.url).searchParams.get("ids");
   const ids = asked
-    ? asked.split(",").filter((id) => KNOWN_IDS.has(id.toLowerCase()))
+    ? [...new Set(asked.split(",").map((id) => id.toLowerCase()))].filter((id) => KNOWN_IDS.has(id))
     : [...KNOWN_IDS];
   if (ids.length === 0) return Response.json({ prices: {}, updates: [] });
   try {

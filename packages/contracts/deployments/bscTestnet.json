@@ -58,6 +58,34 @@
     "QQQ": {
       "underlying": "0x4Ba75De62E79390a509dc6fE681c6e2203d1BecC",
       "confidential": "0xa7b1bdfd5da2536ac2cb5e81c268f1f8eb94a100"
+    },
+    "BSC_USDT": {
+      "underlying": "0x337610d27c682E347C9cD60BD4b3b107C9d34dDd",
+      "confidential": "0xd1e6ef61ff75b95eda67f820e35546c7628d66b5"
+    },
+    "BSC_USDC": {
+      "underlying": "0x64544969ed7EBf5f083679233325356EbE738930",
+      "confidential": "0xb9456f5f9e084c3edf432b1b468046831f48e702"
+    },
+    "BSC_BTCB": {
+      "underlying": "0x6ce8dA28E2f864420840cF74474eFf5fD80E65B8",
+      "confidential": "0x603d42e03878b1ac7bf1f4c6f5da9c332c3e2e11"
+    },
+    "BSC_ETH": {
+      "underlying": "0xd66c6B4F0be8CE5b39D52E0Fd1344c389929B378",
+      "confidential": "0x3d1f3d12e3b66d063bc192c61966a67a2857958c"
+    },
+    "BSC_DAI": {
+      "underlying": "0xEC5dCb5Dbf4B114C9d0F65BcCAb49EC54F6A0867",
+      "confidential": "0xac59ca90e4ea2f5471a18c47d237b192881479b1"
+    },
+    "BSC_BUSD": {
+      "underlying": "0xeD24FC36d5Ee211Ea25A80239Fb8C4Cfd80f12Ee",
+      "confidential": "0x6fd83bbbae27cebfca5d5c83fa08b1dafc4f3452"
+    },
+    "BSC_XRP": {
+      "underlying": "0xa83575490D7df4E2F47b7D38ef351a2722cA45b9",
+      "confidential": "0x906d33e9fd444604d15955d2d62e886ad5636cc9"
     }
   },
   "configured": [
@@ -102,7 +130,21 @@
     "price:QQQ",
     "faucet:QQQ",
     "pool:QQQ",
-    "faucet:fee-drip"
+    "faucet:fee-drip",
+    "price:BSC_USDT",
+    "bnbPool:BSC_USDT",
+    "price:BSC_USDC",
+    "bnbPool:BSC_USDC",
+    "price:BSC_BTCB",
+    "bnbPool:BSC_BTCB",
+    "price:BSC_ETH",
+    "bnbPool:BSC_ETH",
+    "price:BSC_DAI",
+    "bnbPool:BSC_DAI",
+    "price:BSC_BUSD",
+    "bnbPool:BSC_BUSD",
+    "price:BSC_XRP",
+    "bnbPool:BSC_XRP"
   ],
   "testTokenBeacon": "0xBC918DF6c56EafCc400dE797E68C60d6056CCb7b",
   "prices": "0x0290135d58B702B2125Cc052833d053fd30D6A47",
@@ -141,5 +183,8 @@
       "address": "0x31BFAE989B4a61BEe15dbF7f7789Ac8dCFf77d19",
       "replacedOn": "2027-01-01"
     }
-  ]
+  ],
+  "bnbPool": "0x474826bE8a2E938d2c3d8F204d351C1c0B0945Ec",
+  "plans": "0x0FF050c2d9f686C2b88F7ED80F4BcDd841CE100b",
+  "limitOrders": "0xb24369F09d8D41346aF582174b228d45f9Fdc1E6"
 }

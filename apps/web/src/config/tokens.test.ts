@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SWAP_POOLS, appTokens, findToken } from "./tokens";
+
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withoutBnbChainDeployment } = await import("./bnb-chain-deployment.testing");
+  return withoutBnbChainDeployment(await importOriginal());
+});
 
 describe("tokens", () => {
   it("each have a price chart", () => {

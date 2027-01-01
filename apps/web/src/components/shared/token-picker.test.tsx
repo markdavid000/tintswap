@@ -10,10 +10,14 @@ const holdings = vi.hoisted(() => ({
   value: { status: "none" } as HiddenBalances,
   visible: { status: "none" } as PublicBalances,
 }));
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withoutBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withoutBnbChainDeployment(await importOriginal());
+});
 vi.mock("@/hooks/use-hidden-balances", () => ({ useHiddenBalances: () => holdings.value }));
 vi.mock("@/hooks/use-public-balances", () => ({ usePublicBalances: () => holdings.visible }));
 
-describe("TokenPicker", () => {
+describe("TokenPicker before the BNB Chain tokens are deployed", () => {
   beforeEach(() => {
     holdings.value = { status: "none" };
     holdings.visible = { status: "none" };

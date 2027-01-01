@@ -10,8 +10,12 @@ const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const writeText = vi.hoisted(() => vi.fn((_text: string) => Promise.resolve()));
 
 vi.mock("@/lib/notify", () => ({ notify }));
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withoutBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withoutBnbChainDeployment(await importOriginal());
+});
 
-describe("DevelopersPage", () => {
+describe("DevelopersPage before the BNB Chain pool is deployed", () => {
   beforeEach(() => {
     writeText.mockClear();
     notify.success.mockClear();

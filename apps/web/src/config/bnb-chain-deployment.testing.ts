@@ -25,3 +25,17 @@ export function withBnbChainDeployment(actual: ContractsModule): ContractsModule
     },
   };
 }
+
+export function withoutBnbChainDeployment(actual: ContractsModule): ContractsModule {
+  const official = new Set(actual.OFFICIAL_TOKENS.map((token) => token.key));
+  return {
+    ...actual,
+    bscTestnetDeployment: {
+      ...actual.bscTestnetDeployment,
+      bnbPool: null,
+      tokens: Object.fromEntries(
+        Object.entries(actual.bscTestnetDeployment.tokens).filter(([key]) => !official.has(key))
+      ),
+    },
+  };
+}

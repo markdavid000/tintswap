@@ -157,6 +157,8 @@ export function findToken(key: string | null): AppToken | null {
   return appTokens.find((token) => token.key === key) ?? null;
 }
 
-export const pythPriceIds: readonly `0x${string}`[] = appTokens.flatMap((token) =>
-  token.price.kind === "pyth" ? [token.price.priceId] : []
-);
+export const pythPriceIds: readonly `0x${string}`[] = [
+  ...new Set(
+    appTokens.flatMap((token) => (token.price.kind === "pyth" ? [token.price.priceId] : []))
+  ),
+];
