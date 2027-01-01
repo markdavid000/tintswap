@@ -1,6 +1,6 @@
 "use client";
 
-import { useConfidentialBalance } from "@zama-fhe/react-sdk";
+import { useConfidentialBalance } from "./use-zama";
 import { zeroAddress } from "viem";
 import { useConnection } from "wagmi";
 import { appChain } from "@/config/chain";

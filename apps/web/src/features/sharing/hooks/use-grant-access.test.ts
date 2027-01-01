@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useDelegateDecryption: (contract: string) => {
     state.contract = contract;
     return { mutateAsync: state.delegate };

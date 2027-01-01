@@ -1,6 +1,6 @@
 "use client";
 
-import { useDecryptValues } from "@zama-fhe/react-sdk";
+import { useDecryptValues } from "@/hooks/use-zama";
 import { useRevealPermit } from "@/hooks/use-reveal-permit";
 import type { SwapOutcome } from "./use-swap";
 

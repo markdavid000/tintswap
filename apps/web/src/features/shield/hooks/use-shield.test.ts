@@ -46,7 +46,7 @@ vi.mock("wagmi/actions", () => ({
   waitForTransactionReceipt: state.wait,
   estimateFeesPerGas: state.fees,
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useShield: () => ({ mutateAsync: state.shield }),
   useUnshield: () => ({ mutateAsync: state.unshield }),
   useResumeUnshield: () => ({ mutateAsync: state.resume }),

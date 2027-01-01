@@ -1,7 +1,7 @@
 "use client";
 
-import { useDelegateDecryption } from "@zama-fhe/react-sdk";
-import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+import { useDelegateDecryption } from "@/hooks/use-zama";
+import { WILDCARD_CONTRACT } from "@/config/zama";
 import type { Address } from "viem";
 import { useAction } from "@/hooks/use-action";
 import { notify } from "@/lib/notify";

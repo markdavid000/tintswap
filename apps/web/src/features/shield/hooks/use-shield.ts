@@ -7,7 +7,7 @@ import {
   useResumeUnshield,
   useShield as useZamaShield,
   useUnshield as useZamaUnshield,
-} from "@zama-fhe/react-sdk";
+} from "@/hooks/use-zama";
 import type { Address, Hash } from "viem";
 import { zeroAddress } from "viem";
 import { useConfig, useConnection } from "wagmi";

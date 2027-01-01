@@ -1,6 +1,6 @@
 "use client";
 
-import { useGrantPermit, useHasPermit, useRevokePermits } from "@zama-fhe/react-sdk";
+import { useGrantPermit, useHasPermit, useRevokePermits } from "./use-zama";
 import type { Address } from "viem";
 import { useConnection } from "wagmi";
 import { appChain } from "@/config/chain";

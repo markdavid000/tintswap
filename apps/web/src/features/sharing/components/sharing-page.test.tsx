@@ -35,7 +35,7 @@ vi.mock("@/hooks/use-wallet", () => ({
     switchNetwork: state.switchNetwork,
   }),
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useDelegateDecryption: () => ({ mutateAsync: state.delegate }),
   useRevokeDelegation: () => ({ mutateAsync: state.revoke }),
   useDelegationStatus: () => ({ data: state.status, isError: false, refetch: vi.fn() }),

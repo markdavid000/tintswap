@@ -80,7 +80,7 @@ vi.mock("@/hooks/use-reveal-permit", () => ({
     retry: vi.fn(),
   }),
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useDecryptValues: () => ({ data: state.decrypted, isError: false, refetch: vi.fn() }),
 }));
 vi.mock("@/hooks/use-now", () => ({ useNow: () => state.now }));

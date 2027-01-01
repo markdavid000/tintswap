@@ -1,7 +1,6 @@
 "use client";
 
 import { bscTestnetDeployment, confidentialTokenAbi, tintProofsAbi } from "@tintswap/contracts";
-import { bscTestnet } from "@zama-fhe/sdk/chains";
 import { type Address, type Hex, parseAbi, zeroHash } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import {
@@ -13,6 +12,7 @@ import {
 } from "wagmi/actions";
 import { appChain } from "@/config/chain";
 import type { AppToken } from "@/config/tokens";
+import { ZAMA_ACL_ADDRESS } from "@/config/zama";
 import { type ActionStep, useAction } from "@/hooks/use-action";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { NoWalletError } from "@/lib/errors";
@@ -20,7 +20,7 @@ import { proofsCopy } from "../copy";
 import { proofIdFromLogs } from "../lib/proof";
 import { requestCheck } from "../lib/request-check";
 
-const ACL = bscTestnet.aclContractAddress;
+const ACL = ZAMA_ACL_ADDRESS;
 const ACL_ABI = parseAbi([
   "function allow(bytes32 handle, address account)",
   "function isAllowed(bytes32 handle, address account) view returns (bool)",

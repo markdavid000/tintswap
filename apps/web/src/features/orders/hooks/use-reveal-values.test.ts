@@ -25,7 +25,7 @@ vi.mock("@/hooks/use-reveal-permit", () => ({
     return { ...state.permit, grant: state.grant, granting: false, retry: state.retry };
   },
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useDecryptValues: (inputs: unknown, options: unknown) => {
     state.decryptInputs(inputs, options);
     return { ...state.decrypted, refetch: state.refetch };

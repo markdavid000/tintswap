@@ -1,4 +1,3 @@
-import { SigningRejectedError, ZamaError } from "@zama-fhe/sdk";
 import {
   BaseError,
   ContractFunctionRevertedError,
@@ -33,6 +32,14 @@ export class FeeDripUnavailableError extends Error {
   }
 }
 
+const ZAMA_SIGNING_REJECTED = "SIGNING_REJECTED";
+
+function zamaCode(error: unknown): string | undefined {
+  return error instanceof Error && "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+}
+
 const CANCELLED_CODES = new Set<unknown>([4001, "ACTION_REJECTED"]);
 
 function codeOf(error: unknown): unknown {
@@ -41,10 +48,9 @@ function codeOf(error: unknown): unknown {
 
 export function explainProblem(error: unknown): ActionProblem {
   if (error instanceof NoWalletError) return { kind: "failed", reason: errorCopy.noWallet };
-  if (error instanceof SigningRejectedError)
-    return { kind: "cancelled", reason: errorCopy.cancelled };
-  const sharingRefusal =
-    error instanceof ZamaError ? errorCopy.sharingRefusals[error.code] : undefined;
+  const code = zamaCode(error);
+  if (code === ZAMA_SIGNING_REJECTED) return { kind: "cancelled", reason: errorCopy.cancelled };
+  const sharingRefusal = code ? errorCopy.sharingRefusals[code] : undefined;
   if (sharingRefusal) return { kind: "refused", reason: sharingRefusal };
   if (error instanceof FeeDripUnavailableError) {
     return { kind: "failed", reason: errorCopy.feeDripUnavailable };

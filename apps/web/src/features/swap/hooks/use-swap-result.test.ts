@@ -37,7 +37,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-reveal-permit", () => ({ useRevealPermit: () => state.permit }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useDecryptValues: (
     inputs: { encryptedValue: string; contractAddress: string }[],
     options: { enabled?: boolean }

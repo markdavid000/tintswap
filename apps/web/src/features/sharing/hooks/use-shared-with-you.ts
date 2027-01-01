@@ -1,7 +1,7 @@
 "use client";
 
-import { useDelegatedDecryptValues, useDelegationStatus } from "@zama-fhe/react-sdk";
-import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+import { useDelegatedDecryptValues, useDelegationStatus } from "@/hooks/use-zama";
+import { WILDCARD_CONTRACT } from "@/config/zama";
 import { useState } from "react";
 import { type Address, type Hex, getAddress, isAddress, isAddressEqual } from "viem";
 import type { AppToken } from "@/config/tokens";
