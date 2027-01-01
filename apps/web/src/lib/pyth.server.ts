@@ -1,9 +1,9 @@
 import { HERMES_URL, PYTH_PRO_URL, pythApiKey } from "@/config/server-env";
 import { appTokens } from "@/config/tokens";
-import { isConfident, toPriceUnits } from "./price";
+import { isConfident, toConfidenceUnits, toPriceUnits } from "./price";
 
 export interface PriceSnapshot {
-  prices: Record<string, { price: string; publishTime: number }>;
+  prices: Record<string, { price: string; confidence: string; publishTime: number }>;
   updates: `0x${string}`[];
 }
 
@@ -64,10 +64,13 @@ export function readSnapshot(body: unknown): PriceSnapshot["prices"] {
   const prices: PriceSnapshot["prices"] = {};
   for (const entry of parsed) {
     const value = BigInt(entry.price.price);
+    const conf = BigInt(entry.price.conf);
     const units = toPriceUnits(value, entry.price.expo);
-    if (units === null || !isConfident(value, BigInt(entry.price.conf))) continue;
+    const confidence = toConfidenceUnits(conf, entry.price.expo);
+    if (units === null || confidence === null || !isConfident(value, conf)) continue;
     prices[`0x${entry.id.replace(/^0x/, "").toLowerCase()}`] = {
       price: units.toString(),
+      confidence: confidence.toString(),
       publishTime: entry.price.publish_time,
     };
   }

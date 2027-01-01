@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isConfident, toPriceUnits } from "./price";
+import { isConfident, toConfidenceUnits, toPriceUnits } from "./price";
 
 describe("prices", () => {
   it("scales any exponent to 8 decimals like the price contract", () => {
@@ -10,6 +10,14 @@ describe("prices", () => {
     expect(toPriceUnits(5n, -12)).toBeNull();
     expect(toPriceUnits(0n, -8)).toBeNull();
     expect(toPriceUnits(-1n, -8)).toBeNull();
+  });
+
+  it("scales a confidence band to 8 decimals, keeping a band that rounds to zero", () => {
+    expect(toConfidenceUnits(8_000n, -5)).toBe(8_000_000n);
+    expect(toConfidenceUnits(2n, 2)).toBe(20_000_000_000n);
+    expect(toConfidenceUnits(5n, -12)).toBe(0n);
+    expect(toConfidenceUnits(0n, -8)).toBe(0n);
+    expect(toConfidenceUnits(-1n, -8)).toBeNull();
   });
 
   it("refuses a price whose band is wider than 1%", () => {

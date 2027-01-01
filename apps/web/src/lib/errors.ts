@@ -28,6 +28,12 @@ export class RefusedError extends Error {
   }
 }
 
+export class LandedFailedError extends Error {
+  constructor(readonly what: string) {
+    super(`${what} did not go through.`);
+  }
+}
+
 export class FeeDripUnavailableError extends Error {
   constructor() {
     super("The fee top-up could not be sent.");
@@ -67,6 +73,8 @@ export function explainProblem(error: unknown): ActionProblem {
     const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
     const errorName =
       reverted instanceof ContractFunctionRevertedError ? reverted.data?.errorName : undefined;
+    const retryable = errorName ? errorCopy.retryable[errorName] : undefined;
+    if (retryable) return { kind: "failed", reason: retryable };
     const refusal = errorName ? errorCopy.refusals[errorName] : undefined;
     if (refusal) return { kind: "refused", reason: refusal };
     if (

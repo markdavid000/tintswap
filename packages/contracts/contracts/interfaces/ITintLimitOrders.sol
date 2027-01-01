@@ -36,6 +36,7 @@ interface ITintLimitOrders is ITintJobs {
     error OrderNotOpen(uint256 orderId);
     error OrderExpired(uint256 orderId, uint64 expiresAt);
     error NotOrderOwner(uint256 orderId, address caller);
+    error StalePrice(address token, uint64 updatedAt);
 
     function create(Terms calldata terms) external returns (uint256 orderId);
 

@@ -12,7 +12,7 @@ const entry = (id: string, price: string, conf: string, expo: number, publishTim
 });
 
 describe("readSnapshot", () => {
-  it("keeps confident prices in 8 decimals", () => {
+  it("keeps confident prices and their confidence in 8 decimals", () => {
     const snapshot = readSnapshot({
       binary: { encoding: "hex", data: ["abcd"] },
       parsed: [
@@ -23,7 +23,7 @@ describe("readSnapshot", () => {
       ],
     });
     expect(snapshot).toEqual({
-      "0x16dad5": { price: "41234000000", publishTime: 1798465347 },
+      "0x16dad5": { price: "41234000000", confidence: "8000000", publishTime: 1798465347 },
     });
   });
 

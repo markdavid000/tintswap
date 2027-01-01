@@ -34,7 +34,7 @@ describe("GET /api/prices", () => {
     vi.stubGlobal("fetch", fetchMock);
     const response = await GET(new Request(`http://app/api/prices?ids=${BTC}`));
     expect(await response.json()).toEqual({
-      prices: { [BTC]: { price: "4900000000000", publishTime: 9 } },
+      prices: { [BTC]: { price: "4900000000000", confidence: "1", publishTime: 9 } },
       updates: ["0x2a22"],
     });
     const pro = fetchMock.mock.calls.find(([url]) => url.includes("pyth-lazer"));

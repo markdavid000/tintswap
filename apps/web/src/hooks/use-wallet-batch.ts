@@ -23,7 +23,7 @@ import {
   waitForTransactionReceipt,
 } from "wagmi/actions";
 import { appChain } from "@/config/chain";
-import { NoWalletError, explainProblem } from "@/lib/errors";
+import { LandedFailedError, NoWalletError, explainProblem } from "@/lib/errors";
 import type { WalletCall } from "@/lib/wallet-calls";
 import type { ActionStep } from "./use-action";
 
@@ -112,7 +112,7 @@ export function useWalletBatch() {
     });
     report("sending");
     const receipt = await waitForTransactionReceipt(config, { hash });
-    if (receipt.status !== "success") throw new Error(`${hash} did not go through.`);
+    if (receipt.status !== "success") throw new LandedFailedError(hash);
     return { hash, logs: receipt.logs };
   }
 
@@ -147,7 +147,7 @@ export function useWalletBatch() {
       !last ||
       receipts.some((receipt) => receipt.status !== "success")
     ) {
-      throw new Error(`Batch ${id} did not go through.`);
+      throw new LandedFailedError(`Batch ${id}`);
     }
     return { hash: last.transactionHash, logs: receipts.flatMap((receipt) => receipt.logs) };
   }

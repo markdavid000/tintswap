@@ -211,6 +211,28 @@ void describe("TintPlans", async () => {
     await plans.write.cancel([planId], { account: alice });
   });
 
+  void it("runs only on a price no older than the swap limit, and a price pushed in the run is fresh enough", async () => {
+    await startPlan(s, alice, parseUnits("100", 6));
+    const planId = await lastPlanId(s);
+    await setBitcoin(s);
+    const [, , stored] = await s.prices.read.quoteOf([cbtc.address]);
+    await env.networkHelpers.time.increase(30);
+    await assertions.revertWithCustomErrorWithArgs(
+      plans.write.run([planId, []], { account: bob }),
+      s.pool,
+      "StalePrice",
+      [cbtc.address, stored]
+    );
+    const btcBefore = await balance(s, cbtc, alice.address);
+    const update = await bitcoinUpdate(s);
+    await plans.write.run([planId, [update]], {
+      account: bob,
+      value: await s.prices.read.pythUpdateFee([[update]]),
+    });
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 1_994n);
+    await plans.write.cancel([planId], { account: alice });
+  });
+
   void it("refreshes prices in the run, charges the price fee, refunds the rest and stays within limits", async () => {
     const created = await startPlan(s, alice, parseUnits("10", 6), {
       amountPerRun: parseUnits("10", 6),

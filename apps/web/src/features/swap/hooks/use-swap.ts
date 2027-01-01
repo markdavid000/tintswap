@@ -23,7 +23,7 @@ import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
 import { type BatchResult, type ConfirmMode, useWalletBatch } from "@/hooks/use-wallet-batch";
 import { useEncrypt, useLoadZamaSdk } from "@/hooks/use-zama";
-import { NoWalletError } from "@/lib/errors";
+import { LandedFailedError, NoWalletError } from "@/lib/errors";
 import { freshUpdates } from "@/lib/price-updates";
 import { missingOperators, operatorCall, operatorUntil, shieldCalls } from "@/lib/wallet-calls";
 import { swapCopy } from "../copy";
@@ -202,7 +202,10 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
     const hash = await writeContract(config, { ...checked, ...(await fees()) });
     report("sending");
     const receipt = await waitForTransactionReceipt(config, { hash });
-    if (receipt.status !== "success") throw new Error(`Swap ${hash} did not go through.`);
+    if (receipt.status !== "success") {
+      await simulateContract(config, checked);
+      throw new LandedFailedError(`Swap ${hash}`);
+    }
     return { hash, logs: receipt.logs };
   }
 
@@ -230,22 +233,36 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
         : [],
     ]);
     const { updates, updateFee } = await pricesFor(plan);
-    return batch.sendBatch(
-      [
-        ...shielding,
-        ...missing.map((token) => operatorCall(token, pool)),
-        {
-          to: pool,
-          data: encodeFunctionData({
-            abi: tintSwapPoolAbi,
-            functionName: "swap",
-            args: swapArgs(request, sealed, updates),
-          }),
-          value: updateFee,
-        },
-      ],
-      report
-    );
+    const checked = {
+      address: pool,
+      abi: tintSwapPoolAbi,
+      functionName: "swap",
+      args: swapArgs(request, sealed, updates),
+      value: updateFee,
+      account: owner,
+      type: "eip1559",
+    } as const;
+    try {
+      return await batch.sendBatch(
+        [
+          ...shielding,
+          ...missing.map((token) => operatorCall(token, pool)),
+          {
+            to: pool,
+            data: encodeFunctionData({
+              abi: tintSwapPoolAbi,
+              functionName: "swap",
+              args: checked.args,
+            }),
+            value: updateFee,
+          },
+        ],
+        report
+      );
+    } catch (error) {
+      if (error instanceof LandedFailedError) await simulateContract(config, checked);
+      throw error;
+    }
   }
 
   async function unshieldAfter(

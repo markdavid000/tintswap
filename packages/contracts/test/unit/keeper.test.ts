@@ -16,7 +16,7 @@ import {
   setupJobs,
   sorted,
 } from "../jobs.js";
-import { pythUpdate } from "../helpers.js";
+import { freshTime, pythUpdate } from "../helpers.js";
 
 void describe("the keeper", async () => {
   const s = await setupJobs();
@@ -32,7 +32,7 @@ void describe("the keeper", async () => {
   const deps = {
     fetchUpdate: async (feeds: readonly number[]) => {
       asked.push([...feeds]);
-      return pythUpdate(BTC_FEED, PRICE(usd), -8, await now(env));
+      return pythUpdate(BTC_FEED, PRICE(usd), -8, await freshTime(env));
     },
     finalizeProofs: async (ids: readonly bigint[]) => {
       finalized.push([...ids]);
