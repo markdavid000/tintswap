@@ -241,7 +241,7 @@ There is no Lighthouse gate in CI, but the page must still feel instant on a mid
 
 - Server Components first. Client JavaScript is the main cost; ship as little as possible.
 - The wallet providers and the Zama SDK load only on routes that need a wallet. The landing page does not pay for them.
-- The Zama SDK and its relayer code load with a dynamic import when a wallet connects, or when an action first needs them. Feature code reaches the SDK only through `src/hooks/use-zama.ts`, whose reads wait without data or an error until the SDK is ready, so screens show their loading state instead of a wrong one. Nothing else imports `@zama-fhe/*` on the client.
+- The Zama SDK and its relayer code load with a dynamic import when a wallet connects, or when an action first needs them. Feature code reaches the SDK only through `src/hooks/use-zama.ts`, whose reads wait without data or an error until the SDK is ready, so screens show their loading state instead of a wrong one. Nothing else imports `@zama-fhe/*` on the client: an ESLint `no-restricted-imports` rule fails any value import of `@zama-fhe/react-sdk` or `@zama-fhe/sdk` outside `src/app/zama-runtime.ts`, server-only `*.server.ts` files and tests. Type imports are allowed.
 - Heavy client code (animation-heavy sections, charts) loads with `next/dynamic` or after interaction.
 - The system font stack is the default. A web font goes through `next/font` with `display: "swap"`.
 - Images through `next/image` with explicit `width`/`height` or `fill` plus `sizes`.
