@@ -179,14 +179,15 @@ describe("ShieldCard", () => {
     );
   });
 
-  it("offers BNB Chain tokens in their own section and their faucet when you hold none", () => {
+  it("offers BNB Chain tokens in their own tab and their faucet when you hold none", () => {
     state.wallet = { status: "connected", address: ME };
     state.visible = { status: "ready", amount: 0n };
     renderCard();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.pickToken }));
-    const bnbChain = screen.getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
     const tintswap = screen.getByRole("region", { name: sharedCopy.pools.tintswap });
     expect(within(tintswap).getByText("tUSDT")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: sharedCopy.tabs["bnb-chain"] }));
+    const bnbChain = screen.getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
     fireEvent.click(within(bnbChain).getByRole("button", { name: /BNB Chain USDT/ }));
     expect(screen.getByRole("link", { name: shieldCopy.button.getTokens("USDT") })).toHaveAttribute(
       "href",
