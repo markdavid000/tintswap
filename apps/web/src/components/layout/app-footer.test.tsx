@@ -21,4 +21,9 @@ describe("AppFooter", () => {
     expect(github).toHaveAttribute("target", "_blank");
     expect(github).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("carries the test network notice", () => {
+    render(<AppFooter />);
+    expect(screen.getByText(footerCopy.testnet)).toBeInTheDocument();
+  });
 });
