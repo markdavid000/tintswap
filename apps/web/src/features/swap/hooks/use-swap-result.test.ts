@@ -12,6 +12,7 @@ if (!usdt || !btc) throw new Error("Swap tokens are missing.");
 const PAID = pad("0xaa");
 const REFUND = pad("0xbb");
 const OUTCOME: SwapOutcome = {
+  from: "hidden",
   sold: usdt,
   bought: btc,
   received: PAID,

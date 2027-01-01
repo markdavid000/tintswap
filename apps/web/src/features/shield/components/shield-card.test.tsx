@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sharedCopy } from "@/components/shared/copy";
+import { OFFICIAL_FAUCET_URL } from "@/config/chain";
 import { findToken } from "@/config/tokens";
 import type * as publicBalance from "@/hooks/use-public-balance";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
@@ -27,6 +29,10 @@ const state = vi.hoisted(() => ({
   success: vi.fn(),
 }));
 
+vi.mock("@tintswap/contracts", async (importOriginal) => {
+  const { withBnbChainDeployment } = await import("@/config/bnb-chain-deployment.testing");
+  return withBnbChainDeployment(await importOriginal());
+});
 vi.mock("@/hooks/use-public-balance", async (original) => ({
   ...(await original<typeof publicBalance>()),
   usePublicBalance: () => state.visible,
@@ -143,11 +149,26 @@ describe("ShieldCard", () => {
     );
   });
 
+  it("offers BNB Chain tokens in their own section and their faucet when you hold none", () => {
+    state.wallet = { status: "connected", address: ME };
+    state.visible = { status: "ready", amount: 0n };
+    renderCard();
+    fireEvent.click(screen.getByRole("button", { name: shieldCopy.pickToken }));
+    const bnbChain = screen.getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
+    const tintswap = screen.getByRole("region", { name: sharedCopy.pools.tintswap });
+    expect(within(tintswap).getByText("tUSDT")).toBeInTheDocument();
+    fireEvent.click(within(bnbChain).getByRole("button", { name: /BNB Chain USDT/ }));
+    expect(screen.getByRole("link", { name: shieldCopy.button.getTokens("USDT") })).toHaveAttribute(
+      "href",
+      OFFICIAL_FAUCET_URL
+    );
+  });
+
   it("keeps a little BNB for fees", () => {
     state.wallet = { status: "connected", address: ME };
     state.visible = { status: "ready", amount: 10_000n };
     renderCard();
-    pick(/^BNB/);
+    pick(/^BNB(?! Chain)/);
     type("0.0095");
     expect(screen.getByRole("button", { name: shieldCopy.button.keepFee })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: shieldCopy.max }));

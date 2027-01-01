@@ -32,6 +32,11 @@ export const developersCopy = {
       name: "BnbShield",
       description: "Turns native test BNB into hidden BNB in one call through WBNB.",
     },
+    bnbPool: {
+      name: "TintSwapPool for BNB Chain tokens",
+      description:
+        "The same pool contract, deployed again for BNB Chain's official test tokens only. A pair across the two pools reverts TokenNotListed.",
+    },
   },
   copyAddress: (name: string) => `Copy ${name} address`,
   copied: "Address copied",
@@ -42,6 +47,10 @@ export const developersCopy = {
   tokensLead:
     "Each token has a visible ERC-20 and a hidden ERC-7984 wrapper with 6 decimals. The pool trades the hidden ones.",
   tokensCaption: "Visible and hidden address of every TintSwap token",
+  officialTitle: "BNB Chain test tokens",
+  officialLead:
+    "BNB Chain's official BSC testnet tokens from its faucet, each with a hidden ERC-7984 wrapper with 6 decimals. They swap only with each other, in the BNB Chain pool.",
+  officialCaption: "Official BNB Chain test token and its hidden wrapper",
   tokenColumns: {
     token: "Token",
     visible: "Visible ERC-20",

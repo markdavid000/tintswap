@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appTokens, findToken } from "./tokens";
+import { SWAP_POOLS, appTokens, findToken } from "./tokens";
 
 describe("tokens", () => {
   it("each have a price chart", () => {
@@ -18,5 +18,12 @@ describe("live token addresses", () => {
     expect(findToken("BNB")?.drop).toBeNull();
     expect(findToken("USDT")?.drop).toBe(1_000_000_000n);
     expect(appTokens.filter((token) => token.drop !== null)).toHaveLength(13);
+  });
+});
+
+describe("before the BNB Chain tokens are deployed", () => {
+  it("leaves them and their pool out", () => {
+    expect(appTokens.every((token) => token.pool === "tintswap")).toBe(true);
+    expect(SWAP_POOLS["bnb-chain"]).toBeNull();
   });
 });

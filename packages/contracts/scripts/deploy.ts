@@ -2,8 +2,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { upgrades } from "@openzeppelin/hardhat-upgrades/viem";
 import hre from "hardhat";
 import { keccak256, parseEther, parseUnits, toHex } from "viem";
-import { BSC_TESTNET, deploymentFile, type ExternalContracts } from "../config/networks.js";
-import { FAUCET, POOL_FEE_BPS, PYTH_MAX_AGE, TOKENS, type TokenConfig } from "../config/tokens.js";
+import {
+  BSC_TESTNET,
+  BSC_TESTNET_CHAIN_ID,
+  deploymentFile,
+  type ExternalContracts,
+} from "../config/networks.js";
+import { FAUCET, POOL_FEE_BPS, TOKENS, type TokenConfig } from "../config/tokens.js";
+import { deployOfficial } from "./deploy-official.js";
+import { recordSteps } from "./record-steps.js";
 
 type Address = `0x${string}`;
 type TokenRecord = { underlying: Address; confidential: Address };
@@ -17,6 +24,7 @@ type Deployment = {
   faucet?: Address;
   bnbShield?: Address;
   pool?: Address;
+  bnbPool?: Address;
   configured: string[];
 };
 
@@ -29,7 +37,7 @@ const [deployer] = await viem.getWalletClients();
 const chainId = await publicClient.getChainId();
 const PUBLIC_TEST_ACCOUNT = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 if (
-  chainId === 97 &&
+  chainId === BSC_TESTNET_CHAIN_ID &&
   deployer.account.address.toLowerCase() === PUBLIC_TEST_ACCOUNT.toLowerCase()
 ) {
   throw new Error(
@@ -55,21 +63,10 @@ function save() {
   writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
 }
 
-async function wait(hash: Address) {
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
-  if (receipt.status !== "success") throw new Error(`Transaction ${hash} failed`);
-}
-
-async function step(name: string, run: () => Promise<void>) {
-  if (record.configured.includes(name)) return;
-  await run();
-  record.configured.push(name);
-  save();
-  console.log(`done: ${name}`);
-}
+const { wait, step, setPrice } = recordSteps(publicClient, record, save);
 
 async function externals(): Promise<ExternalContracts> {
-  if (chainId === 97) return BSC_TESTNET;
+  if (chainId === BSC_TESTNET_CHAIN_ID) return BSC_TESTNET;
   const usdc = await viem.deployContract("MockOpenMintToken");
   const cusdc = await viem.deployContract("ConfidentialToken", [
     usdc.address,
@@ -154,19 +151,7 @@ const pool = await viem.getContractAt("TintSwapPool", record.pool);
 
 for (const token of TOKENS) {
   const { underlying, confidential } = record.tokens[token.key];
-  const source = token.price;
-  await step(`price:${token.key}`, async () => {
-    if (source.kind === "fixed")
-      await wait(await prices.write.setFixedSource([confidential, parseUnits(source.usd, 8)]));
-    if (source.kind === "pyth")
-      await wait(
-        await prices.write.setPythSource([
-          confidential,
-          toHex(source.proId, { size: 32 }),
-          PYTH_MAX_AGE,
-        ])
-      );
-  });
+  await step(`price:${token.key}`, () => setPrice(prices, confidential, token.price));
   const drop = token.drop;
   if (drop) {
     await step(`faucet:${token.key}`, async () => {
@@ -194,5 +179,7 @@ await step("faucet:fee-drip", async () => {
     ])
   );
 });
+
+await deployOfficial({ viem, api, owner: deployer.account.address, record, save });
 
 console.log(JSON.stringify(record, null, 2));

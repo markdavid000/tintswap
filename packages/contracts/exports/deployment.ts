@@ -40,6 +40,7 @@ export const bscTestnetDeployment = {
   faucet: checked(record.faucet, "faucet"),
   bnbShield: checked(record.bnbShield, "BNB shield"),
   pool: checked(record.pool, "pool"),
+  bnbPool: optional(fields.bnbPool, "BNB Chain pool"),
   prices: checked(record.prices, "prices"),
   plans: optional(fields.plans, "plans"),
   limitOrders: optional(fields.limitOrders, "limit orders"),

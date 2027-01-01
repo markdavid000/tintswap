@@ -13,6 +13,7 @@ import { developersCopy as copy } from "../copy";
 import { useCopy } from "../hooks/use-copy";
 import {
   PYTH_DOCS_URL,
+  type TokenEntry,
   contractEntries,
   explorerAddressUrl,
   snippetAddresses,
@@ -25,7 +26,8 @@ const iconLink =
   "inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-4 focus-visible:ring-accent/25";
 
 const CONTRACTS = contractEntries();
-const TOKENS = tokenEntries();
+const TOKENS = tokenEntries("tintswap");
+const OFFICIAL = tokenEntries("bnb-chain");
 const ADDRESSES = snippetAddresses();
 const SNIPPETS = (["balance", "swap", "faucet"] as const).map((key) => ({
   key,
@@ -167,11 +169,19 @@ function AddressCell({
   );
 }
 
-function Tokens({ copier }: { copier: Copier }) {
+function Tokens({
+  entries,
+  caption,
+  copier,
+}: {
+  entries: readonly TokenEntry[];
+  caption: string;
+  copier: Copier;
+}) {
   return (
     <div className={cn(card, "overflow-x-auto p-2 sm:p-2")}>
       <table className="w-full min-w-[640px] border-collapse text-left">
-        <caption className="sr-only">{copy.tokensCaption}</caption>
+        <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="text-sm text-muted-foreground">
             <th scope="col" className="px-4 py-3 font-semibold">
@@ -189,7 +199,7 @@ function Tokens({ copier }: { copier: Copier }) {
           </tr>
         </thead>
         <tbody>
-          {TOKENS.map((entry) => (
+          {entries.map((entry) => (
             <tr key={entry.token.key} className="border-t border-border">
               <th scope="row" className="px-4 py-2.5">
                 <span className="flex items-center gap-3">
@@ -287,8 +297,14 @@ export function DevelopersPage() {
       </Section>
 
       <Section id="tokens" title={copy.tokensTitle} lead={copy.tokensLead}>
-        <Tokens copier={copier} />
+        <Tokens entries={TOKENS} caption={copy.tokensCaption} copier={copier} />
       </Section>
+
+      {OFFICIAL.length > 0 && (
+        <Section id="bnb-chain-tokens" title={copy.officialTitle} lead={copy.officialLead}>
+          <Tokens entries={OFFICIAL} caption={copy.officialCaption} copier={copier} />
+        </Section>
+      )}
 
       <Section id="integrate" title={copy.integrateTitle} lead={copy.integrateLead}>
         <Snippets copier={copier} />
