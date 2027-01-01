@@ -8,13 +8,13 @@ const link =
 
 export function AppFooter() {
   return (
-    <footer className="border-t border-border px-4 py-8 sm:px-6">
+    <footer className="shrink-0 border-t border-border px-4 py-8 sm:px-6">
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <span className="font-heading text-lg font-bold tracking-[-0.03em] text-foreground">
             {siteConfig.name}
           </span>
-          <p className="text-sm text-faint-foreground">{footerCopy.testnet}</p>
+          <p className="text-[15px] text-faint-foreground">{footerCopy.testnet}</p>
         </div>
         <nav aria-label={footerCopy.label}>
           <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">

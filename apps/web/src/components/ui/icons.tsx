@@ -393,3 +393,26 @@ export function ListIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function MenuIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <path d="M20 7H4" />
+        <path d="M20 12H4" className="icon-tone" />
+        <path d="M20 17H4" />
+      </g>
+    </svg>
+  );
+}
+
+export function CloseIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", className)} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5">
+        <path d="M18 6L6 18" />
+        <path d="M6 6L18 18" />
+      </g>
+    </svg>
+  );
+}

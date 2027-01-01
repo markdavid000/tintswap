@@ -4,6 +4,7 @@ import { AppHeader } from "./app-header";
 import { layoutCopy } from "./copy";
 
 vi.mock("./wallet-menu", () => ({ WalletMenu: () => null }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 function topLinks() {
   const nav = screen.getByRole("navigation", { name: layoutCopy.nav });
@@ -27,6 +28,7 @@ describe("AppHeader", () => {
   it("links each area to its page", () => {
     render(<AppHeader />);
     const nav = within(screen.getByRole("navigation", { name: layoutCopy.nav }));
+    expect(nav.getAllByRole("link", { name: layoutCopy.developers })).toHaveLength(2);
     expect(nav.getByRole("link", { name: layoutCopy.trade })).toHaveAttribute("href", "/swap");
     expect(nav.getByRole("link", { name: layoutCopy.shield })).toHaveAttribute("href", "/shield");
     expect(nav.getByRole("link", { name: layoutCopy.send })).toHaveAttribute("href", "/send");
@@ -35,11 +37,12 @@ describe("AppHeader", () => {
       "/portfolio"
     );
     expect(nav.getByRole("link", { name: layoutCopy.privacy })).toHaveAttribute("href", "/privacy");
-    expect(nav.getByRole("link", { name: layoutCopy.developers })).toHaveAttribute(
-      "href",
-      "/developers"
-    );
-    expect(nav.getByRole("link", { name: layoutCopy.faucet })).toHaveAttribute("href", "/faucet");
+    for (const link of nav.getAllByRole("link", { name: layoutCopy.developers })) {
+      expect(link).toHaveAttribute("href", "/developers");
+    }
+    for (const link of nav.getAllByRole("link", { name: layoutCopy.faucet })) {
+      expect(link).toHaveAttribute("href", "/faucet");
+    }
   });
 
   it("offers the trade, portfolio and privacy lists", () => {
@@ -71,12 +74,41 @@ describe("AppHeader", () => {
     );
   });
 
+  it("tucks Developers and Faucet into More on narrower screens", () => {
+    render(<AppHeader />);
+    const nav = within(screen.getByRole("navigation", { name: layoutCopy.nav }));
+    const more = nav.getByRole("button", { name: layoutCopy.more });
+    expect(more.parentElement).toHaveClass("xl:hidden");
+    const topDevelopers = nav
+      .getAllByRole("link", { name: layoutCopy.developers })
+      .filter((link) => link.closest("ul") === null);
+    expect(topDevelopers).toHaveLength(1);
+    expect(topDevelopers[0]).toHaveClass("max-xl:hidden");
+    const list = within(screen.getByRole("list", { name: layoutCopy.moreMenu }));
+    expect(
+      list.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])
+    ).toEqual([
+      [layoutCopy.developers, "/developers"],
+      [layoutCopy.faucet, "/faucet"],
+    ]);
+  });
+
+  it("shows the top bar from laptop width and a menu button below it", () => {
+    render(<AppHeader />);
+    expect(screen.getByRole("navigation", { name: layoutCopy.nav })).toHaveClass(
+      "hidden",
+      "lg:flex"
+    );
+    expect(screen.getByRole("button", { name: layoutCopy.openMenu })).toHaveClass("lg:hidden");
+  });
+
   it("opens each list centered under its trigger", () => {
     render(<AppHeader />);
     for (const label of [
       layoutCopy.tradeMenu.label,
       layoutCopy.portfolioMenu.label,
       layoutCopy.privacyMenu.label,
+      layoutCopy.moreMenu,
     ]) {
       const panel = screen.getByRole("list", { name: label }).parentElement;
       expect(panel).toHaveClass("left-1/2", "-translate-x-1/2", "top-full", "pt-2");
