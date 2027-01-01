@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { Button } from "@/components/ui/button";
 import { ArrowRightUpIcon, CheckCircleIcon, CopyIcon } from "@/components/ui/icons";
-import { formatAmount } from "@/lib/amount";
+import { formatAmount, formatCompact } from "@/lib/amount";
 import { proofsCopy } from "../copy";
 import { type ProofView, formatWhen, proofPath } from "../lib/proof";
 import { ProofVerdict } from "./proof-verdict";
@@ -19,12 +19,18 @@ export function ProofRow({ proof, copied, onCopy }: ProofRowProps) {
     formatAmount(proof.threshold, proof.token.decimals),
     proof.token.symbol
   );
+  const shortClaim = proofsCopy.claim(
+    formatCompact(proof.threshold, proof.token.decimals),
+    proof.token.symbol
+  );
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-[16px] px-3 py-3 hover:bg-surface-2">
       <TokenIcon token={proof.token} size={36} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{claim}</span>
-        <span className="block text-xs text-muted-foreground">
+        <span title={claim} className="block truncate text-base font-semibold">
+          {shortClaim}
+        </span>
+        <span className="block text-sm text-muted-foreground">
           {proof.checkedAt === null
             ? proofsCopy.createdOn(formatWhen(proof.createdAt))
             : proofsCopy.checkedOn(formatWhen(proof.checkedAt))}

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { ChainTokenIcon } from "@/components/shared/chain-token-icon";
 import type { AppToken } from "@/config/tokens";
 import type { HiddenBalance } from "@/hooks/use-hidden-balance";
 import { ordersCopy } from "../copy";
@@ -10,7 +11,7 @@ interface AmountFieldProps {
   token: AppToken | null;
   text: string;
   onType: (text: string) => void;
-  onPick: () => void;
+  onPick?: () => void;
   balance: HiddenBalance;
 }
 
@@ -18,7 +19,7 @@ export function AmountField({ label, token, text, onType, onPick, balance }: Amo
   const inputId = useId();
   return (
     <div className="flex flex-col gap-2 rounded-[20px] border border-border bg-surface p-4 transition-colors focus-within:border-foreground/15">
-      <label htmlFor={inputId} className="text-sm font-semibold text-muted-foreground">
+      <label htmlFor={inputId} className="text-base font-semibold text-muted-foreground">
         {label}
       </label>
       <div className="flex items-center gap-3">
@@ -33,7 +34,16 @@ export function AmountField({ label, token, text, onType, onPick, balance }: Amo
           aria-label={ordersCopy.amountLabel(label)}
           className="min-w-0 flex-1 bg-transparent text-4xl font-normal outline-none placeholder:text-faint-foreground"
         />
-        <TokenButton token={token} label={ordersCopy.pickToken} onPick={onPick} />
+        {onPick ? (
+          <TokenButton token={token} label={ordersCopy.pickToken} onPick={onPick} />
+        ) : (
+          token && (
+            <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-surface-2 pr-4 pl-1 text-lg font-semibold">
+              <ChainTokenIcon token={token} />
+              {token.symbol}
+            </span>
+          )
+        )}
       </div>
       <div className="flex h-6 items-center justify-end text-sm text-muted-foreground">
         {token && <BalanceLine token={token} state={balance} />}

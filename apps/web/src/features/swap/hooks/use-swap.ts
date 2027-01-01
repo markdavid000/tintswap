@@ -6,7 +6,6 @@ import {
   tintPricesAbi,
   tintSwapPoolAbi,
 } from "@tintswap/contracts";
-import { useEncrypt, useZamaSDK } from "@zama-fhe/react-sdk";
 import type { Address, Hash, Hex } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import {
@@ -22,6 +21,7 @@ import { type ActionStep, useAction } from "@/hooks/use-action";
 import { toPublicUnits } from "@/hooks/use-public-balance";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
+import { useEncrypt, useLoadZamaSdk } from "@/hooks/use-zama";
 import { NoWalletError } from "@/lib/errors";
 import { freshUpdates } from "@/lib/price-updates";
 import { swapCopy } from "../copy";
@@ -62,7 +62,7 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
   const config = useConfig();
   const connection = useConnection();
   const { mutateAsync: encrypt } = useEncrypt();
-  const sdk = useZamaSDK();
+  const loadSdk = useLoadZamaSdk();
   const refreshBalances = useRefreshHiddenBalances();
   const recordActivity = useRecordActivity();
   const account =
@@ -108,6 +108,7 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
 
   async function shieldFirst(report: (step: ActionStep) => void, plan: SwapPlan) {
     report("confirming");
+    const sdk = await loadSdk();
     await sdk
       .createWrappedToken(plan.sell.confidentialAddress)
       .shield(toPublicUnits(plan.sell, plan.amount), {
@@ -139,6 +140,7 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
     const receipt = await waitForTransactionReceipt(config, { hash });
     if (receipt.status !== "success")
       throw new Error(`Unshielding ${token.key} in ${hash} failed.`);
+    const sdk = await loadSdk();
     await sdk.createWrappedToken(token.confidentialAddress).resumeUnshield(hash, {
       onFinalizing: () => report("confirming"),
       onFinalizeSubmitted: () => report("sending"),

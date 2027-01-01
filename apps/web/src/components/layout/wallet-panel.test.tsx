@@ -101,7 +101,9 @@ describe("WalletPanel", () => {
   it("closes the panel when you go to send or shield", () => {
     const onNavigate = vi.fn();
     render(<Harness onCopy={vi.fn()} onDisconnect={vi.fn()} onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByRole("link", { name: layoutCopy.shield }));
+    const shield = screen.getByRole("link", { name: layoutCopy.shield });
+    shield.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(shield);
     expect(onNavigate).toHaveBeenCalledOnce();
   });
 

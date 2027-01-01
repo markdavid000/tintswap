@@ -1,6 +1,6 @@
 "use client";
 
-import { useDecryptValues } from "@zama-fhe/react-sdk";
+import { useDecryptValues } from "@/hooks/use-zama";
 import type { Address, Hex } from "viem";
 import { useRevealPermit } from "@/hooks/use-reveal-permit";
 

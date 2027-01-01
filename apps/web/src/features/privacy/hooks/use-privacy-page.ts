@@ -9,9 +9,12 @@ import { useWallet } from "@/hooks/use-wallet";
 
 const RECORD_SIZE = 8;
 
+export type PrivacyTab = "balances" | "activity" | "who";
+
 export function usePrivacyPage() {
   const wallet = useWallet(sharedCopy.wallet);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [tab, setTab] = useState<PrivacyTab>("balances");
   const address = wallet.state.status === "connected" ? wallet.state.address : null;
   const codes = useBalanceCodes(address);
   const hidden = useHiddenBalances();
@@ -19,6 +22,8 @@ export function usePrivacyPage() {
 
   return {
     wallet,
+    tab,
+    setTab,
     connectOpen,
     setConnectOpen,
     codes,

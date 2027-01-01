@@ -29,7 +29,7 @@ export function SharingPage() {
     <div className="mx-auto flex w-full max-w-[640px] flex-col gap-5">
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold text-foreground">{sharingCopy.title}</h1>
-        <p className="text-muted-foreground">{sharingCopy.intro}</p>
+        <p className="text-base text-muted-foreground">{sharingCopy.intro}</p>
       </header>
 
       {(state.status === "disconnected" || state.status === "loading") && (

@@ -41,7 +41,7 @@ export function useActivityDetails({ item, user, prices, currency }: DetailsOpti
   const copyText = useCopyText();
   const feeValue =
     fee.status === "ready"
-      ? localValue(fee.fee, COIN_DECIMALS, findToken("BNB"), prices, currency)
+      ? (localValue(fee.fee, COIN_DECIMALS, findToken("BNB"), prices, currency)?.full ?? null)
       : null;
   return {
     fee,

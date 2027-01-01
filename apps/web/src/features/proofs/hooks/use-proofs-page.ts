@@ -44,12 +44,15 @@ function chooseProofButton(input: {
 
 const DEFAULT_TOKEN = "USDT";
 
+export type ProofsTab = "create" | "mine";
+
 export function useProofsPage() {
   const [tokenKey, setTokenKey] = useState(DEFAULT_TOKEN);
   const [text, setText] = useState("");
   const [picking, setPicking] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [latestId, setLatestId] = useState<bigint | null>(null);
+  const [tab, setTab] = useState<ProofsTab>("create");
   const wallet = useWallet(sharedCopy.wallet);
   const account = wallet.state.status === "connected" ? wallet.state.address : null;
   const codes = useBalanceCodes(account);
@@ -76,6 +79,9 @@ export function useProofsPage() {
   return {
     available: bscTestnetDeployment.proofs !== null,
     wallet,
+    tab,
+    setTab,
+    startAnother: () => setLatestId(null),
     token,
     text,
     type: (next: string) => {

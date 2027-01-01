@@ -96,7 +96,10 @@ export function ConnectWalletDialog({
               <span id={`${guestId}-title`} className="font-semibold">
                 {sharedCopy.wallet.guest.try}
               </span>
-              <span id={`${guestId}-note`} className="text-sm text-muted-foreground">
+              <span
+                id={`${guestId}-note`}
+                className="text-[15px] text-muted-foreground md:text-base"
+              >
                 {sharedCopy.wallet.guest.note}
               </span>
             </span>

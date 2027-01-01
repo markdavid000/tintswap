@@ -56,7 +56,7 @@ vi.mock("wagmi", () => ({
   }),
 }));
 vi.mock("./use-reveal-permit", () => ({ useRevealPermit: () => state.permit }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useConfidentialBalances: (
     config: { addresses: string[]; account?: string },
     options: { enabled?: boolean }

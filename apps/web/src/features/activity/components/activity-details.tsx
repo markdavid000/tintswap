@@ -13,7 +13,7 @@ import { shortAddress } from "@/lib/address";
 import { formatAmount } from "@/lib/amount";
 import type { LivePrices } from "@/lib/price-book";
 import { activityCopy } from "../copy";
-import type { ActivityLine } from "../hooks/use-activity-page";
+import type { ActivityLine } from "../hooks/use-activity-lines";
 import { type Party, useActivityDetails } from "../hooks/use-activity-details";
 import { fullDate } from "../lib/time";
 import { ItemAmount } from "./item-amount";

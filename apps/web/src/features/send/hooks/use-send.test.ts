@@ -26,7 +26,7 @@ const { ACCOUNT, state } = vi.hoisted(() => {
 vi.mock("wagmi", () => ({
   useConnection: () => ({ status: "connected", address: ACCOUNT, chainId: state.chainId }),
 }));
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useConfidentialTransfer: () => ({ mutateAsync: state.transfer }),
 }));
 vi.mock("@/hooks/use-refresh-hidden-balances", () => ({

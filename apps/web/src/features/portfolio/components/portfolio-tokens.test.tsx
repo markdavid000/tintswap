@@ -29,10 +29,18 @@ vi.mock("@/hooks/use-local-currency", () => ({
   useLocalCurrency: () => ({ currency: "USD", setCurrency: vi.fn() }),
 }));
 
-function heldRows() {
+function groups() {
   const table = screen.getByRole("table", { name: copy.label });
-  return within(table).getAllByRole("row").slice(1);
+  return within(table).getAllByRole("rowgroup");
 }
+
+function heldRows() {
+  const [, held] = groups();
+  if (!held) throw new Error("Held rows missing");
+  return within(held).getAllByRole("row");
+}
+
+const share = (text: string) => ({ name: portfolioCopy.shareOfTotal(text) });
 
 function rowFor(name: string) {
   const row = heldRows().find((candidate) => within(candidate).queryByText(name));
@@ -80,7 +88,7 @@ describe("PortfolioTokens", () => {
       copy.visible,
       copy.hidden,
       copy.value,
-      copy.allocation,
+      copy.share,
     ]);
     expect(heldRows().map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
       "BitcoinBTC",
@@ -88,38 +96,65 @@ describe("PortfolioTokens", () => {
       "USDT",
     ]);
     const bitcoin = rowFor("Bitcoin");
-    expect(bitcoin.getByText("$50,000.00")).toBeInTheDocument();
+    expect(bitcoin.getByText("$50K")).toHaveAttribute("title", "$50,000.00");
     expect(bitcoin.getByText("0.001")).toBeInTheDocument();
     expect(bitcoin.getByText("$50.00")).toBeInTheDocument();
-    expect(bitcoin.getByText("50.00%")).toBeInTheDocument();
+    expect(bitcoin.getByRole("meter", share("50%"))).toBeInTheDocument();
     const usdc = rowFor("USDC");
     expect(usdc.getByText("25")).toBeInTheDocument();
     expect(usdc.getByText("$25.00")).toBeInTheDocument();
-    expect(usdc.getByText("25.00%")).toBeInTheDocument();
+    expect(usdc.getByRole("meter", share("25%"))).toBeInTheDocument();
   });
 
-  it("keeps tokens you don't hold in a closed group", () => {
+  it("keeps tokens you don't hold in a closed group under the same columns", () => {
     render(<PortfolioTokens />);
     const count = appTokens.length - 3;
-    const summary = screen.getByText(copy.notHeld(count));
-    const group = summary.closest("details");
-    expect(group).not.toHaveAttribute("open");
-    fireEvent.click(summary);
-    expect(group).toHaveAttribute("open");
-    const others = screen.getByRole("table", { name: copy.notHeld(count) });
-    expect(within(others).getAllByRole("row")).toHaveLength(count);
+    const toggle = screen.getByRole("button", { name: copy.notHeld(count) });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const [, , others] = groups();
+    if (!others) throw new Error("Group missing");
+    expect(within(others).getAllByRole("row")).toHaveLength(1);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(others).getAllByRole("row")).toHaveLength(count + 1);
+    fireEvent.click(toggle);
+    expect(within(others).getAllByRole("row")).toHaveLength(1);
   });
 
-  it("tints sealed hidden balances and reveals from the column header", () => {
+  it("lines every heading up with its column in one table", () => {
+    render(<PortfolioTokens />);
+    const headers = within(screen.getByRole("table", { name: copy.label })).getAllByRole(
+      "columnheader"
+    );
+    for (const header of headers) expect(header).toHaveClass("text-sm", "font-semibold", "px-4");
+    const [token, ...numbers] = headers;
+    expect(token).toHaveClass("text-left");
+    for (const header of numbers) expect(header).toHaveClass("text-right");
+    for (const row of heldRows()) {
+      const name = within(row).getByRole("rowheader");
+      const cells = within(row).getAllByRole("cell");
+      expect(cells).toHaveLength(numbers.length);
+      expect(name).toHaveClass("text-left", "px-4");
+      for (const cell of cells) expect(cell).toHaveClass("text-right", "px-4");
+    }
+  });
+
+  it("shortens long balances and keeps the full amount in the tooltip", () => {
+    state.visible = { status: "ready", amounts: new Map([["USDT", 1_234_567_891_234n]]) };
+    render(<PortfolioTokens />);
+    expect(rowFor("USDT").getByText("1.23M")).toHaveAttribute("title", "1,234,567.891234");
+  });
+
+  it("tints sealed hidden balances and offers one reveal above the table", () => {
     const reveal = vi.fn();
     state.hidden = { status: "sealed", held: new Set(["USDT"]), reveal, revealing: false };
     render(<PortfolioTokens />);
     const usdt = rowFor("USDT");
     expect(usdt.getAllByText(sharedCopy.hiddenAmount)).toHaveLength(3);
-    const header = screen.getByRole("columnheader", { name: new RegExp(copy.hidden) });
-    fireEvent.click(within(header).getByRole("button", { name: portfolioCopy.reveal }));
+    expect(screen.getByText(copy.hiddenRow)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: portfolioCopy.reveal }));
     expect(reveal).toHaveBeenCalledOnce();
-    expect(rowFor("Bitcoin").getByText("66.66%")).toBeInTheDocument();
+    expect(rowFor("Bitcoin").getByRole("meter", share("66.7%"))).toBeInTheDocument();
   });
 
   it("says so when nothing is held", () => {

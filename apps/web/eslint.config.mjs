@@ -34,6 +34,30 @@ export default defineConfig([
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/app/zama-runtime.ts", "src/**/*.server.ts", "src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@zama-fhe/react-sdk",
+                "@zama-fhe/react-sdk/*",
+                "@zama-fhe/sdk",
+                "@zama-fhe/sdk/*",
+              ],
+              allowTypeImports: true,
+              message:
+                "The Zama SDK loads lazily from src/app/zama-runtime.ts. Use the hooks in @/hooks/use-zama and constants in @/config/zama.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: [
       "src/components/layout/**/*.tsx",
       "src/components/shared/**/*.tsx",

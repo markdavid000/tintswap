@@ -30,7 +30,7 @@ const state = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 
-vi.mock("@zama-fhe/react-sdk", () => ({
+vi.mock("@/hooks/use-zama", () => ({
   useDelegationStatus: (config: { delegatorAddress?: string; delegateAddress?: string }) => {
     state.statusConfig = config;
     return state.status;
