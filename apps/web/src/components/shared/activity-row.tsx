@@ -10,7 +10,7 @@ import { TokenIcon } from "./token-icon";
 
 const copy = sharedCopy.activity;
 
-function timeAgo(seconds: number, now: number) {
+export function timeAgo(seconds: number, now: number) {
   const elapsed = Math.max(0, now - seconds);
   if (elapsed < 60) return copy.justNow;
   const format = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
@@ -19,7 +19,7 @@ function timeAgo(seconds: number, now: number) {
   return format.format(-Math.floor(elapsed / 86_400), "day");
 }
 
-function activityTitle(entry: Activity) {
+export function activityTitle(entry: Activity) {
   switch (entry.kind) {
     case "swap":
       return copy.swap(entry.tokens[0].symbol, entry.tokens[1].symbol);

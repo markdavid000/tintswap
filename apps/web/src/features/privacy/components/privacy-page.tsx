@@ -2,12 +2,17 @@
 
 import type { ReactNode } from "react";
 import { ConnectWalletDialog } from "@/components/shared/connect-wallet-dialog";
+import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
 import { privacyCopy } from "../copy";
-import { usePrivacyPage } from "../hooks/use-privacy-page";
+import { type PrivacyTab, usePrivacyPage } from "../hooks/use-privacy-page";
 import { BalanceCompare } from "./balance-compare";
-import { PublicRecord } from "./public-record";
+import { PublicActivity } from "./public-activity";
 import { WhoSeesTable } from "./who-sees-table";
+
+const TABS: readonly { value: PrivacyTab; label: string; icon: string }[] = (
+  ["balances", "activity", "who"] as const
+).map((value) => ({ value, label: privacyCopy.tabs[value], icon: privacyCopy.tabs[value] }));
 
 function Notice({ children }: { children: ReactNode }) {
   return (
@@ -22,36 +27,47 @@ export function PrivacyPage() {
   const status = page.wallet.state.status;
 
   return (
-    <div className="mx-auto flex w-full max-w-[820px] flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold text-foreground">{privacyCopy.title}</h1>
-        <p className="text-muted-foreground">{privacyCopy.intro}</p>
+        <p className="text-base text-muted-foreground">{privacyCopy.intro}</p>
       </header>
 
-      {(status === "disconnected" || status === "loading") && (
-        <Notice>
-          <p className="text-lg font-semibold text-foreground">{privacyCopy.connectTitle}</p>
-          <Button onClick={() => page.setConnectOpen(true)}>{privacyCopy.connect}</Button>
-        </Notice>
-      )}
+      <Segmented
+        label={privacyCopy.tabsLabel}
+        value={page.tab}
+        options={TABS}
+        onChange={page.setTab}
+      />
 
-      {status === "wrong-network" && (
-        <Notice>
-          <Button onClick={page.wallet.switchNetwork}>{privacyCopy.switchNetwork}</Button>
-        </Notice>
-      )}
+      <section
+        key={page.tab}
+        aria-label={privacyCopy.tabs[page.tab]}
+        className="flex motion-swap flex-col gap-4"
+      >
+        {page.tab === "who" && <WhoSeesTable />}
 
-      {status === "connected" && (
-        <>
-          <section aria-label={privacyCopy.balances.title} className="flex flex-col gap-3">
-            <h2 className="px-2 text-xl font-semibold">{privacyCopy.balances.title}</h2>
-            <BalanceCompare codes={page.codes} hidden={page.hidden} />
-          </section>
-          <PublicRecord activity={page.activity} record={page.record} hasMore={page.hasMore} />
-        </>
-      )}
+        {page.tab !== "who" && (status === "disconnected" || status === "loading") && (
+          <Notice>
+            <p className="text-lg font-semibold text-foreground">{privacyCopy.connectTitle}</p>
+            <Button onClick={() => page.setConnectOpen(true)}>{privacyCopy.connect}</Button>
+          </Notice>
+        )}
 
-      <WhoSeesTable />
+        {page.tab !== "who" && status === "wrong-network" && (
+          <Notice>
+            <Button onClick={page.wallet.switchNetwork}>{privacyCopy.switchNetwork}</Button>
+          </Notice>
+        )}
+
+        {page.tab === "balances" && status === "connected" && (
+          <BalanceCompare codes={page.codes} hidden={page.hidden} />
+        )}
+
+        {page.tab === "activity" && status === "connected" && (
+          <PublicActivity activity={page.activity} record={page.record} hasMore={page.hasMore} />
+        )}
+      </section>
 
       <ConnectWalletDialog
         open={page.connectOpen}

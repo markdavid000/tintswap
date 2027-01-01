@@ -46,6 +46,8 @@ vi.mock("@/hooks/use-balance-codes", () => ({
 vi.mock("@/hooks/use-hidden-balances", () => ({ useHiddenBalances: () => state.hidden }));
 vi.mock("@/hooks/use-recent-activity", () => ({ useRecentActivity: () => state.activity }));
 
+const openTab = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+
 describe("PrivacyPage", () => {
   beforeEach(() => {
     state.wallet = { status: "connected", address: ME };
@@ -54,11 +56,28 @@ describe("PrivacyPage", () => {
     state.activity = { status: "ready", checkedAt: NOW, entries: [] };
   });
 
-  it("asks for a wallet first, and still explains who can see what", () => {
+  it("opens on balances, with three tabs", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole("radio", { name: privacyCopy.tabs.balances })).toBeChecked();
+    expect(screen.getByRole("region", { name: privacyCopy.tabs.balances })).toBeInTheDocument();
+    openTab(privacyCopy.tabs.activity);
+    expect(screen.getByRole("region", { name: privacyCopy.tabs.activity })).toBeInTheDocument();
+    openTab(privacyCopy.tabs.who);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: privacyCopy.tabs.balances })
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks for a wallet first, and still explains who sees what", () => {
     state.wallet = { status: "disconnected" };
     render(<PrivacyPage />);
     expect(screen.getByText(privacyCopy.connectTitle)).toBeInTheDocument();
     expect(state.codesFor).toBeNull();
+    openTab(privacyCopy.tabs.activity);
+    expect(screen.getByText(privacyCopy.connectTitle)).toBeInTheDocument();
+    openTab(privacyCopy.tabs.who);
+    expect(screen.queryByText(privacyCopy.connectTitle)).not.toBeInTheDocument();
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
@@ -79,10 +98,23 @@ describe("PrivacyPage", () => {
     expect(reveal).toHaveBeenCalled();
   });
 
-  it("shows your revealed amount beside the code", () => {
-    state.hidden = { status: "revealed", amounts: new Map([["USDT", 1_234_500_000n]]) };
+  it("shows a busy reveal and a retry when revealing fails", () => {
+    state.hidden = { status: "sealed", held: new Set(["USDT"]), reveal: vi.fn(), revealing: true };
+    const { unmount } = render(<PrivacyPage />);
+    expect(screen.getByRole("button", { name: privacyCopy.balances.revealing })).toBeDisabled();
+    unmount();
+    const retry = vi.fn();
+    state.hidden = { status: "failed", retry };
     render(<PrivacyPage />);
-    expect(screen.getByText("1,234.5")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: privacyCopy.balances.retry }));
+    expect(retry).toHaveBeenCalled();
+  });
+
+  it("shows your revealed amount shortened, with the full amount on hover, beside the code", () => {
+    state.hidden = { status: "revealed", amounts: new Map([["USDT", 1_234_567_890_000n]]) };
+    render(<PrivacyPage />);
+    expect(screen.getByText("1.23M")).toBeInTheDocument();
+    expect(screen.getByTitle("1,234,567.89 USDT")).toBeInTheDocument();
     expect(screen.getByLabelText(privacyCopy.balances.codeLabel("USDT"))).toBeInTheDocument();
   });
 
@@ -104,13 +136,13 @@ describe("PrivacyPage", () => {
     state.codes = { status: "ready", held: [] };
     render(<PrivacyPage />);
     expect(screen.getByText(privacyCopy.balances.empty)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: sharedCopy.getTokens })[0]).toHaveAttribute(
+    expect(screen.getByRole("link", { name: sharedCopy.getTokens })).toHaveAttribute(
       "href",
       "/faucet"
     );
   });
 
-  it("lists the public record without swap or send amounts", () => {
+  it("shows each action as everyone else sees it, with swap and send amounts hidden", () => {
     state.activity = {
       status: "ready",
       checkedAt: NOW,
@@ -124,61 +156,110 @@ describe("PrivacyPage", () => {
           amount: 7_000_000n,
           to: FRIEND,
         },
+        { kind: "shield", hash: pad("0x03"), time: NOW - 180, tokens: [usdt], amount: 25_000_000n },
       ],
     };
     render(<PrivacyPage />);
-    const record = screen.getByRole("region", { name: privacyCopy.record.title });
-    expect(within(record).getByText(privacyCopy.record.swap)).toBeInTheDocument();
-    expect(within(record).getByText(privacyCopy.record.send("0x8B42…57f2"))).toBeInTheDocument();
-    expect(within(record).queryByText(/7 USDT/)).not.toBeInTheDocument();
+    openTab(privacyCopy.tabs.activity);
+    const tab = screen.getByRole("region", { name: privacyCopy.tabs.activity });
+    expect(within(tab).getByText(privacyCopy.activity.everyone)).toBeInTheDocument();
+    expect(within(tab).getByText(privacyCopy.activity.amountsHidden)).toBeInTheDocument();
+    expect(within(tab).getByText(privacyCopy.activity.amountHidden)).toBeInTheDocument();
+    expect(within(tab).getByText(privacyCopy.activity.sentTo("0x8B42…57f2"))).toBeInTheDocument();
+    expect(within(tab).getByText("25 USDT")).toBeInTheDocument();
+    expect(within(tab).queryByText(/7 USDT/)).not.toBeInTheDocument();
+    expect(
+      within(tab).getByRole("link", {
+        name: new RegExp(privacyCopy.activity.hiddenLabel(privacyCopy.activity.amountsHidden)),
+      })
+    ).toHaveAttribute("href", expect.stringContaining(pad("0x01")));
   });
 
-  it("shows the record's loading and error states", () => {
+  it("offers all activity when there is more than fits", () => {
+    state.activity = {
+      status: "ready",
+      checkedAt: NOW,
+      entries: Array.from({ length: 9 }, (_, index) => ({
+        kind: "swap" as const,
+        hash: pad(`0x${(index + 1).toString(16)}`),
+        time: NOW - index,
+        tokens: [usdt, btc] as [typeof usdt, typeof btc],
+      })),
+    };
+    render(<PrivacyPage />);
+    openTab(privacyCopy.tabs.activity);
+    expect(screen.getAllByText(privacyCopy.activity.amountsHidden)).toHaveLength(8);
+    expect(screen.getByRole("link", { name: privacyCopy.activity.seeAll })).toHaveAttribute(
+      "href",
+      "/portfolio/activity"
+    );
+  });
+
+  it("shows the activity's loading, empty and error states", () => {
     state.activity = { status: "loading" };
     const { unmount } = render(<PrivacyPage />);
-    const record = screen.getByRole("region", { name: privacyCopy.record.title });
-    expect(record.querySelector("[aria-busy]")).not.toBeNull();
+    openTab(privacyCopy.tabs.activity);
+    expect(
+      screen.getByRole("region", { name: privacyCopy.tabs.activity }).querySelector("[aria-busy]")
+    ).not.toBeNull();
     unmount();
+    state.activity = { status: "ready", checkedAt: NOW, entries: [] };
+    const empty = render(<PrivacyPage />);
+    openTab(privacyCopy.tabs.activity);
+    expect(screen.getByText(sharedCopy.activity.empty)).toBeInTheDocument();
+    empty.unmount();
     const retry = vi.fn();
     state.activity = { status: "failed", retry };
     render(<PrivacyPage />);
+    openTab(privacyCopy.tabs.activity);
     fireEvent.click(screen.getByRole("button", { name: sharedCopy.activity.retry }));
     expect(retry).toHaveBeenCalled();
   });
 
-  it("marks who can see each part, with only you and sharing for hidden amounts", () => {
-    render(<PrivacyPage />);
+  function marks(rowLabel: string) {
     const table = screen.getByRole("table");
-    const balance = within(table).getByRole("row", {
-      name: new RegExp(privacyCopy.table.rows.balance),
-    });
-    const cells = within(balance).getAllByRole("cell");
-    expect(cells.map((cell) => cell.textContent)).toEqual([
-      privacyCopy.table.sees,
-      privacyCopy.table.hidden,
-      privacyCopy.table.hidden,
-      privacyCopy.table.sees,
+    const row = within(table).getByRole("button", { name: privacyCopy.who.more(rowLabel) });
+    const tr = row.closest("tr");
+    if (!tr) throw new Error("Row missing");
+    return within(tr)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+  }
+
+  it("marks who sees each part, with only you and sharing for hidden amounts", () => {
+    render(<PrivacyPage />);
+    openTab(privacyCopy.tabs.who);
+    const { sees, hidden, rows, columns } = privacyCopy.who;
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      privacyCopy.who.what,
+      columns.you,
+      columns.shared,
+      columns.everyone,
     ]);
-    const send = within(table).getByRole("row", {
-      name: new RegExp(privacyCopy.table.rows.sendAmount),
-    });
-    expect(
-      within(send)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent)
-    ).toEqual([
-      privacyCopy.table.sees,
-      privacyCopy.table.sees,
-      privacyCopy.table.hidden,
-      privacyCopy.table.sees,
-    ]);
-    const shield = within(table).getByRole("row", {
-      name: new RegExp(privacyCopy.table.rows.shieldAmount),
-    });
-    expect(
-      within(shield)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent)
-    ).toEqual(Array(4).fill(privacyCopy.table.sees));
+    for (const row of [rows.balance, rows.swap, rows.send, rows.limit, rows.plan]) {
+      expect(marks(row.label)).toEqual([sees, sees, hidden]);
+    }
+    for (const row of [rows.tokens, rows.shield, rows.proof, rows.claims]) {
+      expect(marks(row.label)).toEqual([sees, sees, sees]);
+    }
+    expect(screen.getByRole("link", { name: privacyCopy.who.manage })).toHaveAttribute(
+      "href",
+      "/sharing"
+    );
+  });
+
+  it("opens one row's detail at a time", () => {
+    render(<PrivacyPage />);
+    openTab(privacyCopy.tabs.who);
+    const { rows } = privacyCopy.who;
+    const send = screen.getByRole("button", { name: privacyCopy.who.more(rows.send.label) });
+    expect(send).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText(rows.send.detail)).not.toBeVisible();
+    fireEvent.click(send);
+    expect(send).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(rows.send.detail)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: privacyCopy.who.more(rows.shield.label) }));
+    expect(screen.getByText(rows.send.detail)).not.toBeVisible();
+    expect(screen.getByText(rows.shield.detail)).toBeVisible();
   });
 });
