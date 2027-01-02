@@ -23,14 +23,24 @@ describe("useHoldings", () => {
   beforeEach(() => {
     state.visible = { status: "ready", amounts: new Map([["USDT", 2_000_000n]]) };
     state.hidden = { status: "empty" };
-    state.prices = { status: "ready", prices: new Map(), confidence: new Map() };
+    state.prices = {
+      status: "ready",
+      prices: new Map(),
+      confidence: new Map(),
+      closed: new Set<string>(),
+    };
     state.currency = "USD";
   });
 
   it("waits for balances and prices", () => {
     state.prices = { status: "loading" };
     expect(renderHook(() => useHoldings()).result.current.status).toBe("loading");
-    state.prices = { status: "ready", prices: new Map(), confidence: new Map() };
+    state.prices = {
+      status: "ready",
+      prices: new Map(),
+      confidence: new Map(),
+      closed: new Set<string>(),
+    };
     state.hidden = { status: "loading" };
     expect(renderHook(() => useHoldings()).result.current.status).toBe("loading");
   });

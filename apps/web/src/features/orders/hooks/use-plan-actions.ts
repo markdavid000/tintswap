@@ -11,7 +11,7 @@ import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
 import { NoWalletError } from "@/lib/errors";
 import { freshUpdates } from "@/lib/price-updates";
 import { ordersCopy } from "../copy";
-import { landed, networkFees, updateFee } from "../lib/wallet-steps";
+import { landed, networkFees } from "../lib/wallet-steps";
 import type { ActivePlan } from "../types";
 
 function plansAddress() {
@@ -55,13 +55,11 @@ export function usePlanActions(plan: ActivePlan) {
       if (!account) throw new NoWalletError();
       const plans = plansAddress();
       const updates = await freshUpdates([plan.tokenA, plan.tokenB]);
-      const value = await updateFee(config, updates);
       const checked = {
         address: plans,
         abi: tintPlansAbi,
         functionName: "run",
         args: [plan.id, updates],
-        value,
         account,
         type: "eip1559",
       } as const;

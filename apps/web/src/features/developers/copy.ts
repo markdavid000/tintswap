@@ -30,7 +30,8 @@ export const developersCopy = {
     },
     prices: {
       name: "TintPrices",
-      description: "Verifies Pyth Pro updates on chain and serves one price per token.",
+      description:
+        "Checks price batches signed by the TintSwap server from Chainlink data feeds and serves one price per token.",
     },
     faucet: {
       name: "TintFaucet",
@@ -72,7 +73,7 @@ export const developersCopy = {
   visibleLabel: (symbol: string) => `${symbol} visible`,
   hiddenLabel: (symbol: string) => `${symbol} hidden`,
   fixedPrice: (usd: string) => `Fixed $${usd}`,
-  pythPrice: (feed: number) => `Pyth Pro #${feed}`,
+  chainlinkPrice: (pair: string) => `Chainlink ${pair}`,
   integrateTitle: "Integrate",
   integrateLead:
     "The web app uses the Zama React SDK 3.10 with wagmi and viem. These are the same calls, trimmed down.",
@@ -105,13 +106,12 @@ function HiddenUsdt({ account }: { account: \`0x\${string}\` }) {
     },
     swap: {
       title: "Swap",
-      body: "Order the pair by address, put the amount on the side you sell and zero on the other, encrypt all four values in one input for the pool, and attach fresh Pyth Pro updates with their fee. The pool needs to be an operator on both hidden tokens first.",
+      body: "Order the pair by address, put the amount on the side you sell and zero on the other, encrypt all four values in one input for the pool, and attach a fresh signed price batch from /api/prices (no fee). The pool needs to be an operator on both hidden tokens first.",
       code: (
         a: SnippetAddresses
-      ) => `import { tintPricesAbi, tintSwapPoolAbi, confidentialTokenAbi } from "@tintswap/contracts";
+      ) => `import { tintSwapPoolAbi, confidentialTokenAbi } from "@tintswap/contracts";
 
 const POOL = "${a.pool}";
-const PRICES = "${a.prices}";
 const sell = "${a.hiddenUsdt}";
 const buy = "${a.hiddenBtc}";
 
@@ -130,13 +130,12 @@ const { encryptedValues, inputProof } = await encrypt({
 });
 const [amountA, amountB, minOutA, minOutB] = encryptedValues;
 
-const fee = await readContract({ address: PRICES, abi: tintPricesAbi, functionName: "pythUpdateFee", args: [updates] });
+const { updates } = await (await fetch(appUrl + "/api/prices?ids=1")).json();
 await writeContract({
   address: POOL,
   abi: tintSwapPoolAbi,
   functionName: "swap",
   args: [{ tokenA, tokenB, deadline, amountA, amountB, minOutA, minOutB }, inputProof, updates],
-  value: fee,
 });`,
     },
     faucet: {
@@ -160,8 +159,8 @@ const nextAt = await readContract({ address: FAUCET, abi: tintFaucetAbi, functio
   codeCopied: "Code copied",
   pricesTitle: "Price feed",
   pricesBody: (maxAge: string, feeBps: number) =>
-    `Crypto, metals, currencies and stocks are priced by Pyth Pro. Every swap carries signed Pyth Pro updates in the same transaction; TintPrices verifies them on chain and refuses prices older than ${maxAge} seconds. USDT and USDC are fixed at $1. The pool fee is ${feeBps / 100}%.`,
-  pricesLink: "Pyth Pro documentation",
+    `Crypto, metals, currencies and stocks follow Chainlink data feeds on BNB Smart Chain mainnet. The TintSwap server reads them, signs each batch with its price key, and every swap carries that signed batch; TintPrices checks the signer, the age and the size of the move on chain and refuses prices older than ${maxAge} seconds. Each feed adds a small spread on both sides. The S&P 500 fund follows SPY. Test USDT, test USDC and BUSD are fixed at $1. The pool fee is ${feeBps / 100}%.`,
+  pricesLink: "Chainlink data feeds",
   packageTitle: "ABIs and addresses",
   packageBody:
     "The @tintswap/contracts workspace package exports every ABI, the token table and the checked deployment record (bscTestnetDeployment).",

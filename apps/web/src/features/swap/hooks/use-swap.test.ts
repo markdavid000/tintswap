@@ -28,7 +28,6 @@ const btc = findToken("BTC");
 if (!usdt || !btc) throw new Error("Swap tokens are missing.");
 
 const POOL = bscTestnetDeployment.pool;
-const PRICES = bscTestnetDeployment.prices;
 const PAID = pad("0xaa");
 const REFUND = pad("0xbb");
 
@@ -198,7 +197,7 @@ describe("useSwap", () => {
     expect(hidden).toBeLessThan(firstAsk);
   });
 
-  it("hides both amounts and both minimums for the pool, then swaps with fresh prices and their fee", async () => {
+  it("hides both amounts and both minimums for the pool, then swaps with fresh signed prices and no fee", async () => {
     const { result } = renderHook(() => useSwap());
     await act(async () => result.current.start(PLAN));
     const sold = BigInt(usdt.confidentialAddress) < BigInt(btc.confidentialAddress);
@@ -210,22 +209,18 @@ describe("useSwap", () => {
       contractAddress: POOL,
       userAddress: ACCOUNT,
     });
-    expect(String(state.fetch.mock.calls[0]?.[0])).toContain(
-      btc.price.kind === "pyth" ? btc.price.priceId : "missing"
+    expect(String(state.fetch.mock.calls[0]?.[0])).toBe(
+      `/api/prices?ids=${btc.price.kind === "signed" ? btc.price.feedId : 0}`
     );
-    expect(state.read).toHaveBeenCalledWith(
+    expect(state.read).not.toHaveBeenCalledWith(
       {},
-      expect.objectContaining({
-        address: PRICES,
-        functionName: "pythUpdateFee",
-        args: [["0x5555"]],
-      })
+      expect.objectContaining({ functionName: "pythUpdateFee" })
     );
     const swap = state.simulate.mock.calls.find(([, call]) => call.functionName === "swap")?.[1];
+    expect(swap).not.toHaveProperty("value");
     expect(swap).toMatchObject({
       address: POOL,
       account: ACCOUNT,
-      value: 7n,
       args: [
         {
           deadline: BigInt(Math.floor(state.now / 1000) + 20 * 60),
@@ -295,7 +290,8 @@ describe("useSwap", () => {
     await act(async () => result.current.start({ ...PLAN, buy: usdc }));
     expect(state.fetch).not.toHaveBeenCalled();
     const swap = state.simulate.mock.calls.find(([, call]) => call.functionName === "swap")?.[1];
-    expect(swap).toMatchObject({ value: 0n, args: [expect.anything(), "0xproof", []] });
+    expect(swap).toMatchObject({ args: [expect.anything(), "0xproof", []] });
+    expect(swap).not.toHaveProperty("value");
   });
 
   it("swaps two BNB Chain tokens in their own pool", async () => {
@@ -472,7 +468,6 @@ describe("useSwap", () => {
       ]);
       expect(calls[0]?.args?.[0]).toBe(getAddress(POOL));
       expect(calls[2]).toMatchObject({
-        value: 7n,
         args: [
           {
             amountA: pad("0x01"),
@@ -573,7 +568,6 @@ describe("useSwap", () => {
       expect(state.simulate.mock.calls.at(-1)?.[1]).toMatchObject({
         address: POOL,
         functionName: "swap",
-        value: 7n,
       });
       expect(state.recordActivity).not.toHaveBeenCalled();
       await act(async () => result.current.start(PLAN));

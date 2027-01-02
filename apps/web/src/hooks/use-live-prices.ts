@@ -18,7 +18,7 @@ const livePricesQuery = queryOptions({
 
 export type LivePricesState =
   | { status: "loading" }
-  | { status: "ready"; prices: LivePrices; confidence: LivePrices }
+  | { status: "ready"; prices: LivePrices; confidence: LivePrices; closed: ReadonlySet<string> }
   | { status: "failed"; retry: () => void };
 
 export function useLivePrices(): LivePricesState {

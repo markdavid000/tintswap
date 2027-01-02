@@ -1,10 +1,10 @@
-import { POOL_FEE_BPS, PYTH_MAX_AGE, bscTestnetDeployment } from "@tintswap/contracts";
+import { POOL_FEE_BPS, SIGNED_MAX_AGE, bscTestnetDeployment } from "@tintswap/contracts";
 import type { ReactNode } from "react";
 import { ArrowRightUpIcon, InfoCircleIcon } from "@/components/ui/icons";
 import { InfoTip } from "@/components/shared/info-tip";
 import { siteConfig } from "@/config/site";
 import { developersCopy as copy } from "../copy";
-import { PYTH_DOCS_URL, contractEntries, snippetAddresses, tokenEntries } from "../lib/directory";
+import { PRICE_DOCS_URL, contractEntries, snippetAddresses, tokenEntries } from "../lib/directory";
 import { CodeBlock } from "./code-block";
 import { ContractList } from "./contract-list";
 import { SwitchPanels } from "./switch-panels";
@@ -88,9 +88,9 @@ function Reference() {
         <h3 id="prices-heading" className="text-lg font-semibold text-foreground">
           {copy.pricesTitle}
         </h3>
-        <p className={note}>{copy.pricesBody(PYTH_MAX_AGE.toString(), POOL_FEE_BPS)}</p>
+        <p className={note}>{copy.pricesBody(SIGNED_MAX_AGE.toString(), POOL_FEE_BPS)}</p>
         <a
-          href={PYTH_DOCS_URL}
+          href={PRICE_DOCS_URL}
           className="mt-auto inline-flex w-fit items-center gap-1 rounded-full font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-4 focus-visible:ring-accent/25"
           {...external}
         >

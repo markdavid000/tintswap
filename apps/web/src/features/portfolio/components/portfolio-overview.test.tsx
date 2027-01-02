@@ -13,11 +13,12 @@ const copy = portfolioCopy.overview;
 const ME = "0x300Fc4641844Fa7014d7eB154dC399c58B14Ac77";
 const usdt = findToken("USDT");
 const btc = findToken("BTC");
-if (!usdt || !btc || btc.price.kind !== "pyth") throw new Error("Tokens missing");
+if (!usdt || !btc || btc.price.kind !== "signed") throw new Error("Tokens missing");
 const BTC_PRICE: LivePricesState = {
   status: "ready",
-  prices: new Map([[btc.price.priceId.toLowerCase(), 5_000_000_000_000n]]),
+  prices: new Map([[String(btc.price.feedId), 5_000_000_000_000n]]),
   confidence: new Map(),
+  closed: new Set<string>(),
 };
 
 const state = vi.hoisted(() => ({

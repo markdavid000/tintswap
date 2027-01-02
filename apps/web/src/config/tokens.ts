@@ -159,8 +159,12 @@ export function findToken(key: string | null): AppToken | null {
   return appTokens.find((token) => token.key === key) ?? null;
 }
 
-export const pythPriceIds: readonly `0x${string}`[] = [
-  ...new Set(
-    appTokens.flatMap((token) => (token.price.kind === "pyth" ? [token.price.priceId] : []))
-  ),
+export type SignedFeed = Extract<AppToken["price"], { kind: "signed" }>;
+
+export const signedFeeds: readonly SignedFeed[] = [
+  ...new Map(
+    appTokens.flatMap((token) =>
+      token.price.kind === "signed" ? [[token.price.feedId, token.price] as const] : []
+    )
+  ).values(),
 ];

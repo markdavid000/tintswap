@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findToken } from "@/config/tokens";
-import { confidenceOf, priceOf, readLiveBook, usdValue } from "./price-book";
-
-const TSLA = "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1";
+import { confidenceOf, isMarketClosed, priceOf, readLiveBook, usdValue } from "./price-book";
 
 function token(key: string) {
   const found = findToken(key);
@@ -10,29 +8,39 @@ function token(key: string) {
   return found;
 }
 
+const open = (price: string, confidence: string, publishTime: number) => ({
+  price,
+  confidence,
+  publishTime,
+  sourceTime: publishTime - 30,
+  marketOpen: true,
+});
+
 describe("price book", () => {
-  it("keeps prices and their confidence at most a minute old", () => {
-    const { prices, confidence } = readLiveBook(
+  it("keeps open-market prices and their confidence at most a minute old", () => {
+    const { prices, confidence, closed } = readLiveBook(
       {
         prices: {
-          [TSLA.toUpperCase().replace("0X", "0x")]: {
-            price: "41234000000",
-            confidence: "41234000",
-            publishTime: 1000,
-          },
-          "0xstale": { price: "1", confidence: "0", publishTime: 939 },
-          "0xbad": { price: "1.5", confidence: "0", publishTime: 1000 },
-          "0xnoband": { price: "1", publishTime: 1000 },
+          "1": open("5000000000000", "5000000000", 1000),
+          "2": open("150000000000", "0", 939),
+          "6": { ...open("1.5", "0", 1000) },
+          "13": { price: "1", publishTime: 1000, marketOpen: true },
+          "1435": { ...open("41234000000", "206170000", 1000), marketOpen: false },
         },
       },
       1000 + 60
     );
-    expect([...prices.entries()]).toEqual([[TSLA, 41_234_000_000n]]);
-    expect([...confidence.entries()]).toEqual([[TSLA, 41_234_000n]]);
-    expect(priceOf(token("TSLA"), prices)).toBe(41_234_000_000n);
-    expect(confidenceOf(token("TSLA"), confidence)).toBe(41_234_000n);
-    expect(priceOf(token("BTC"), prices)).toBeNull();
-    expect(confidenceOf(token("BTC"), confidence)).toBeNull();
+    expect([...prices.entries()]).toEqual([["1", 5_000_000_000_000n]]);
+    expect([...confidence.entries()]).toEqual([["1", 5_000_000_000n]]);
+    expect([...closed]).toEqual(["1435"]);
+    expect(priceOf(token("BTC"), prices)).toBe(5_000_000_000_000n);
+    expect(priceOf(token("BSC_BTCB"), prices)).toBe(5_000_000_000_000n);
+    expect(confidenceOf(token("BTC"), confidence)).toBe(5_000_000_000n);
+    expect(priceOf(token("TSLA"), prices)).toBeNull();
+    expect(confidenceOf(token("ETH"), confidence)).toBeNull();
+    expect(isMarketClosed(token("TSLA"), closed)).toBe(true);
+    expect(isMarketClosed(token("ETH"), closed)).toBe(false);
+    expect(isMarketClosed(token("USDT"), closed)).toBe(false);
   });
 
   it("prices dollars at exactly one, with no band", () => {
