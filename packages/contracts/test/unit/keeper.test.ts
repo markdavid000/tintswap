@@ -4,7 +4,7 @@ import { parseUnits } from "viem";
 import { PRICE } from "../fixtures.js";
 import { now } from "../helpers.js";
 import { runKeeper } from "../../scripts/keeper-run.js";
-import { readProUpdate } from "../../scripts/pyth-pro.js";
+import { appPriceFetcher, readUpdates } from "../../scripts/app-prices.js";
 import {
   balance,
   BTC_FEED,
@@ -16,7 +16,7 @@ import {
   setupJobs,
   sorted,
 } from "../jobs.js";
-import { freshTime, pythUpdate } from "../helpers.js";
+import { freshTime, signedUpdate } from "../helpers.js";
 
 void describe("the keeper", async () => {
   const s = await setupJobs();
@@ -30,9 +30,16 @@ void describe("the keeper", async () => {
   let usd = "50000";
   const finalized: bigint[][] = [];
   const deps = {
-    fetchUpdate: async (feeds: readonly number[]) => {
+    fetchUpdates: async (feeds: readonly number[]) => {
       asked.push([...feeds]);
-      return pythUpdate(BTC_FEED, PRICE(usd), -8, await freshTime(env));
+      return [
+        await signedUpdate(
+          env,
+          s.prices,
+          [{ feedId: BTC_FEED, price: PRICE(usd) }],
+          await freshTime(env)
+        ),
+      ];
     },
     finalizeProofs: async (ids: readonly bigint[]) => {
       finalized.push([...ids]);
@@ -40,7 +47,6 @@ void describe("the keeper", async () => {
     },
   };
   const targets = {
-    pool: s.pool.address,
     plans: s.plans.address,
     limitOrders: s.orders.address,
     proofs: s.proofs.address,
@@ -107,7 +113,7 @@ void describe("the keeper", async () => {
     );
     const failing = {
       ...deps,
-      fetchUpdate: () => Promise.reject(new Error("price service down")),
+      fetchUpdates: () => Promise.reject(new Error("price service down")),
     };
     const report = await runKeeper(publicClient, keeper, targets, failing);
     assert.equal(report.failures.length, 1);
@@ -145,9 +151,24 @@ void describe("the keeper", async () => {
     assert.deepEqual(finalized.at(-1), [1n]);
   });
 
-  void it("reads a Pyth Pro update and refuses a reply without one", () => {
-    assert.equal(readProUpdate({ evm: { data: "abcd" } }), "0xabcd");
-    assert.throws(() => readProUpdate({ evm: { data: "zz" } }));
-    assert.throws(() => readProUpdate({}));
+  void it("reads signed updates from the app and refuses a reply without one", () => {
+    assert.deepEqual(readUpdates({ updates: ["0xabcd"] }), ["0xabcd"]);
+    assert.throws(() => readUpdates({ updates: ["zz"] }), /unreadable/);
+    assert.throws(() => readUpdates({ updates: [] }), /no updates/);
+    assert.throws(() => readUpdates({}), /no updates/);
+  });
+
+  void it("asks the app's price route for the wanted feeds and reports a refusal", async () => {
+    const urls: string[] = [];
+    const answer = (status: number, body: unknown) =>
+      Promise.resolve(new Response(JSON.stringify(body), { status }));
+    const ok = appPriceFetcher("https://app.example/", (url) => {
+      urls.push(url);
+      return answer(200, { prices: {}, updates: ["0x01"] });
+    });
+    assert.deepEqual(await ok([1, 2]), ["0x01"]);
+    assert.deepEqual(urls, ["https://app.example/api/prices?ids=1,2"]);
+    const refused = appPriceFetcher("https://app.example", () => answer(502, {}));
+    await assert.rejects(refused([1]), /answered 502/);
   });
 });

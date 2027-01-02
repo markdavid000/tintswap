@@ -96,12 +96,12 @@ contract TintPlans is
         PoolJobs.Pair memory pair = PoolJobs.Pair(plan.tokenA, plan.tokenB);
         euint64 spend = FHE.min(plan.amountPerRun, plan.budgetLeft);
         euint64 left = FHE.sub(plan.budgetLeft, spend);
-        uint256 change = PoolJobs.refreshPrices($.pool, priceUpdates, msg.value);
+        PoolJobs.refreshPrices($.pool, priceUpdates);
         (euint64 back, euint64 outA, euint64 outB) = PoolJobs.swapSide($.pool, pair, plan.sellsA, spend);
         plan.budgetLeft = _keep(FHE.add(left, back), plan.owner);
         (euint64 paidA, euint64 paidB) = PoolJobs.payBoth(pair, plan.owner, outA, outB);
         emit PlanRan(planId, msg.sender, plan.nextRunAt, paidA, paidB);
-        _refund(change);
+        _refund(msg.value);
     }
 
     function cancel(uint256 planId) external nonReentrant {
@@ -146,7 +146,7 @@ contract TintPlans is
     }
 
     function version() external pure returns (string memory) {
-        return "2.0.0";
+        return "2.1.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {

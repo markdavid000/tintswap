@@ -16,22 +16,22 @@ TintSwap is a confidential trading hub. Balances and amounts are encrypted in th
 
 ## Features
 
-| Feature                       | What you can do                                                                                                                                                         |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Faucet                        | Claim 14 test tokens (dollars, crypto, metals, currencies, stocks), visible or already hidden, once a day per token. A one time drip of test BNB covers the first fees. |
-| Test account                  | "Try without a wallet" makes a throwaway account that lives only in this browser and gets free test BNB, so judges can try everything without MetaMask.                 |
-| Shield and unshield           | Turn visible tokens into hidden ERC-7984 tokens and back. BNB shields straight from plain BNB.                                                                          |
-| Hidden swaps                  | Swap between hidden tokens at Pyth Pro prices with a 0.3% fee. Amounts, direction and whether the swap filled are hidden. A refund looks exactly like a fill.           |
-| Private send                  | Send hidden tokens to any wallet. Only you and the recipient can reveal the amount.                                                                                     |
-| Limit orders                  | Place an order with a hidden amount, hidden limit price and hidden direction, for 1, 3 or 7 days. A keeper tries open orders; a try looks the same filled or not.       |
-| Scheduled buys                | Buy on a schedule with a hidden total, hidden amount per buy and hidden direction.                                                                                      |
-| Balance proofs                | Prove you hold at least an amount of a hidden token and share a link. Anyone with the link sees yes or no, never the balance.                                           |
-| Sharing                       | Let an accountant's wallet reveal your hidden values for 1 day, 30 days or 1 year, and remove it any time.                                                              |
-| Portfolio                     | Every token you hold, visible and hidden, plus the full wallet history on BNB Chain testnet (not only TintSwap), with a details window per entry.                       |
-| BNB Chain official token pool | BNB Chain's own testnet tokens (USDT, USDC, BTCB, ETH, DAI, BUSD, XRP) get hidden versions and their own swap pool.                                                     |
-| Statements                    | Download your activity as a spreadsheet file, built in your browser. Nothing is uploaded.                                                                               |
-| What others see               | Your view next to what anyone reading the chain sees, for your own wallet.                                                                                              |
-| For builders                  | Every address, the ABIs, a token list and code samples at [/developers](https://tintswap.vercel.app/developers).                                                        |
+| Feature                       | What you can do                                                                                                                                                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Faucet                        | Claim 14 test tokens (dollars, crypto, metals, currencies, stocks), visible or already hidden, once a day per token. A one time drip of test BNB covers the first fees.                                          |
+| Test account                  | "Try without a wallet" makes a throwaway account that lives only in this browser and gets free test BNB, so judges can try everything without MetaMask.                                                          |
+| Shield and unshield           | Turn visible tokens into hidden ERC-7984 tokens and back. BNB shields straight from plain BNB.                                                                                                                   |
+| Hidden swaps                  | Swap between hidden tokens at Chainlink prices (signed by the TintSwap server, checked on chain) with a 0.3% fee. Amounts, direction and whether the swap filled are hidden. A refund looks exactly like a fill. |
+| Private send                  | Send hidden tokens to any wallet. Only you and the recipient can reveal the amount.                                                                                                                              |
+| Limit orders                  | Place an order with a hidden amount, hidden limit price and hidden direction, for 1, 3 or 7 days. A keeper tries open orders; a try looks the same filled or not.                                                |
+| Scheduled buys                | Buy on a schedule with a hidden total, hidden amount per buy and hidden direction.                                                                                                                               |
+| Balance proofs                | Prove you hold at least an amount of a hidden token and share a link. Anyone with the link sees yes or no, never the balance.                                                                                    |
+| Sharing                       | Let an accountant's wallet reveal your hidden values for 1 day, 30 days or 1 year, and remove it any time.                                                                                                       |
+| Portfolio                     | Every token you hold, visible and hidden, plus the full wallet history on BNB Chain testnet (not only TintSwap), with a details window per entry.                                                                |
+| BNB Chain official token pool | BNB Chain's own testnet tokens (USDT, USDC, BTCB, ETH, DAI, BUSD, XRP) get hidden versions and their own swap pool.                                                                                              |
+| Statements                    | Download your activity as a spreadsheet file, built in your browser. Nothing is uploaded.                                                                                                                        |
+| What others see               | Your view next to what anyone reading the chain sees, for your own wallet.                                                                                                                                       |
+| For builders                  | Every address, the ABIs, a token list and code samples at [/developers](https://tintswap.vercel.app/developers).                                                                                                 |
 
 ## Who can see what
 
@@ -62,7 +62,7 @@ Check the swap claim yourself: `packages/contracts/test/unit/pool.test.ts`, "lea
 │ Zama SDK, loaded after connect       │                │ TintLimitOrders, TintPlans           │
 │   encrypts amounts with a proof      │                │ TintProofs                           │
 │   reveals your own values            │                │ ConfidentialToken (ERC-7984) x 21    │
-│                                      │     events     │ TintPrices ──► Pyth Pro              │
+│                                      │     events     │ TintPrices ◄── signed Chainlink      │
 │ test account connector (optional)    │◄───────────────┤ TintFaucet, BnbShield                │
 └───────────────┬──────────────────────┘                └──────────────────┬───────────────────┘
                 │ reveal permit                                             │ FHE operations
@@ -71,7 +71,7 @@ Check the swap claim yourself: `packages/contracts/test/unit/pool.test.ts`, "lea
         │ Zama relayer / KMS │◄─────────────────────────────────┤ Zama coprocessor     │
         └────────────────────┘                                  └──────────────────────┘
 
- Server routes on Vercel: /api/prices (Pyth Pro), /api/fee-drip (test BNB), /api/proofs (finishes proofs),
+ Server routes on Vercel: /api/prices (Chainlink, signed), /api/fee-drip (test BNB), /api/proofs (finishes proofs),
  /api/wallet-history (NodeReal). GitHub Actions: keeper every 30 minutes (runs buys, tries orders), hourly top-up.
 ```
 
@@ -107,7 +107,7 @@ cp apps/web/.env.example apps/web/.env.local
 pnpm dev
 ```
 
-Open http://localhost:3000. The app reads the BSC testnet contracts. Fill `.env.local` with your own free keys: `PYTH_API_KEY` is needed for live prices; without `RELAYER_MNEMONIC` the test BNB drip and the proof checker are unavailable; without `NODEREAL_API_KEY` the portfolio shows TintSwap's own activity only.
+Open http://localhost:3000. The app reads the BSC testnet contracts. Fill `.env.local` with your own free keys: `PRICE_SIGNER_PRIVATE_KEY` (a fresh key from `pnpm --filter @tintswap/contracts wallet:price-signer`, never funded) is needed for swaps, plans and limit orders, display prices need no key; `PYTH_API_KEY` is only used by the price chart; without `RELAYER_MNEMONIC` the test BNB drip and the proof checker are unavailable; without `NODEREAL_API_KEY` the portfolio shows TintSwap's own activity only.
 
 Contracts:
 
@@ -143,7 +143,7 @@ pnpm --filter @tintswap/contracts deploy:local   # everything on a local node
 1. External audit by a firm with FHEVM experience, covering these contracts and OpenZeppelin confidential contracts 0.5.3.
 2. Fresh prices in the swap (a few seconds old) or bid and ask pricing per leg, to close oracle latency.
 3. Ownership behind a multisig and a timelock for upgrades, price sources and withdrawals, with a separate pause role.
-4. Pyth feeds for every token, stablecoins included.
+4. Chainlink main-network feeds for every live token, signed by the TintSwap server; test USDT, test USDC and BUSD stay at $1.
 5. HCU limits and gas checked on BSC mainnet with the production Zama coprocessor configuration.
 6. A public per swap or per block limit so one bad price cannot drain a reserve.
 7. No faucet or test tokens: real tokens and their official wrappers.
@@ -157,7 +157,7 @@ pnpm --filter @tintswap/contracts deploy:local   # everything on a local node
 | Language        | TypeScript, strict                                            |
 | Styling         | Tailwind CSS v4, shadcn/ui                                    |
 | Confidentiality | Zama Protocol (FHEVM), ERC-7984 confidential tokens           |
-| Prices          | Pyth Pro                                                      |
+| Prices          | Chainlink data feeds, signed by the TintSwap server           |
 | Network         | BNB Smart Chain testnet (chain id 97)                         |
 | Tests           | Vitest, Testing Library; Hardhat with the FHEVM mock          |
 | Quality         | ESLint with architecture boundaries, Prettier, knip, gitleaks |

@@ -1,7 +1,16 @@
-import { concat, type Hex, hexToBigInt, toHex } from "viem";
+import type { Hex, LocalAccount } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { encodePriceUpdate, priceBatchTypes, priceDomain } from "../exports/signed-prices.js";
 import type { Env } from "./fixtures.js";
 
 export const ZERO = "0x0000000000000000000000000000000000000000" as const;
+
+export const PRICE_SIGNER = privateKeyToAccount(
+  "0x1111111111111111111111111111111111111111111111111111111111111111"
+);
+export const OTHER_SIGNER = privateKeyToAccount(
+  "0x2222222222222222222222222222222222222222222222222222222222222222"
+);
 
 export async function now(env: Env) {
   return BigInt(await env.networkHelpers.time.latest());
@@ -12,60 +21,75 @@ export async function freshTime(env: Env) {
   return now(env);
 }
 
-export const PYTH_SIGNER = "0x00000000000000000000000000000000000051a1" as const;
-
-export async function deployPricesWith(env: Env, oracle: Hex) {
+export async function deployPrices(env: Env, signer: Hex = PRICE_SIGNER.address) {
   const proxy = await env.api.deployProxy("TintPrices", [env.owner.account.address], {
     kind: "uups",
-    constructorArgs: [oracle],
   });
-  return env.viem.getContractAt("TintPrices", proxy.address);
+  const prices = await env.viem.getContractAt("TintPrices", proxy.address);
+  await prices.write.initializeSignedPrices([signer]);
+  return { prices };
 }
 
-export async function deployPrices(env: Env, pythFee = 1n) {
-  const pyth = await env.viem.deployContract("PythProMock", [pythFee, PYTH_SIGNER]);
-  return { pyth, prices: await deployPricesWith(env, pyth.address) };
+export interface FeedSettings {
+  maxAge?: bigint;
+  spreadBps?: number;
+  maxMoveBps?: number;
+  maxSourceAge?: number;
 }
 
-export function feedId(id: number): Hex {
-  return toHex(id, { size: 32 });
+type PricesContract = Awaited<ReturnType<typeof deployPrices>>["prices"];
+
+export async function setSigned(
+  prices: PricesContract,
+  token: Hex,
+  feedId: number,
+  settings: FeedSettings = {}
+) {
+  await prices.write.setSignedSource([
+    token,
+    feedId,
+    settings.maxAge ?? 60n,
+    settings.spreadBps ?? 1,
+    settings.maxMoveBps ?? 5000,
+    settings.maxSourceAge ?? 3600,
+  ]);
 }
 
-export function proPayload(
-  feeds: readonly { id: Hex; price: bigint; expo: number; conf?: bigint }[],
-  publishTime: bigint
-): Hex {
-  const parts: Hex[] = [
-    "0x93c7d375",
-    toHex(publishTime * 1_000_000n, { size: 8 }),
-    "0x03",
-    toHex(feeds.length, { size: 1 }),
-  ];
-  for (const feed of feeds) {
-    parts.push(
-      toHex(hexToBigInt(feed.id), { size: 4 }),
-      "0x03",
-      "0x00",
-      toHex(BigInt.asUintN(64, feed.price), { size: 8 }),
-      "0x04",
-      toHex(BigInt.asUintN(16, BigInt(feed.expo)), { size: 2 }),
-      "0x05",
-      toHex(feed.conf ?? 0n, { size: 8 })
-    );
-  }
-  return concat(parts);
+export interface PriceEntry {
+  feedId: number;
+  price: bigint;
+  sourceTime?: bigint;
 }
 
-export function signed(payload: Hex, signer: Hex = PYTH_SIGNER): Hex {
-  return concat([signer, payload]);
+export interface SignOptions {
+  account?: LocalAccount;
+  chainId?: number;
+  verifyingContract?: Hex;
 }
 
-export function pythUpdate(
-  id: Hex,
-  price: bigint,
-  expo: number,
+export async function signedUpdate(
+  env: Env,
+  prices: { address: Hex },
+  entries: readonly PriceEntry[],
   publishTime: bigint,
-  conf = 0n
-): Hex {
-  return signed(proPayload([{ id, price, expo, conf }], publishTime));
+  options: SignOptions = {}
+): Promise<Hex> {
+  const account = options.account ?? PRICE_SIGNER;
+  const chainId = options.chainId ?? (await (await env.viem.getPublicClient()).getChainId());
+  const full = entries.map((entry) => ({
+    feedId: entry.feedId,
+    price: entry.price,
+    sourceTime: entry.sourceTime ?? publishTime,
+  }));
+  const signature = await account.signTypedData({
+    domain: priceDomain(chainId, options.verifyingContract ?? prices.address),
+    types: priceBatchTypes,
+    primaryType: "PriceBatch",
+    message: { publishTime, entries: full },
+  });
+  return encodePriceUpdate(publishTime, full, signature);
+}
+
+export function spreadFor(price: bigint, conf: bigint): number {
+  return conf === 0n ? 1 : Number((conf * 10_000n) / price);
 }

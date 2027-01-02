@@ -13,16 +13,8 @@ library PoolJobs {
         address tokenB;
     }
 
-    function refreshPrices(
-        ITintSwapPool pool,
-        bytes[] calldata updates,
-        uint256 paid
-    ) internal returns (uint256 change) {
-        ITintPrices prices = ITintPrices(pool.prices());
-        uint256 fee = updates.length == 0 ? 0 : prices.pythUpdateFee(updates);
-        if (paid < fee) revert ITintJobs.UpdateFeeTooLow(paid, fee);
-        if (fee != 0) prices.updatePyth{value: fee}(updates);
-        change = paid - fee;
+    function refreshPrices(ITintSwapPool pool, bytes[] calldata updates) internal {
+        if (updates.length != 0) ITintPrices(pool.prices()).updatePrices(updates);
     }
 
     function deposit(

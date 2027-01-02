@@ -6,9 +6,9 @@ import { deploymentFile } from "../config/networks.js";
 type Address = `0x${string}`;
 type Deployment = { limitOrders: Address };
 
-const LIMIT_ORDERS_VERSION = "2.1.0";
+const LIMIT_ORDERS_VERSION = "2.2.0";
 const REQUIRED_POOL_VERSION = "1.3.0";
-const REQUIRED_PRICES_VERSION = "1.3.0";
+const REQUIRED_PRICES_VERSION = "1.4.0";
 
 const connection = await hre.network.create();
 const api = await upgrades(hre, connection);

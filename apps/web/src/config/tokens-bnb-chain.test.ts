@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BNB_POOL_ADDRESS } from "./bnb-chain-deployment.testing";
 import { OFFICIAL_FAUCET_URL } from "./chain";
-import { SWAP_POOLS, appTokens, faucetHref, findToken, listedTokens, pythPriceIds } from "./tokens";
+import { SWAP_POOLS, appTokens, faucetHref, findToken, listedTokens, signedFeeds } from "./tokens";
 
 vi.mock("@tintswap/contracts", async (importOriginal) => {
   const { withBnbChainDeployment } = await import("./bnb-chain-deployment.testing");
@@ -70,12 +70,12 @@ describe("BNB Chain tokens", () => {
   it("names each live price feed once, even when two tokens share it", () => {
     const btc = findToken("BTC");
     const btcb = findToken("BSC_BTCB");
-    if (btc?.price.kind !== "pyth" || btcb?.price.kind !== "pyth")
+    if (btc?.price.kind !== "signed" || btcb?.price.kind !== "signed")
       throw new Error("Feeds missing.");
-    const shared = btc.price.priceId;
-    expect(btcb.price.priceId).toBe(shared);
-    expect(pythPriceIds.filter((id) => id === shared)).toHaveLength(1);
-    expect(new Set(pythPriceIds).size).toBe(pythPriceIds.length);
+    const shared = btc.price.feedId;
+    expect(btcb.price.feedId).toBe(shared);
+    expect(signedFeeds.filter((feed) => feed.feedId === shared)).toHaveLength(1);
+    expect(new Set(signedFeeds.map((feed) => feed.feedId)).size).toBe(signedFeeds.length);
   });
 
   it("lists only the official tokens the BNB Chain faucet actually hands out", () => {

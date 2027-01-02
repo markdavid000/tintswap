@@ -1,21 +1,42 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import {
+  decodeAbiParameters,
+  encodeFunctionData,
+  type Hex,
+  keccak256,
+  parseEventLogs,
+  toHex,
+} from "viem";
+import { encodePriceUpdate } from "../../exports/signed-prices.js";
 import { connect, PRICE } from "../fixtures.js";
-import { concat, type Hex, toHex } from "viem";
 import {
   deployPrices,
-  deployPricesWith,
-  feedId,
   now,
-  proPayload,
-  pythUpdate,
-  signed,
+  OTHER_SIGNER,
+  PRICE_SIGNER,
+  setSigned,
+  signedUpdate,
   ZERO,
 } from "../helpers.js";
 
-const TSLA_CORE = "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1" as const;
-
-const TSLA = feedId(1435);
+const TSLA = 1435;
+const BTC = 1;
+const ETH = 2;
+const UNSET = 99;
+const REPLAY = 50;
+const UPDATE_LAYOUT = [
+  { type: "uint64" },
+  {
+    type: "tuple[]",
+    components: [
+      { name: "feedId", type: "uint32" },
+      { name: "price", type: "int64" },
+      { name: "sourceTime", type: "uint64" },
+    ],
+  },
+  { type: "bytes" },
+] as const;
 const TOKEN_A = "0x00000000000000000000000000000000000000a1" as const;
 const TOKEN_B = "0x00000000000000000000000000000000000000b2" as const;
 const TOKEN_C = "0x00000000000000000000000000000000000000c3" as const;
@@ -24,48 +45,55 @@ const TOKEN_E = "0x00000000000000000000000000000000000000e5" as const;
 
 void describe("TintPrices", async () => {
   const env = await connect();
-  const { pyth, prices } = await deployPrices(env);
+  const { prices } = await deployPrices(env);
   const { assertions } = env.viem;
+  const publicClient = await env.viem.getPublicClient();
 
-  void it("returns a fixed price as fresh", async () => {
+  const push = async (
+    entries: { feedId: number; price: bigint; sourceTime?: bigint }[],
+    at: bigint
+  ) => prices.write.updatePrices([[await signedUpdate(env, prices, entries, at)]]);
+
+  void it("returns a fixed price as fresh, with no confidence band", async () => {
     await prices.write.setFixedSource([TOKEN_A, PRICE("1")]);
     const [price, updatedAt] = await prices.read.priceOf([TOKEN_A]);
     assert.equal(price, PRICE("1"));
     assert.equal(updatedAt, await now(env));
-  });
-
-  void it("quotes a fixed price with no confidence band, as fresh", async () => {
-    await prices.write.setFixedSource([TOKEN_A, PRICE("1")]);
     assert.deepEqual(await prices.read.quoteOf([TOKEN_A]), [PRICE("1"), 0n, await now(env)]);
   });
 
-  void it("quotes a Pyth price with its confidence and publish time, both in price units", async () => {
-    const id = feedId(1436);
-    await prices.write.setPythSource([TOKEN_D, id, 60n]);
+  void it("quotes a signed price with the owner's spread as its confidence, until it is too old", async () => {
+    await setSigned(prices, TOKEN_C, TSLA, { spreadBps: 50, maxAge: 60n });
     await assertions.revertWithCustomErrorWithArgs(
-      prices.read.quoteOf([TOKEN_D]),
+      prices.read.priceOf([TOKEN_C]),
       prices,
       "PriceUnavailable",
-      [TOKEN_D]
+      [TOKEN_C]
     );
     const t = await now(env);
-    const update = pythUpdate(id, 41_234_000n, -5, t, 41_234n);
-    await prices.write.updatePyth([[update]], {
-      value: await prices.read.pythUpdateFee([[update]]),
-    });
-    assert.deepEqual(await prices.read.quoteOf([TOKEN_D]), [PRICE("412.34"), PRICE("0.41234"), t]);
-    const large = pythUpdate(id, 4n, 2, t + 1n, 0n);
-    await prices.write.updatePyth([[large]], { value: await prices.read.pythUpdateFee([[large]]) });
-    assert.deepEqual(await prices.read.quoteOf([TOKEN_D]), [PRICE("400"), 0n, t + 1n]);
-    const fine = pythUpdate(id, 412_340_000_000n, -12, t + 2n, 1n);
-    await prices.write.updatePyth([[fine]], { value: await prices.read.pythUpdateFee([[fine]]) });
-    assert.deepEqual(await prices.read.quoteOf([TOKEN_D]), [PRICE("0.41234"), 0n, t + 2n]);
-    await env.networkHelpers.time.increaseTo(t + 2n + 61n);
+    await assertions.emitWithArgs(
+      push([{ feedId: TSLA, price: PRICE("412.34"), sourceTime: t - 100n }], t),
+      prices,
+      "PriceStored",
+      [TSLA, PRICE("412.34"), -8, t]
+    );
+    assert.deepEqual(await prices.read.quoteOf([TOKEN_C]), [
+      PRICE("412.34"),
+      (PRICE("412.34") * 50n) / 10_000n,
+      t,
+    ]);
+    assert.deepEqual(await prices.read.priceOf([TOKEN_C]), [PRICE("412.34"), t]);
+    assert.equal(await prices.read.currentPrice([TOKEN_C]), PRICE("412.34"));
+    const stored = await prices.read.storedPrice([TSLA]);
+    assert.equal(stored.exponent, -8);
+    await env.networkHelpers.time.increaseTo(t + 60n);
+    assert.equal(await prices.read.currentPrice([TOKEN_C]), PRICE("412.34"));
+    await env.networkHelpers.time.increaseTo(t + 61n);
     await assertions.revertWithCustomErrorWithArgs(
-      prices.read.quoteOf([TOKEN_D]),
+      prices.read.quoteOf([TOKEN_C]),
       prices,
       "PriceUnavailable",
-      [TOKEN_D]
+      [TOKEN_C]
     );
     await assertions.revertWithCustomErrorWithArgs(
       prices.read.quoteOf([TOKEN_E]),
@@ -73,109 +101,274 @@ void describe("TintPrices", async () => {
       "NoSource",
       [TOKEN_E]
     );
-    await prices.write.removeSource([TOKEN_D]);
   });
 
-  void it("uses a fresh, confident Pyth price and refuses one that is stale, unsure or missing", async () => {
-    await prices.write.setPythSource([TOKEN_C, TSLA, 60n]);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_C]),
+  void it("accepts signed updates through the old Pyth name for free and refuses any payment", async () => {
+    await setSigned(prices, TOKEN_D, ETH);
+    const update = await signedUpdate(
+      env,
       prices,
-      "PriceUnavailable",
-      [TOKEN_C]
+      [{ feedId: ETH, price: PRICE("1500") }],
+      await now(env)
     );
-
-    const t = await now(env);
-    const update = pythUpdate(TSLA, 41_234_000n, -5, t);
-    const fee = await prices.read.pythUpdateFee([[update]]);
+    assert.equal(await prices.read.pythUpdateFee([[update]]), 0n);
     await assertions.revertWithCustomErrorWithArgs(
-      prices.write.updatePyth([[update]], { value: fee + 1n }),
+      prices.write.updatePyth([[update]], { value: 1n }),
       prices,
       "WrongUpdateFee",
-      [fee + 1n, fee]
+      [1n, 0n]
     );
-    await prices.write.updatePyth([[update]], { value: fee });
-    const [price, updatedAt] = await prices.read.priceOf([TOKEN_C]);
-    assert.equal(price, PRICE("412.34"));
-    assert.equal(updatedAt, t);
-    assert.equal(await prices.read.currentPrice([TOKEN_C]), PRICE("412.34"));
+    await prices.write.updatePyth([[update]]);
+    assert.equal(await prices.read.currentPrice([TOKEN_D]), PRICE("1500"));
+  });
 
-    const unsure = pythUpdate(TSLA, 41_234_000n, -5, t + 1n, 412_341n);
-    await prices.write.updatePyth([[unsure]], { value: fee });
+  void it("refuses a batch signed by another key, for another chain or for another contract", async () => {
+    await setSigned(prices, TOKEN_B, BTC);
+    const t = await now(env);
+    const entries = [{ feedId: BTC, price: PRICE("50000") }];
+    const wrongKey = await signedUpdate(env, prices, entries, t, { account: OTHER_SIGNER });
     await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_C]),
+      prices.write.updatePrices([[wrongKey]]),
       prices,
-      "PriceUnavailable",
-      [TOKEN_C]
+      "BadPriceSigner",
+      [OTHER_SIGNER.address]
     );
-    const sure = pythUpdate(TSLA, 41_234_000n, -5, t + 2n, 412_340n);
-    await prices.write.updatePyth([[sure]], { value: fee });
-    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("412.34"));
-
-    const older = pythUpdate(TSLA, 30_000_000n, -5, t);
-    await prices.write.updatePyth([[older]], { value: fee });
-    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("412.34"));
-
-    await env.networkHelpers.time.increaseTo(t + 2n + 60n);
-    assert.equal((await prices.read.priceOf([TOKEN_C]))[0], PRICE("412.34"));
-    await env.networkHelpers.time.increaseTo(t + 2n + 61n);
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_C]),
-      prices,
-      "PriceUnavailable",
-      [TOKEN_C]
+    for (const options of [{ chainId: 56 }, { verifyingContract: TOKEN_A as Hex }]) {
+      const elsewhere = await signedUpdate(env, prices, entries, t, options);
+      await assertions.revertWithCustomError(
+        prices.write.updatePrices([[elsewhere]]),
+        prices,
+        "BadPriceSigner"
+      );
+    }
+    const good = await signedUpdate(env, prices, entries, t);
+    const [, , signature] = decodeAbiParameters(UPDATE_LAYOUT, `0x${good.slice(10)}`);
+    const tampered = encodePriceUpdate(
+      t,
+      [{ feedId: BTC, price: PRICE("1"), sourceTime: t }],
+      signature
     );
-
-    const negative = pythUpdate(TSLA, -1n, -5, await now(env));
-    await prices.write.updatePyth([[negative]], { value: fee });
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_C]),
+    await assertions.revertWithCustomError(
+      prices.write.updatePrices([[tampered]]),
       prices,
-      "PriceUnavailable",
-      [TOKEN_C]
+      "BadPriceSigner"
     );
   });
 
-  void it("scales Pyth prices with large exponents", async () => {
-    const id = feedId(170);
-    await prices.write.setPythSource([TOKEN_A, id, 60n]);
-    const update = pythUpdate(id, 2n, 2, await now(env));
-    await prices.write.updatePyth([[update]], {
-      value: await prices.read.pythUpdateFee([[update]]),
-    });
-    assert.equal((await prices.read.priceOf([TOKEN_A]))[0], PRICE("200"));
-    const tiny = pythUpdate(id, 5n, -12, (await now(env)) + 1n);
-    await prices.write.updatePyth([[tiny]], { value: await prices.read.pythUpdateFee([[tiny]]) });
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([TOKEN_A]),
-      prices,
-      "InvalidPrice",
-      [TOKEN_A]
-    );
-    for (const [expo, offset] of [
-      [11, 2n],
-      [-45, 3n],
-    ] as const) {
-      const extreme = pythUpdate(id, 5n, expo, (await now(env)) + offset);
-      await prices.write.updatePyth([[extreme]], {
-        value: await prices.read.pythUpdateFee([[extreme]]),
-      });
-      await assertions.revertWithCustomErrorWithArgs(
-        prices.read.priceOf([TOKEN_A]),
+  void it("refuses updates that are not signed batches", async () => {
+    for (const update of ["0x", "0x5449", "0x00000000aa"] as const) {
+      await assertions.revertWithCustomError(
+        prices.write.updatePrices([[update]]),
         prices,
-        "InvalidPrice",
-        [TOKEN_A]
+        "UnreadableUpdate"
       );
     }
   });
 
-  void it("rejects bad settings and non-owners", async () => {
-    await assertions.revertWithCustomErrorWithArgs(
-      prices.read.priceOf([ZERO]),
+  void it("refuses a publish time more than five seconds ahead of the block", async () => {
+    await setSigned(prices, TOKEN_B, BTC);
+    const next = (await now(env)) + 10n;
+    const ahead = await signedUpdate(
+      env,
       prices,
-      "NoSource",
-      [ZERO]
+      [{ feedId: BTC, price: PRICE("50000") }],
+      next + 6n
     );
+    await env.networkHelpers.time.setNextBlockTimestamp(next);
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.write.updatePrices([[ahead]]),
+      prices,
+      "FuturePrice",
+      [next + 6n, next]
+    );
+    const edge = await signedUpdate(
+      env,
+      prices,
+      [{ feedId: BTC, price: PRICE("50000") }],
+      next + 6n
+    );
+    await env.networkHelpers.time.setNextBlockTimestamp(next + 1n);
+    await prices.write.updatePrices([[edge]]);
+    assert.equal((await prices.read.storedPrice([BTC])).publishTime, next + 6n);
+  });
+
+  void it("refuses a Chainlink round older than the feed allows or newer than the batch", async () => {
+    await setSigned(prices, TOKEN_E, 7, { maxSourceAge: 1800 });
+    const t = await now(env);
+    await assertions.revertWithCustomErrorWithArgs(
+      push([{ feedId: 7, price: PRICE("1"), sourceTime: t - 1801n }], t),
+      prices,
+      "StaleSource",
+      [7, t - 1801n, t]
+    );
+    await assertions.revertWithCustomErrorWithArgs(
+      push([{ feedId: 7, price: PRICE("1"), sourceTime: t + 1n }], t),
+      prices,
+      "StaleSource",
+      [7, t + 1n, t]
+    );
+    await push([{ feedId: 7, price: PRICE("1"), sourceTime: t - 1800n }], t);
+    assert.equal(await prices.read.currentPrice([TOKEN_E]), PRICE("1"));
+  });
+
+  void it("refuses a feed it does not know and a price that is not positive", async () => {
+    const t = await now(env);
+    await assertions.revertWithCustomErrorWithArgs(
+      push([{ feedId: UNSET, price: PRICE("1") }], t),
+      prices,
+      "InvalidFeedId",
+      [UNSET]
+    );
+    await setSigned(prices, TOKEN_E, 8);
+    for (const price of [0n, -1n]) {
+      await assertions.revertWithCustomErrorWithArgs(
+        push([{ feedId: 8, price }], t),
+        prices,
+        "InvalidFeedPrice",
+        [8, price]
+      );
+    }
+  });
+
+  void it("caps how far one update may move a recent price, and lifts the cap after ten minutes", async () => {
+    await setSigned(prices, TOKEN_A, 20, { maxMoveBps: 300, maxSourceAge: 172_800 });
+    const t = await now(env);
+    await push([{ feedId: 20, price: PRICE("100") }], t);
+    await assertions.revertWithCustomErrorWithArgs(
+      push([{ feedId: 20, price: PRICE("103.01") }], t + 1n),
+      prices,
+      "PriceMoveTooLarge",
+      [20, PRICE("100"), PRICE("103.01")]
+    );
+    await assertions.revertWithCustomErrorWithArgs(
+      push([{ feedId: 20, price: PRICE("96.99") }], t + 1n),
+      prices,
+      "PriceMoveTooLarge",
+      [20, PRICE("100"), PRICE("96.99")]
+    );
+    await push([{ feedId: 20, price: PRICE("103") }], t + 1n);
+    await push([{ feedId: 20, price: PRICE("99.91") }], t + 2n);
+    await env.networkHelpers.time.increaseTo(t + 2n + 601n);
+    const later = await now(env);
+    await push([{ feedId: 20, price: PRICE("200") }], later);
+    assert.equal((await prices.read.storedPrice([20])).price, PRICE("200"));
+  });
+
+  void it("ignores a batch no newer than the stored price, so old batches cannot be replayed", async () => {
+    await setSigned(prices, TOKEN_B, REPLAY);
+    const t = await now(env);
+    const first = await signedUpdate(env, prices, [{ feedId: REPLAY, price: PRICE("50000") }], t);
+    const second = await signedUpdate(
+      env,
+      prices,
+      [{ feedId: REPLAY, price: PRICE("50100") }],
+      t + 1n
+    );
+    await prices.write.updatePrices([[second]]);
+    const replay = await prices.write.updatePrices([[first, second]]);
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: replay });
+    assert.equal(
+      parseEventLogs({ abi: prices.abi, logs: receipt.logs, eventName: "PriceStored" }).length,
+      0
+    );
+    assert.equal((await prices.read.storedPrice([REPLAY])).price, PRICE("50100"));
+    assert.equal((await prices.read.storedPrice([REPLAY])).publishTime, t + 1n);
+  });
+
+  void it("stores every feed of one batch, prices two tokens from one feed and stores a repeated feed once", async () => {
+    await setSigned(prices, TOKEN_A, 30);
+    await setSigned(prices, TOKEN_B, 30);
+    await setSigned(prices, TOKEN_C, 31);
+    const t = await now(env);
+    const hash = await push(
+      [
+        { feedId: 30, price: PRICE("10") },
+        { feedId: 31, price: PRICE("20") },
+        { feedId: 30, price: PRICE("10.1") },
+      ],
+      t
+    );
+    const receipt = await publicClient.waitForTransactionReceipt({ hash });
+    assert.equal(
+      parseEventLogs({ abi: prices.abi, logs: receipt.logs, eventName: "PriceStored" }).length,
+      2
+    );
+    assert.equal(await prices.read.currentPrice([TOKEN_A]), PRICE("10"));
+    assert.equal(await prices.read.currentPrice([TOKEN_B]), PRICE("10"));
+    assert.equal(await prices.read.currentPrice([TOKEN_C]), PRICE("20"));
+  });
+
+  void it("sets a signed source within its bounds, with an event, for the owner only", async () => {
+    const valid = [TOKEN_B, TSLA, 60n, 50, 1000, 90_000] as const;
+    await assertions.emitWithArgs(prices.write.setSignedSource(valid), prices, "SignedSourceSet", [
+      TOKEN_B,
+      TSLA,
+      60n,
+      50,
+      1000,
+      90_000,
+    ]);
+    const source = await prices.read.sourceOf([TOKEN_B]);
+    assert.equal(source.kind, 3);
+    assert.equal(BigInt(source.feedId), BigInt(TSLA));
+    assert.deepEqual(await prices.read.signedFeedOf([TSLA]), {
+      spreadBps: 50,
+      maxMoveBps: 1000,
+      maxSourceAge: 90_000,
+    });
+    await assertions.revertWithCustomError(
+      prices.write.setSignedSource([ZERO, TSLA, 60n, 50, 1000, 90_000]),
+      prices,
+      "ZeroAddress"
+    );
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.write.setSignedSource([TOKEN_B, 0, 60n, 50, 1000, 90_000]),
+      prices,
+      "InvalidFeedId",
+      [0]
+    );
+    for (const maxAge of [0n, 121n]) {
+      await assertions.revertWithCustomErrorWithArgs(
+        prices.write.setSignedSource([TOKEN_B, TSLA, maxAge, 50, 1000, 90_000]),
+        prices,
+        "InvalidMaxAge",
+        [maxAge]
+      );
+    }
+    for (const spread of [0, 101]) {
+      await assertions.revertWithCustomErrorWithArgs(
+        prices.write.setSignedSource([TOKEN_B, TSLA, 60n, spread, 1000, 90_000]),
+        prices,
+        "InvalidSpread",
+        [spread]
+      );
+    }
+    for (const move of [0, 5001]) {
+      await assertions.revertWithCustomErrorWithArgs(
+        prices.write.setSignedSource([TOKEN_B, TSLA, 60n, 50, move, 90_000]),
+        prices,
+        "InvalidMaxMove",
+        [move]
+      );
+    }
+    for (const age of [0, 172_801]) {
+      await assertions.revertWithCustomErrorWithArgs(
+        prices.write.setSignedSource([TOKEN_B, TSLA, 60n, 50, 1000, age]),
+        prices,
+        "InvalidSourceAge",
+        [age]
+      );
+    }
+    await prices.write.setSignedSource([TOKEN_B, TSLA, 120n, 100, 5000, 172_800]);
+    await assertions.revertWithCustomErrorWithArgs(
+      prices.write.setSignedSource(valid, { account: env.alice.account }),
+      prices,
+      "OwnableUnauthorizedAccount",
+      [env.alice.account.address]
+    );
+  });
+
+  void it("rejects bad fixed prices and non-owners", async () => {
     await assertions.revertWithCustomError(
       prices.write.setFixedSource([ZERO, 1n]),
       prices,
@@ -187,26 +380,6 @@ void describe("TintPrices", async () => {
       "InvalidPrice",
       [TOKEN_A]
     );
-    await assertions.revertWithCustomError(
-      prices.write.setPythSource([ZERO, TSLA, 1n]),
-      prices,
-      "ZeroAddress"
-    );
-    for (const maxAge of [0n, 121n]) {
-      await assertions.revertWithCustomErrorWithArgs(
-        prices.write.setPythSource([TOKEN_B, TSLA, maxAge]),
-        prices,
-        "InvalidMaxAge",
-        [maxAge]
-      );
-    }
-    await assertions.emitWithArgs(
-      prices.write.setPythSource([TOKEN_B, TSLA, 120n]),
-      prices,
-      "PythSourceSet",
-      [TOKEN_B, TSLA, 120n]
-    );
-    assert.equal(await prices.read.MAX_PRICE_AGE(), 120n);
     await assertions.revertWithCustomErrorWithArgs(
       prices.write.setFixedSource([TOKEN_A, 1n], { account: env.alice.account }),
       prices,
@@ -228,180 +401,103 @@ void describe("TintPrices", async () => {
     );
   });
 
-  void it("knows its version and Pyth address, and only the owner can upgrade", async () => {
-    assert.equal(await prices.read.version(), "1.3.0");
-    assert.equal((await prices.read.PYTH_PRO()).toLowerCase(), pyth.address.toLowerCase());
-    const next = await env.viem.deployContract("TintPrices", [pyth.address]);
+  void it("lets only the owner replace the signer, and then refuses the old one", async () => {
+    assert.equal(await prices.read.priceSigner(), PRICE_SIGNER.address);
     await assertions.revertWithCustomError(
-      prices.write.upgradeToAndCall([next.address, "0x"], { account: env.alice.account }),
-      prices,
-      "OwnableUnauthorizedAccount"
-    );
-    await assertions.revertWithCustomError(
-      prices.write.upgradeToAndCall([ZERO, "0x"]),
+      prices.write.setPriceSigner([ZERO]),
       prices,
       "ZeroAddress"
     );
-    await prices.write.upgradeToAndCall([next.address, "0x"]);
-    assert.equal((await prices.read.sourceOf([TOKEN_B])).kind, 2);
-  });
-
-  void it("stores every feed of one update and ignores one it can't trust or read", async () => {
-    const btc = feedId(1);
-    const bnb = feedId(15);
-    await prices.write.setPythSource([TOKEN_A, btc, 60n]);
-    await prices.write.setPythSource([TOKEN_B, bnb, 60n]);
-    const t = await now(env);
-    const both = signed(
-      proPayload(
-        [
-          { id: btc, price: 4_898_872_423_733n, expo: -8, conf: 4_143_176_267n },
-          { id: bnb, price: 46_024_154_207n, expo: -8, conf: 36_745_793n },
-        ],
-        t
-      )
-    );
-    const fee = await prices.read.pythUpdateFee([[both]]);
-    assert.equal(fee, 1n);
-    await assertions.emitWithArgs(
-      prices.write.updatePyth([[both]], { value: fee }),
-      prices,
-      "PriceStored",
-      [15, 46_024_154_207n, -8, t]
-    );
-    assert.equal(await prices.read.currentPrice([TOKEN_A]), 4_898_872_423_733n);
-    assert.equal(await prices.read.currentPrice([TOKEN_B]), 46_024_154_207n);
-    assert.equal((await prices.read.storedPrice([1])).confidence, 4_143_176_267n);
-
-    const twoUpdates = [pythUpdate(btc, 1n, 0, t + 1n), pythUpdate(bnb, 1n, 0, t + 1n)];
-    assert.equal(await prices.read.pythUpdateFee([twoUpdates]), 2n);
-
-    await assertions.revertWithCustomError(
-      prices.write.updatePyth([[signed(proPayload([], t), ZERO)]], { value: 1n }),
-      pyth,
-      "BadSignature"
-    );
-    for (const unreadable of [
-      signed("0x00000000"),
-      signed("0x93c7d375"),
-      signed(concat([proPayload([], t), "0x00"])),
-    ]) {
-      await assertions.revertWithCustomError(
-        prices.write.updatePyth([[unreadable]], { value: 1n }),
-        prices,
-        "UnreadableUpdate"
-      );
-    }
-    const strange = signed(
-      concat([
-        "0x93c7d375",
-        toHex(t * 1_000_000n, { size: 8 }),
-        "0x03",
-        "0x01",
-        "0x00000001",
-        "0x01",
-        "0x09",
-      ])
-    );
     await assertions.revertWithCustomErrorWithArgs(
-      prices.write.updatePyth([[strange]], { value: 1n }),
+      prices.write.setPriceSigner([OTHER_SIGNER.address], { account: env.alice.account }),
       prices,
-      "UnknownProperty",
-      [9]
+      "OwnableUnauthorizedAccount",
+      [env.alice.account.address]
     );
+    await assertions.emitWithArgs(
+      prices.write.setPriceSigner([OTHER_SIGNER.address]),
+      prices,
+      "PriceSignerSet",
+      [OTHER_SIGNER.address]
+    );
+    await setSigned(prices, TOKEN_D, 40);
+    const t = await now(env);
+    await assertions.revertWithCustomErrorWithArgs(
+      push([{ feedId: 40, price: PRICE("5") }], t),
+      prices,
+      "BadPriceSigner",
+      [PRICE_SIGNER.address]
+    );
+    await prices.write.updatePrices([
+      [
+        await signedUpdate(env, prices, [{ feedId: 40, price: PRICE("5") }], t, {
+          account: OTHER_SIGNER,
+        }),
+      ],
+    ]);
+    assert.equal(await prices.read.currentPrice([TOKEN_D]), PRICE("5"));
+    await prices.write.setPriceSigner([PRICE_SIGNER.address]);
   });
 
-  void it("prices two tokens from one shared feed and stores a feed named twice only once", async () => {
-    const eth = feedId(2);
-    await prices.write.setPythSource([TOKEN_D, eth, 60n]);
-    await prices.write.setPythSource([TOKEN_E, eth, 60n]);
-    const t = await now(env);
-    const twice = signed(
-      proPayload(
-        [
-          { id: eth, price: 300_000_000_000n, expo: -8 },
-          { id: eth, price: 100_000_000_000n, expo: -8 },
-        ],
-        t
+  void it("names its signing domain and knows its version", async () => {
+    const [, name, version, chainId, verifyingContract] = await prices.read.eip712Domain();
+    assert.equal(name, "TintPrices");
+    assert.equal(version, "1");
+    assert.equal(chainId, BigInt(await publicClient.getChainId()));
+    assert.equal(verifyingContract.toLowerCase(), prices.address.toLowerCase());
+    assert.equal(await prices.read.version(), "1.4.0");
+    assert.equal(
+      await prices.read.ENTRY_TYPEHASH(),
+      keccak256(toHex("Entry(uint32 feedId,int64 price,uint64 sourceTime)"))
+    );
+    assert.equal(
+      await prices.read.PRICE_BATCH_TYPEHASH(),
+      keccak256(
+        toHex(
+          "PriceBatch(uint64 publishTime,Entry[] entries)Entry(uint32 feedId,int64 price,uint64 sourceTime)"
+        )
       )
     );
-    await prices.write.updatePyth([[twice]], { value: await prices.read.pythUpdateFee([[twice]]) });
-    assert.equal(await prices.read.currentPrice([TOKEN_D]), 300_000_000_000n);
-    assert.equal(await prices.read.currentPrice([TOKEN_E]), 300_000_000_000n);
-    assert.equal((await prices.read.storedPrice([2])).publishTime, t);
   });
 
-  void it("refuses feed ids that are not Pyth Pro ids", async () => {
-    for (const bad of [feedId(0), feedId(2 ** 32), TSLA_CORE]) {
-      await assertions.revertWithCustomErrorWithArgs(
-        prices.write.setPythSource([TOKEN_A, bad, 60n]),
-        prices,
-        "InvalidFeedId",
-        [bad]
-      );
-    }
-  });
-
-  void it("refuses a Pyth Pro contract that can't answer its fee or names no signer", async () => {
-    const noFee = await deployPricesWith(env, env.alice.account.address);
-    await assertions.revertWithCustomError(
-      noFee.read.pythUpdateFee([[]]),
-      noFee,
-      "UnreadableUpdate"
-    );
-    const unsigned = await env.viem.deployContract("PythProMock", [0n, ZERO]);
-    const noSigner = await deployPricesWith(env, unsigned.address);
-    await assertions.revertWithCustomError(
-      noSigner.write.updatePyth([[signed(proPayload([], await now(env)), ZERO)]]),
-      noSigner,
-      "UnreadableUpdate"
-    );
-  });
-
-  void it("refuses a feed that leaves out its price, exponent or confidence", async () => {
-    const id = feedId(2);
-    await prices.write.setPythSource([TOKEN_B, id, 60n]);
-    const t = await now(env);
-    const good = pythUpdate(id, 100_000_000n, -8, t, 10_000n);
-    await prices.write.updatePyth([[good]], { value: 1n });
-    const price = ["0x00", toHex(100_000_000n, { size: 8 })] as const;
-    const exponent = ["0x04", toHex(BigInt.asUintN(16, -8n), { size: 2 })] as const;
-    const confidence = ["0x05", toHex(10_000n, { size: 8 })] as const;
-    const partial = (properties: readonly (readonly [Hex, Hex])[], at: bigint) =>
-      signed(
-        concat([
-          "0x93c7d375",
-          toHex(at * 1_000_000n, { size: 8 }),
-          "0x03",
-          "0x01",
-          toHex(2, { size: 4 }),
-          toHex(properties.length, { size: 1 }),
-          ...properties.flat(),
-        ])
-      );
-    for (const [offset, properties] of [
-      [1n, [price]],
-      [2n, [price, confidence]],
-      [3n, [price, exponent]],
-      [4n, [exponent, confidence]],
-      [5n, [price, price, exponent]],
-    ] as const) {
-      await assertions.revertWithCustomErrorWithArgs(
-        prices.write.updatePyth([[partial(properties, t + offset)]], { value: 1n }),
-        prices,
-        "IncompleteFeed",
-        [2]
-      );
-    }
-    assert.equal(await prices.read.currentPrice([TOKEN_B]), PRICE("1"));
-    await prices.write.updatePyth([[partial([confidence, price, exponent], t + 6n)]], {
-      value: 1n,
+  void it("turns on signed prices once, in the upgrade call, for the owner only", async () => {
+    const proxy = await env.api.deployProxy("TintPrices", [env.owner.account.address], {
+      kind: "uups",
     });
-    assert.equal((await prices.read.storedPrice([2])).publishTime, t + 6n);
-    assert.equal(await prices.read.currentPrice([TOKEN_B]), PRICE("1"));
-  });
-
-  void it("refuses a zero Pyth address", async () => {
-    await assert.rejects(env.viem.deployContract("TintPrices", [ZERO]));
+    const old = await env.viem.getContractAt("TintPrices", proxy.address);
+    await assertions.revertWithCustomErrorWithArgs(
+      old.write.initializeSignedPrices([PRICE_SIGNER.address], { account: env.alice.account }),
+      old,
+      "OwnableUnauthorizedAccount",
+      [env.alice.account.address]
+    );
+    const next = await env.viem.deployContract("TintPrices");
+    const call = encodeFunctionData({
+      abi: old.abi,
+      functionName: "initializeSignedPrices",
+      args: [PRICE_SIGNER.address],
+    });
+    await assertions.revertWithCustomError(
+      old.write.upgradeToAndCall([next.address, call], { account: env.alice.account }),
+      old,
+      "OwnableUnauthorizedAccount"
+    );
+    await assertions.revertWithCustomError(
+      old.write.upgradeToAndCall([ZERO, "0x"]),
+      old,
+      "ZeroAddress"
+    );
+    await old.write.upgradeToAndCall([next.address, call]);
+    assert.equal(await old.read.priceSigner(), PRICE_SIGNER.address);
+    await assertions.revertWithCustomError(
+      old.write.initializeSignedPrices([OTHER_SIGNER.address]),
+      old,
+      "InvalidInitialization"
+    );
+    await assertions.revertWithCustomError(
+      old.write.initialize([env.owner.account.address]),
+      old,
+      "InvalidInitialization"
+    );
   });
 });

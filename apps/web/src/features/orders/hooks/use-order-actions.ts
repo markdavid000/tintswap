@@ -11,7 +11,7 @@ import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
 import { NoWalletError } from "@/lib/errors";
 import { freshUpdates } from "@/lib/price-updates";
 import { ordersCopy } from "../copy";
-import { landed, networkFees, updateFee } from "../lib/wallet-steps";
+import { landed, networkFees } from "../lib/wallet-steps";
 import type { OpenOrder } from "../types";
 
 function ordersAddress() {
@@ -55,13 +55,11 @@ export function useOrderActions(order: OpenOrder) {
       if (!account) throw new NoWalletError();
       const orders = ordersAddress();
       const updates = await freshUpdates([order.tokenA, order.tokenB]);
-      const value = await updateFee(config, updates);
       const checked = {
         address: orders,
         abi: tintLimitOrdersAbi,
         functionName: "tryFill",
         args: [order.id, updates],
-        value,
         account,
         type: "eip1559",
       } as const;
