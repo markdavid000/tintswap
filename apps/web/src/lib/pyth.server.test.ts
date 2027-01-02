@@ -105,3 +105,37 @@ describe("fetchSnapshot with a key the service rejects", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("fetchSnapshot when the service refuses bursts", () => {
+  it("narrows down the refused feed one request at a time, never in parallel", async () => {
+    const { fetchSnapshot } = await import("./pyth.server");
+    const ids = Array.from({ length: 12 }, (_, index) => index.toString(16).padStart(64, "0"));
+    const refused = ids[7];
+    let inFlight = 0;
+    let calls = 0;
+    const fetchMock = vi.fn(async (url: string) => {
+      inFlight += 1;
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      const asked = new URL(url).searchParams.getAll("ids[]").map((id) => id.replace(/^0x/, ""));
+      const burst = inFlight > 1;
+      inFlight -= 1;
+      if (burst || asked.includes(refused)) return new Response("forbidden", { status: 403 });
+      return Response.json({
+        parsed: asked.map((id) => entry(id, "100000000", "10000", -8, 1_800_000_000)),
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("PYTH_API_KEY", crypto.randomUUID());
+
+    const snapshot = await fetchSnapshot(
+      ids.map((id) => `0x${id}`),
+      false
+    );
+    expect(Object.keys(snapshot.prices)).toHaveLength(11);
+    expect(snapshot.prices[`0x${refused}`]).toBeUndefined();
+    expect(calls).toBeLessThanOrEqual(10);
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+});
