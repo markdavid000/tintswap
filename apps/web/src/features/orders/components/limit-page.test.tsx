@@ -12,8 +12,8 @@ import { LimitPage } from "./limit-page";
 
 const usdt = findToken("USDT");
 const btc = findToken("BTC");
-if (!usdt || !btc || btc.price.kind !== "pyth") throw new Error("Tokens are missing.");
-const BTC_FEED = btc.price.priceId.toLowerCase();
+if (!usdt || !btc || btc.price.kind !== "signed") throw new Error("Tokens are missing.");
+const BTC_FEED = String(btc.price.feedId);
 
 const { ME, JOB_ADDRESS, state } = vi.hoisted(() => ({
   ME: "0x300Fc4641844Fa7014d7eB154dC399c58B14Ac77" as const,

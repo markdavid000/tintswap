@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  bscTestnetDeployment,
-  confidentialTokenAbi,
-  tintPricesAbi,
-  tintSwapPoolAbi,
-} from "@tintswap/contracts";
+import { confidentialTokenAbi, tintSwapPoolAbi } from "@tintswap/contracts";
 import { type Address, type Hash, type Hex, encodeFunctionData } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import {
   estimateFeesPerGas,
-  readContract,
   simulateContract,
   waitForTransactionReceipt,
   writeContract,
@@ -29,8 +23,6 @@ import { missingOperators, operatorCall, operatorUntil, shieldCalls } from "@/li
 import { swapCopy } from "../copy";
 import { type SwapRequestPlan, buildSwapRequest } from "../lib/swap-request";
 import { transferHandle } from "../lib/swap-result";
-
-const PRICES = bscTestnetDeployment.prices;
 
 export type SwapFrom = "hidden" | "visible";
 
@@ -116,20 +108,6 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
     return { maxFeePerGas, maxPriorityFeePerGas };
   }
 
-  async function pricesFor(plan: SwapPlan) {
-    const updates = await freshUpdates([plan.sell, plan.buy]);
-    const updateFee =
-      updates.length === 0
-        ? 0n
-        : await readContract(config, {
-            address: PRICES,
-            abi: tintPricesAbi,
-            functionName: "pythUpdateFee",
-            args: [updates],
-          });
-    return { updates, updateFee };
-  }
-
   async function letPoolMove(
     report: (step: ActionStep) => void,
     owner: Address,
@@ -187,13 +165,12 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
         await letPoolMove(report, owner, pool, plan);
       })(),
     ]);
-    const { updates, updateFee } = await pricesFor(plan);
+    const updates = await freshUpdates([plan.sell, plan.buy]);
     const checked = {
       address: pool,
       abi: tintSwapPoolAbi,
       functionName: "swap",
       args: swapArgs(request, sealed, updates),
-      value: updateFee,
       account: owner,
       type: "eip1559",
     } as const;
@@ -232,13 +209,12 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
           })
         : [],
     ]);
-    const { updates, updateFee } = await pricesFor(plan);
+    const updates = await freshUpdates([plan.sell, plan.buy]);
     const checked = {
       address: pool,
       abi: tintSwapPoolAbi,
       functionName: "swap",
       args: swapArgs(request, sealed, updates),
-      value: updateFee,
       account: owner,
       type: "eip1559",
     } as const;
@@ -254,7 +230,6 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
               functionName: "swap",
               args: checked.args,
             }),
-            value: updateFee,
           },
         ],
         report

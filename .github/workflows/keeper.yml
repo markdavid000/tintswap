@@ -24,7 +24,7 @@ jobs:
       - name: Run due plans and try open orders
         env:
           KEEPER_MNEMONIC: ${{ secrets.KEEPER_MNEMONIC }}
-          PYTH_API_KEY: ${{ secrets.PYTH_API_KEY }}
+          TINTSWAP_APP_URL: ${{ vars.TINTSWAP_APP_URL }}
           BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
           PROOFS_FINALIZE_URL: ${{ vars.PROOFS_FINALIZE_URL }}
         run: pnpm --filter @tintswap/contracts keeper:bsc-testnet

@@ -11,8 +11,8 @@ function token(key: string) {
 const BTC = token("BTC");
 const EUR = token("EUR");
 const PRICES = new Map<string, bigint>([
-  [BTC.price.kind === "pyth" ? BTC.price.priceId.toLowerCase() : "", 5_000_000_000_000n],
-  [EUR.price.kind === "pyth" ? EUR.price.priceId.toLowerCase() : "", 125_000_000n],
+  [BTC.price.kind === "signed" ? String(BTC.price.feedId) : "", 5_000_000_000_000n],
+  [EUR.price.kind === "signed" ? String(EUR.price.feedId) : "", 125_000_000n],
 ]);
 
 function visible(entries: [string, bigint][]) {

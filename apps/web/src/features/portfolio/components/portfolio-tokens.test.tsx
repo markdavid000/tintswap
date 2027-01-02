@@ -10,11 +10,12 @@ import { PortfolioTokens } from "./portfolio-tokens";
 
 const copy = portfolioCopy.tokens;
 const btc = findToken("BTC");
-if (!btc || btc.price.kind !== "pyth") throw new Error("Tokens missing");
+if (!btc || btc.price.kind !== "signed") throw new Error("Tokens missing");
 const BTC_PRICE: LivePricesState = {
   status: "ready",
-  prices: new Map([[btc.price.priceId.toLowerCase(), 5_000_000_000_000n]]),
+  prices: new Map([[String(btc.price.feedId), 5_000_000_000_000n]]),
   confidence: new Map(),
+  closed: new Set<string>(),
 };
 
 const state = vi.hoisted(() => ({

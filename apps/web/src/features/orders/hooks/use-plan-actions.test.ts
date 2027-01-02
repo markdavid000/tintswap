@@ -95,20 +95,20 @@ describe("usePlanActions", () => {
     state.error.mockClear();
   });
 
-  it("runs the due buy with fresh prices and pays their fee", async () => {
+  it("runs the due buy with fresh signed prices and sends no fee", async () => {
     const { result } = renderHook(() => usePlanActions(ORDER));
     await act(async () => result.current.runNow.start());
-    const btcFeed = btc.price.kind === "pyth" ? btc.price.priceId : "";
-    expect(String(state.fetch.mock.calls[0]?.[0])).toContain(btcFeed);
-    expect(state.read).toHaveBeenCalledWith(
+    const btcFeed = btc.price.kind === "signed" ? btc.price.feedId : 0;
+    expect(String(state.fetch.mock.calls[0]?.[0])).toBe(`/api/prices?ids=${btcFeed}`);
+    expect(state.read).not.toHaveBeenCalledWith(
       {},
-      expect.objectContaining({ functionName: "pythUpdateFee", args: [["0x55"]] })
+      expect.objectContaining({ functionName: "pythUpdateFee" })
     );
+    expect(state.write.mock.calls[0]?.[1]).not.toHaveProperty("value");
     expect(state.write.mock.calls[0]?.[1]).toMatchObject({
       address: PLANS_ADDRESS,
       functionName: "run",
       args: [7n, ["0x55"]],
-      value: 9n,
       account: ACCOUNT,
     });
     expect(state.record).toHaveBeenCalledWith(

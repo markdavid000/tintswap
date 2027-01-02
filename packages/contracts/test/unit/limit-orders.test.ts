@@ -64,8 +64,8 @@ async function hidden(s: Jobs, orderId: bigint, who: Hex) {
   };
 }
 
-async function tryAt(s: Jobs, orderId: bigint, usd: string, account: Account, conf = 0n) {
-  await setBitcoin(s, usd, conf);
+async function tryAt(s: Jobs, orderId: bigint, usd: string, account: Account, spreadBps = 1) {
+  await setBitcoin(s, usd, spreadBps);
   return s.orders.write.tryFill([orderId, []], { account });
 }
 
@@ -128,13 +128,13 @@ void describe("TintLimitOrders", async () => {
     const [tried] = (await events(s, hash)).filter((log) => log.eventName === "OrderTried");
     const got = pair.sellsA ? tried.args.paidB : tried.args.paidA;
     const other = pair.sellsA ? tried.args.paidA : tried.args.paidB;
-    assert.equal(await decrypt(env, got, cusdt.address, alice.address), 558_320_000n);
+    assert.equal(await decrypt(env, got, cusdt.address, alice.address), 558_264_168n);
     assert.equal(await decrypt(env, other, cbtc.address, alice.address), 0n);
-    assert.equal(await balance(s, cusdt, alice.address), usdtBefore + 558_320_000n);
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore + 558_264_168n);
     assert.equal((await hidden(s, orderId, alice.address)).filled, true);
     assert.equal((await hidden(s, orderId, alice.address)).amount, 0n);
     await tryAt(s, orderId, "57000", bob);
-    assert.equal(await balance(s, cusdt, alice.address), usdtBefore + 558_320_000n);
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore + 558_264_168n);
     assert.equal(await balance(s, cbtc, alice.address), btcBefore);
     await orders.write.cancel([orderId], { account: alice });
   });
@@ -147,7 +147,7 @@ void describe("TintLimitOrders", async () => {
     await tryAt(s, orderId, "46000", bob);
     assert.equal(await balance(s, cbtc, alice.address), btcBefore);
     await tryAt(s, orderId, "44000", bob);
-    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 22_659n);
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 22_656n);
     await orders.write.cancel([orderId], { account: alice });
   });
 
@@ -237,26 +237,16 @@ void describe("TintLimitOrders", async () => {
     assert.equal(await orders.read.openCountOf([alice.address]), 0n);
   });
 
-  void it("refreshes prices in the attempt, charges the price fee, refunds the rest and stays within limits", async () => {
+  void it("refreshes signed prices in the attempt, refunds anything sent and stays within limits", async () => {
     const created = await place(s, alice, sellBitcoin(s, 100n));
     const orderId = await lastOrderId(s);
     const update = await bitcoinUpdate(s, "56000");
-    const fee = await s.prices.read.pythUpdateFee([[update]]);
-    await assertions.revertWithCustomErrorWithArgs(
-      orders.write.tryFill([orderId, [update]], { account: bob, value: fee - 1n }),
-      orders,
-      "UpdateFeeTooLow",
-      [fee - 1n, fee]
-    );
     const client = await env.viem.getPublicClient();
     const before = await client.getBalance({ address: bob.address });
-    const hash = await orders.write.tryFill([orderId, [update]], {
-      account: bob,
-      value: fee + 700n,
-    });
+    const hash = await orders.write.tryFill([orderId, [update]], { account: bob, value: 700n });
     const receipt = await client.waitForTransactionReceipt({ hash });
     const after = await client.getBalance({ address: bob.address });
-    assert.equal(before - after - receipt.gasUsed * receipt.effectiveGasPrice, fee);
+    assert.equal(before - after, receipt.gasUsed * receipt.effectiveGasPrice);
     assert.equal((await hidden(s, orderId, alice.address)).filled, true);
     for (const [name, tx] of [
       ["create", created],
@@ -329,7 +319,8 @@ void describe("TintLimitOrders cautious prices", async () => {
   const { env, orders, cusdt, cbtc } = s;
   const alice = env.alice.account;
   const bob = env.bob.account;
-  const band = PRICE("50");
+  const band = 10;
+  const conf = (usd: string) => (PRICE(usd) * BigInt(band)) / 10_000n;
   await give(s, s.btc, cbtc, alice.address, parseUnits("0.1", 8));
   await give(s, s.usdt, cusdt, alice.address, parseUnits("10000", 6));
 
@@ -343,7 +334,10 @@ void describe("TintLimitOrders cautious prices", async () => {
     assert.equal((await hidden(s, orderId, alice.address)).filled, false);
     await tryAt(s, orderId, "50100", bob, band);
     const got = (await balance(s, cusdt, alice.address)) - usdtBefore;
-    assert.equal(got, (10_000n * (PRICE("50100") - band) * 9_970n) / (PRICE("1") * 10_000n));
+    assert.equal(
+      got,
+      (10_000n * (PRICE("50100") - conf("50100")) * 9_970n) / (PRICE("1") * 10_000n)
+    );
     assert.ok(got >= (10_000n * 50_000n * 9_970n) / 10_000n);
     assert.equal((await hidden(s, orderId, alice.address)).filled, true);
     await orders.write.cancel([orderId], { account: alice });
@@ -359,7 +353,7 @@ void describe("TintLimitOrders cautious prices", async () => {
     assert.equal(await balance(s, cbtc, alice.address), btcBefore);
     await tryAt(s, orderId, "49900", bob, band);
     const got = (await balance(s, cbtc, alice.address)) - btcBefore;
-    assert.equal(got, (spend * PRICE("1") * 9_970n) / ((PRICE("49900") + band) * 10_000n));
+    assert.equal(got, (spend * PRICE("1") * 9_970n) / ((PRICE("49900") + conf("49900")) * 10_000n));
     assert.ok(got >= (spend * 9_970n) / (50_000n * 10_000n));
     assert.equal((await hidden(s, orderId, alice.address)).filled, true);
     await orders.write.cancel([orderId], { account: alice });
@@ -445,7 +439,7 @@ void describe("TintLimitOrders limits and administration", async () => {
 
   void it("starts with a pool, upgrades only by the owner and reports its version", async () => {
     assert.equal((await orders.read.pool()).toLowerCase(), s.pool.address.toLowerCase());
-    assert.equal(await orders.read.version(), "2.1.0");
+    assert.equal(await orders.read.version(), "2.2.0");
     await assert.rejects(
       env.api.deployProxy("TintLimitOrders", [env.owner.account.address, ZERO], { kind: "uups" })
     );

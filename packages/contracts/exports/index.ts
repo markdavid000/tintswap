@@ -1,9 +1,11 @@
 export {
   OFFICIAL_TOKENS,
   POOL_FEE_BPS,
-  PYTH_MAX_AGE,
+  SIGNED_MAX_AGE,
   TOKENS,
+  type Market,
   type OfficialTokenConfig,
+  type PriceSource,
   type TokenConfig,
 } from "../config/tokens";
 export {
@@ -18,3 +20,4 @@ export {
   wbnbAbi,
 } from "./abis";
 export { bscTestnetDeployment, type TokenAddresses } from "./deployment";
+export { encodePriceUpdate, priceBatchTypes, priceDomain, type SignedEntry } from "./signed-prices";

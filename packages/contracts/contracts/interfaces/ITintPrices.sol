@@ -5,31 +5,61 @@ interface ITintPrices {
     enum SourceKind {
         None,
         Fixed,
-        Pyth
+        Pyth,
+        Signed
     }
 
     struct Source {
         SourceKind kind;
         uint64 maxAge;
         uint64 fixedPrice;
-        bytes32 pythId;
+        /// @custom:oz-renamed-from pythId
+        bytes32 feedId;
+    }
+
+    struct SignedFeed {
+        uint16 spreadBps;
+        uint16 maxMoveBps;
+        uint32 maxSourceAge;
+    }
+
+    struct Entry {
+        uint32 feedId;
+        int64 price;
+        uint64 sourceTime;
     }
 
     event FixedSourceSet(address indexed token, uint64 price);
-    event PythSourceSet(address indexed token, bytes32 priceId, uint64 maxAge);
+    event SignedSourceSet(
+        address indexed token,
+        uint32 indexed feedId,
+        uint64 maxAge,
+        uint16 spreadBps,
+        uint16 maxMoveBps,
+        uint32 maxSourceAge
+    );
     event SourceRemoved(address indexed token);
+    event PriceSignerSet(address indexed signer);
     event PriceStored(uint32 indexed feedId, int64 price, int16 exponent, uint64 publishTime);
 
     error ZeroAddress();
     error NoSource(address token);
     error InvalidMaxAge(uint64 maxAge);
+    error InvalidSpread(uint16 spreadBps);
+    error InvalidMaxMove(uint16 maxMoveBps);
+    error InvalidSourceAge(uint32 maxSourceAge);
     error PriceUnavailable(address token);
     error InvalidPrice(address token);
     error WrongUpdateFee(uint256 sent, uint256 required);
-    error InvalidFeedId(bytes32 priceId);
+    error InvalidFeedId(uint32 feedId);
     error UnreadableUpdate();
-    error UnknownProperty(uint8 property);
-    error IncompleteFeed(uint32 feedId);
+    error BadPriceSigner(address recovered);
+    error FuturePrice(uint64 publishTime, uint64 blockTime);
+    error InvalidFeedPrice(uint32 feedId, int64 price);
+    error StaleSource(uint32 feedId, uint64 sourceTime, uint64 publishTime);
+    error PriceMoveTooLarge(uint32 feedId, int64 stored, int64 price);
+
+    function updatePrices(bytes[] calldata updates) external;
 
     function updatePyth(bytes[] calldata updates) external payable;
 

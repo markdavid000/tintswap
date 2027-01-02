@@ -18,7 +18,7 @@ import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useWallet } from "@/hooks/use-wallet";
 import type { ConfirmMode } from "@/hooks/use-wallet-batch";
 import { formatAmount, formatMoney, isAmountInput, parseAmount } from "@/lib/amount";
-import { confidenceOf, priceOf, usdValue } from "@/lib/price-book";
+import { confidenceOf, isMarketClosed, priceOf, usdValue } from "@/lib/price-book";
 import { sharedCopy } from "@/components/shared/copy";
 import { minimumOut, quoteIn, quoteOut, unitRate } from "../lib/quote";
 import { type EditedSide, initialSwapForm, swapFormReducer } from "../lib/swap-form";
@@ -30,7 +30,7 @@ export type SwapButton =
   | { kind: "enter-amount" }
   | { kind: "loading-prices" }
   | { kind: "prices-failed"; retry: () => void }
-  | { kind: "no-price"; token: AppToken }
+  | { kind: "no-price"; token: AppToken; closed: boolean }
   | { kind: "too-small" }
   | { kind: "over-limit"; token: AppToken; limit: bigint }
   | { kind: "not-enough"; token: AppToken }
@@ -209,8 +209,14 @@ export function useSwapCard() {
   else if (typed === null || typed === 0n) button = { kind: "enter-amount" };
   else if (prices.status === "loading") button = { kind: "loading-prices" };
   else if (prices.status === "failed") button = { kind: "prices-failed", retry: prices.retry };
-  else if (!sellBid) button = { kind: "no-price", token: sellToken };
-  else if (!buyAsk) button = { kind: "no-price", token: buyToken };
+  else if (!sellBid)
+    button = {
+      kind: "no-price",
+      token: sellToken,
+      closed: isMarketClosed(sellToken, prices.closed),
+    };
+  else if (!buyAsk)
+    button = { kind: "no-price", token: buyToken, closed: isMarketClosed(buyToken, prices.closed) };
   else if (!buyAmount || !sellAmount || minimum === 0n) button = { kind: "too-small" };
   else if (limit) button = limit;
   else if (balance.status === "sealed")

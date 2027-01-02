@@ -13,8 +13,8 @@ import type { SwapResult } from "../hooks/use-swap-result";
 import { swapCopy } from "../copy";
 import { SwapCard } from "./swap-card";
 
-const EUR_ID = "0xa995d00bb36a63cef7fd2c287dc105fc8f3d93779f062f09551b0af3e81ec30b";
-const BTC_ID = "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43";
+const EUR_ID = "327";
+const BTC_ID = "1";
 
 const state = vi.hoisted(() => ({
   prices: { status: "loading" } as LivePricesState,
@@ -86,6 +86,7 @@ describe("SwapCard", () => {
       status: "ready",
       prices: new Map([[BTC_ID, 5_000_000_000_000n]]),
       confidence: new Map([[BTC_ID, 0n]]),
+      closed: new Set<string>(),
     };
     state.wallet = { status: "disconnected" };
     state.balance = { status: "none" };
@@ -120,6 +121,7 @@ describe("SwapCard", () => {
       status: "ready",
       prices: new Map([[BTC_ID, 5_000_000_000_000n]]),
       confidence: new Map([[BTC_ID, 5_000_000_000n]]),
+      closed: new Set<string>(),
     };
     renderCard(<SwapCard />);
     pickBitcoin();
@@ -142,8 +144,13 @@ describe("SwapCard", () => {
     expect(state.switchNetwork).toHaveBeenCalled();
   });
 
-  it("says when a market is closed and when prices are still loading", () => {
-    state.prices = { status: "ready", prices: new Map(), confidence: new Map() };
+  it("says when a market is closed", () => {
+    state.prices = {
+      status: "ready",
+      prices: new Map(),
+      confidence: new Map(),
+      closed: new Set(["1435"]),
+    };
     renderCard(<SwapCard />);
     fireEvent.click(screen.getByRole("button", { name: swapCopy.pickToken(swapCopy.buy) }));
     fireEvent.click(screen.getByRole("button", { name: /Tesla/ }));
@@ -151,6 +158,20 @@ describe("SwapCard", () => {
     expect(
       screen.getByRole("button", { name: swapCopy.button.marketClosed("Tesla") })
     ).toBeDisabled();
+  });
+
+  it("says when a price is unavailable even though its market is open", () => {
+    state.prices = {
+      status: "ready",
+      prices: new Map(),
+      confidence: new Map(),
+      closed: new Set<string>(),
+    };
+    renderCard(<SwapCard />);
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.pickToken(swapCopy.buy) }));
+    fireEvent.click(screen.getByRole("button", { name: /Tesla/ }));
+    typeSell("10");
+    expect(screen.getByRole("button", { name: swapCopy.button.noPrice("Tesla") })).toBeDisabled();
   });
 
   it("opens the review with both views once connected", () => {
@@ -373,6 +394,7 @@ describe("SwapCard", () => {
       status: "ready",
       prices: new Map([[EUR_ID, 125_000_000n]]),
       confidence: new Map([[EUR_ID, 0n]]),
+      closed: new Set<string>(),
     };
     renderCard(<SwapCard />);
     typeSell("1000");
@@ -408,6 +430,7 @@ describe("PriceChart", () => {
       status: "ready",
       prices: new Map([[BTC_ID, 5_000_000_000_000n]]),
       confidence: new Map([[BTC_ID, 0n]]),
+      closed: new Set<string>(),
     };
     state.wallet = { status: "disconnected" };
     history.mockReset();

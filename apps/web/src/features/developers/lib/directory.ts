@@ -4,7 +4,8 @@ import { appChain } from "@/config/chain";
 import { type AppToken, type SwapPool, appTokens, findToken } from "@/config/tokens";
 import { developersCopy } from "../copy";
 
-export const PYTH_DOCS_URL = "https://docs.pyth.network/pro";
+export const PRICE_DOCS_URL =
+  "https://docs.chain.link/data-feeds/price-feeds/addresses?network=bnb-chain";
 
 type ContractKey = keyof typeof developersCopy.contracts;
 
@@ -38,7 +39,7 @@ export function contractEntries(): ContractEntry[] {
 export function priceLabel(token: AppToken) {
   return token.price.kind === "fixed"
     ? developersCopy.fixedPrice(token.price.usd)
-    : developersCopy.pythPrice(token.price.proId);
+    : developersCopy.chainlinkPrice(token.price.pair);
 }
 
 export function tokenEntries(pool: SwapPool): TokenEntry[] {

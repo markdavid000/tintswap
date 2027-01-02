@@ -1,6 +1,6 @@
 # Getting live prices working again, in plain English
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-2027-01-02-signed-prices-for-dummies](ADR-2027-01-02-signed-prices-for-dummies.md)
 - **Technical version:** [ADR-2026-12-30-pyth-pro-prices.md](ADR-2026-12-30-pyth-pro-prices.md)
 
 ## What is the problem?

@@ -1,7 +1,19 @@
-export type PriceSource =
-  { kind: "fixed"; usd: string } | { kind: "pyth"; priceId: `0x${string}`; proId: number };
-
 type Address = `0x${string}`;
+
+export type Market = "crypto" | "metals" | "forex" | "nyse";
+
+type SignedPrice = {
+  kind: "signed";
+  feedId: number;
+  pair: string;
+  chainlink: Address;
+  spreadBps: number;
+  maxSourceAge: number;
+  maxMoveBps: number;
+  market: Market;
+};
+
+export type PriceSource = { kind: "fixed"; usd: string } | SignedPrice;
 
 export type TokenConfig = {
   key: string;
@@ -30,14 +42,43 @@ export type OfficialTokenConfig = {
   price: PriceSource;
 };
 
-export const PYTH_MAX_AGE = 60n;
+export const SIGNED_MAX_AGE = 60n;
+
+function feed(
+  feedId: number,
+  pair: string,
+  chainlink: Address,
+  market: Market,
+  spreadBps: number,
+  maxSourceAge: number
+): SignedPrice {
+  const maxMoveBps = market === "crypto" ? 300 : market === "nyse" ? 1000 : 200;
+  return { kind: "signed", feedId, pair, chainlink, spreadBps, maxSourceAge, maxMoveBps, market };
+}
+
+const FEEDS = {
+  BTC: feed(1, "BTC / USD", "0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf", "crypto", 10, 180),
+  ETH: feed(2, "ETH / USD", "0x9ef1B8c0E4F7dc8bF5719Ea496883DC6401d5b2e", "crypto", 10, 180),
+  BNB: feed(15, "BNB / USD", "0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE", "crypto", 10, 180),
+  XAU: feed(346, "XAU / USD", "0x86896fEB19D8A607c3b11f2aF50A0f239Bd71CD0", "metals", 20, 1200),
+  SOL: feed(6, "SOL / USD", "0x0E8a53DD9c13589df6382F13dA6B3Ec8F919B323", "crypto", 20, 1200),
+  XRP: feed(14, "XRP / USD", "0x93A67D414896A280bF8FFB3b389fE3686E014fda", "crypto", 20, 1200),
+  DOGE: feed(13, "DOGE / USD", "0x3AB0A0d137D4F946fBB19eecc6e92E64660231C8", "crypto", 20, 180),
+  XAG: feed(345, "XAG / USD", "0x817326922c909b16944817c207562B25C4dF16aD", "metals", 20, 1200),
+  EUR: feed(327, "EUR / USD", "0x0bf79F617988C472DcA68ff41eFe1338955b9A80", "forex", 20, 1200),
+  TSLA: feed(1435, "TSLA / USD", "0xEEA2ae9c074E87596A85ABE698B2Afebc9B57893", "nyse", 50, 90000),
+  SPY: feed(1472, "SPY / USD", "0xb24D1DeE5F9a3f761D286B56d2bC44CE1D02DF7e", "nyse", 50, 90000),
+  QQQ: feed(1363, "QQQ / USD", "0x9A41B56b2c24683E2f23BdE15c14BC7c4a58c3c4", "nyse", 50, 90000),
+  USDT: feed(8, "USDT / USD", "0xB97Ad0E74fa7d920791E90258A6E2085088b4320", "crypto", 10, 1800),
+  USDC: feed(7, "USDC / USD", "0x51597f405303C4377E36123cBc172b13269EA163", "crypto", 10, 1800),
+  DAI: feed(202, "DAI / USD", "0x132d3C0B1D2cEa0BC552588063bdBb210FDeecfA", "crypto", 10, 1800),
+} as const;
 
 function stock(
   key: string,
   display: string,
   company: string,
-  priceId: `0x${string}`,
-  proId: number,
+  price: SignedPrice,
   kind = "Stock"
 ): TokenConfig {
   return {
@@ -51,7 +92,7 @@ function stock(
     confidentialSymbol: `ct${key}`,
     drop: "10",
     seed: "20000",
-    price: { kind: "pyth", priceId, proId },
+    price,
   };
 }
 
@@ -93,11 +134,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctBTC",
     drop: "0.05",
     seed: "200",
-    price: {
-      kind: "pyth",
-      priceId: "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
-      proId: 1,
-    },
+    price: FEEDS.BTC,
   },
   {
     key: "ETH",
@@ -110,11 +147,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctETH",
     drop: "1",
     seed: "5000",
-    price: {
-      kind: "pyth",
-      priceId: "0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
-      proId: 2,
-    },
+    price: FEEDS.ETH,
   },
   {
     key: "BNB",
@@ -127,11 +160,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "cWBNB",
     drop: null,
     seed: "0",
-    price: {
-      kind: "pyth",
-      priceId: "0x2f95862b045670cd22bee3114c39763a4a08beeb663b145d283c31d7d1101c4f",
-      proId: 15,
-    },
+    price: FEEDS.BNB,
   },
   {
     key: "XAU",
@@ -144,11 +173,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctXAU",
     drop: "1",
     seed: "3000",
-    price: {
-      kind: "pyth",
-      priceId: "0x765d2ba906dbc32ca17cc11f5310a89e9ee1f6420508c63861f2f8ba4ee34bb2",
-      proId: 346,
-    },
+    price: FEEDS.XAU,
   },
   {
     key: "SOL",
@@ -161,11 +186,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctSOL",
     drop: "5",
     seed: "50000",
-    price: {
-      kind: "pyth",
-      priceId: "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
-      proId: 6,
-    },
+    price: FEEDS.SOL,
   },
   {
     key: "XRP",
@@ -178,11 +199,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctXRP",
     drop: "500",
     seed: "2000000",
-    price: {
-      kind: "pyth",
-      priceId: "0xec5d399846a9209f3fe5881d70aae9268c94339ff9817e8d18ff19fa05eea1c8",
-      proId: 14,
-    },
+    price: FEEDS.XRP,
   },
   {
     key: "DOGE",
@@ -195,11 +212,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctDOGE",
     drop: "2000",
     seed: "10000000",
-    price: {
-      kind: "pyth",
-      priceId: "0xdcef50dd0a4cd2dcc17e45df1676dcb336a11a61c69df7a0299b0150c672d25c",
-      proId: 13,
-    },
+    price: FEEDS.DOGE,
   },
   {
     key: "XAG",
@@ -212,11 +225,7 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctXAG",
     drop: "20",
     seed: "200000",
-    price: {
-      kind: "pyth",
-      priceId: "0xf2fb02c32b055c805e7238d628e5e9dadef274376114eb1f012337cabe93871e",
-      proId: 345,
-    },
+    price: FEEDS.XAG,
   },
   {
     key: "EUR",
@@ -229,35 +238,11 @@ export const TOKENS: TokenConfig[] = [
     confidentialSymbol: "ctEUR",
     drop: "1000",
     seed: "5000000",
-    price: {
-      kind: "pyth",
-      priceId: "0xa995d00bb36a63cef7fd2c287dc105fc8f3d93779f062f09551b0af3e81ec30b",
-      proId: 327,
-    },
+    price: FEEDS.EUR,
   },
-  stock(
-    "TSLA",
-    "Tesla",
-    "Tesla",
-    "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1",
-    1435
-  ),
-  stock(
-    "VOO",
-    "S&P 500 fund",
-    "S&P 500",
-    "0x236b30dd09a9c00dfeec156c7b1efd646c0f01825a1758e3e4a0679e3bdff179",
-    1472,
-    "Fund"
-  ),
-  stock(
-    "QQQ",
-    "Nasdaq 100 fund",
-    "Nasdaq 100",
-    "0x9695e2b96ea7b3859da9ed25b7a46a920a776e2fdae19a7bcfdf2b219230452d",
-    1363,
-    "Fund"
-  ),
+  stock("TSLA", "Tesla", "Tesla", FEEDS.TSLA),
+  stock("VOO", "S&P 500 fund", "S&P 500", FEEDS.SPY, "Fund"),
+  stock("QQQ", "Nasdaq 100 fund", "Nasdaq 100", FEEDS.QQQ, "Fund"),
 ];
 
 export const FAUCET = {
@@ -288,38 +273,14 @@ function official(
 }
 
 export const OFFICIAL_TOKENS: OfficialTokenConfig[] = [
-  official("USDT", "0x337610d27c682E347C9cD60BD4b3b107C9d34dDd", "USDT Token", {
-    kind: "pyth",
-    priceId: "0x2b89b9dc8fdf9f34709a5b106b472f0f39bb6ca9ce04b0fd7f2e971688e2e53b",
-    proId: 8,
-  }),
-  official("USDC", "0x64544969ed7EBf5f083679233325356EbE738930", "USDC Token", {
-    kind: "pyth",
-    priceId: "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a",
-    proId: 7,
-  }),
-  official("BTCB", "0x6ce8dA28E2f864420840cF74474eFf5fD80E65B8", "BTCB Token", {
-    kind: "pyth",
-    priceId: "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
-    proId: 1,
-  }),
-  official("ETH", "0xd66c6B4F0be8CE5b39D52E0Fd1344c389929B378", "ETH Token", {
-    kind: "pyth",
-    priceId: "0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
-    proId: 2,
-  }),
-  official("DAI", "0xEC5dCb5Dbf4B114C9d0F65BcCAb49EC54F6A0867", "DAI Token", {
-    kind: "pyth",
-    priceId: "0xb0948a5e5313200c632b51bb5ca32f6de0d36e9950a942d19751e833f70dabfd",
-    proId: 202,
-  }),
+  official("USDT", "0x337610d27c682E347C9cD60BD4b3b107C9d34dDd", "USDT Token", FEEDS.USDT),
+  official("USDC", "0x64544969ed7EBf5f083679233325356EbE738930", "USDC Token", FEEDS.USDC),
+  official("BTCB", "0x6ce8dA28E2f864420840cF74474eFf5fD80E65B8", "BTCB Token", FEEDS.BTC),
+  official("ETH", "0xd66c6B4F0be8CE5b39D52E0Fd1344c389929B378", "ETH Token", FEEDS.ETH),
+  official("DAI", "0xEC5dCb5Dbf4B114C9d0F65BcCAb49EC54F6A0867", "DAI Token", FEEDS.DAI),
   official("BUSD", "0xeD24FC36d5Ee211Ea25A80239Fb8C4Cfd80f12Ee", "Binance USD", {
     kind: "fixed",
     usd: "1",
   }),
-  official("XRP", "0xa83575490D7df4E2F47b7D38ef351a2722cA45b9", "XRP Token", {
-    kind: "pyth",
-    priceId: "0xec5d399846a9209f3fe5881d70aae9268c94339ff9817e8d18ff19fa05eea1c8",
-    proId: 14,
-  }),
+  official("XRP", "0xa83575490D7df4E2F47b7D38ef351a2722cA45b9", "XRP Token", FEEDS.XRP),
 ];
