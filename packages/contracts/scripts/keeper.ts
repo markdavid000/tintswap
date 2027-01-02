@@ -3,15 +3,14 @@ import { createPublicClient, createWalletClient, http } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { deploymentFile } from "../config/networks.js";
-import { TOKENS } from "../config/tokens.js";
+import { OFFICIAL_TOKENS, TOKENS } from "../config/tokens.js";
 import { runKeeper } from "./keeper-run.js";
-import { proUpdateFetcher } from "./pyth-pro.js";
+import { appPriceFetcher } from "./app-prices.js";
 
 type Address = `0x${string}`;
 type Deployment = {
   chainId: number;
   owner?: Address;
-  pool: Address;
   plans?: Address;
   limitOrders?: Address;
   proofs?: Address;
@@ -20,10 +19,10 @@ type Deployment = {
 
 const mnemonic = process.env.KEEPER_MNEMONIC;
 const rpcUrl = process.env.BSC_TESTNET_RPC_URL;
-const pythApiKey = process.env.PYTH_API_KEY;
+const appUrl = process.env.TINTSWAP_APP_URL;
 const proofsUrl = process.env.PROOFS_FINALIZE_URL;
-if (!mnemonic || !rpcUrl || !pythApiKey) {
-  throw new Error("Set KEEPER_MNEMONIC, BSC_TESTNET_RPC_URL and PYTH_API_KEY.");
+if (!mnemonic || !rpcUrl || !appUrl) {
+  throw new Error("Set KEEPER_MNEMONIC, BSC_TESTNET_RPC_URL and TINTSWAP_APP_URL.");
 }
 
 const record = JSON.parse(readFileSync(deploymentFile("bscTestnet"), "utf8")) as Deployment;
@@ -35,10 +34,10 @@ if (record.owner && account.address.toLowerCase() === record.owner.toLowerCase()
 }
 
 const feeds: Record<string, number> = {};
-for (const token of TOKENS) {
+for (const token of [...TOKENS, ...OFFICIAL_TOKENS]) {
   const deployed = record.tokens[token.key];
-  if (token.price.kind === "pyth" && deployed) {
-    feeds[deployed.confidential.toLowerCase()] = token.price.proId;
+  if (token.price.kind === "signed" && deployed) {
+    feeds[deployed.confidential.toLowerCase()] = token.price.feedId;
   }
 }
 
@@ -51,14 +50,13 @@ const report = await runKeeper(
   publicClient,
   wallet,
   {
-    pool: record.pool,
     plans: record.plans ?? null,
     limitOrders: record.limitOrders ?? null,
     proofs: record.proofs ?? null,
     feeds,
   },
   {
-    fetchUpdate: proUpdateFetcher(pythApiKey),
+    fetchUpdates: appPriceFetcher(appUrl),
     finalizeProofs: proofsUrl
       ? async (proofIds) => {
           const response = await fetch(proofsUrl, {

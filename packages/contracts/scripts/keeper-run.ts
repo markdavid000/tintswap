@@ -1,14 +1,7 @@
 import type { Address, Hex, PublicClient, WalletClient } from "viem";
-import {
-  tintLimitOrdersAbi,
-  tintPlansAbi,
-  tintPricesAbi,
-  tintProofsAbi,
-  tintSwapPoolAbi,
-} from "../exports/abis.js";
+import { tintLimitOrdersAbi, tintPlansAbi, tintProofsAbi } from "../exports/abis.js";
 
 export interface KeeperTargets {
-  pool: Address;
   plans: Address | null;
   limitOrders: Address | null;
   proofs: Address | null;
@@ -16,7 +9,7 @@ export interface KeeperTargets {
 }
 
 export interface KeeperDeps {
-  fetchUpdate: (feeds: readonly number[]) => Promise<Hex>;
+  fetchUpdates: (feeds: readonly number[]) => Promise<Hex[]>;
   finalizeProofs: ((proofIds: readonly bigint[]) => Promise<void>) | null;
 }
 
@@ -97,27 +90,14 @@ export async function runKeeper(
     failures: [],
   };
   const { timestamp: now } = await publicClient.getBlock({ blockTag: "latest" });
-  const prices = await publicClient.readContract({
-    address: targets.pool,
-    abi: tintSwapPoolAbi,
-    functionName: "prices",
-  });
   const jobs = [
     ...(targets.plans ? await planJobs(publicClient, targets.plans, now) : []),
     ...(targets.limitOrders ? await orderJobs(publicClient, targets.limitOrders, now) : []),
   ];
 
-  const withPrices = async (tokens: readonly Address[]) => {
+  const withPrices = async (tokens: readonly Address[]): Promise<Hex[]> => {
     const feeds = feedsFor(targets, tokens);
-    if (feeds.length === 0) return { updates: [] as Hex[], value: 0n };
-    const updates = [await deps.fetchUpdate(feeds)];
-    const value = await publicClient.readContract({
-      address: prices,
-      abi: tintPricesAbi,
-      functionName: "pythUpdateFee",
-      args: [updates],
-    });
-    return { updates, value };
+    return feeds.length === 0 ? [] : deps.fetchUpdates(feeds);
   };
 
   const send = async (job: Job): Promise<Hex> => {
@@ -142,7 +122,7 @@ export async function runKeeper(
         args: [job.id],
       });
     }
-    const { updates, value } = await withPrices(job.tokens);
+    const updates = await withPrices(job.tokens);
     if (job.kind === "run" && targets.plans) {
       return wallet.writeContract({
         account,
@@ -151,7 +131,6 @@ export async function runKeeper(
         abi: tintPlansAbi,
         functionName: "run",
         args: [job.id, updates],
-        value,
       });
     }
     if (job.kind === "try" && targets.limitOrders) {
@@ -162,7 +141,6 @@ export async function runKeeper(
         abi: tintLimitOrdersAbi,
         functionName: "tryFill",
         args: [job.id, updates],
-        value,
       });
     }
     throw new Error(`No contract for ${job.kind} ${job.id}.`);

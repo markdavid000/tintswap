@@ -1,5 +1,5 @@
-import { type PublicClient, parseUnits, toHex } from "viem";
-import { PYTH_MAX_AGE, type PriceSource } from "../config/tokens.js";
+import { type PublicClient, parseUnits } from "viem";
+import { SIGNED_MAX_AGE, type PriceSource } from "../config/tokens.js";
 
 type Address = `0x${string}`;
 
@@ -10,7 +10,9 @@ export interface StepRecord {
 export interface PriceWriter {
   write: {
     setFixedSource: (args: readonly [Address, bigint]) => Promise<Address>;
-    setPythSource: (args: readonly [Address, Address, bigint]) => Promise<Address>;
+    setSignedSource: (
+      args: readonly [Address, number, bigint, number, number, number]
+    ) => Promise<Address>;
   };
 }
 
@@ -37,9 +39,16 @@ export function recordSteps(publicClient: ReceiptReader, record: StepRecord, sav
   async function setPrice(prices: PriceWriter, token: Address, source: PriceSource) {
     if (source.kind === "fixed")
       await wait(await prices.write.setFixedSource([token, parseUnits(source.usd, 8)]));
-    if (source.kind === "pyth")
+    if (source.kind === "signed")
       await wait(
-        await prices.write.setPythSource([token, toHex(source.proId, { size: 32 }), PYTH_MAX_AGE])
+        await prices.write.setSignedSource([
+          token,
+          source.feedId,
+          SIGNED_MAX_AGE,
+          source.spreadBps,
+          source.maxMoveBps,
+          source.maxSourceAge,
+        ])
       );
   }
 

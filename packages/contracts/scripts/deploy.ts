@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { upgrades } from "@openzeppelin/hardhat-upgrades/viem";
 import hre from "hardhat";
-import { keccak256, parseEther, parseUnits, toHex } from "viem";
+import { isAddress, keccak256, parseEther, parseUnits, toHex } from "viem";
 import {
   BSC_TESTNET,
   BSC_TESTNET_CHAIN_ID,
@@ -74,12 +74,10 @@ async function externals(): Promise<ExternalContracts> {
     "cUSDCMock",
   ]);
   const wbnb = await viem.deployContract("MockWBNB");
-  const pyth = await viem.deployContract("PythProMock", [1n, deployer.account.address]);
   return {
     usdcMock: usdc.address,
     confidentialUsdcMock: cusdc.address,
     wbnb: wbnb.address,
-    pyth: pyth.address,
   };
 }
 
@@ -121,7 +119,6 @@ const pricesAddress =
   (
     await api.deployProxy("TintPrices", [deployer.account.address], {
       kind: "uups",
-      constructorArgs: [ext.pyth],
     })
   ).address;
 record.prices = pricesAddress;
@@ -146,6 +143,15 @@ record.pool ??= (
 save();
 
 const prices = await viem.getContractAt("TintPrices", pricesAddress);
+const priceSigner =
+  process.env.PRICE_SIGNER_ADDRESS ??
+  (chainId === BSC_TESTNET_CHAIN_ID ? null : deployer.account.address);
+if (!priceSigner || !isAddress(priceSigner)) {
+  throw new Error("Set PRICE_SIGNER_ADDRESS to the address printed by pnpm wallet:new.");
+}
+await step("prices:signer", async () => {
+  await wait(await prices.write.initializeSignedPrices([priceSigner]));
+});
 const faucet = await viem.getContractAt("TintFaucet", record.faucet);
 const pool = await viem.getContractAt("TintSwapPool", record.pool);
 

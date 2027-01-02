@@ -7,7 +7,7 @@ type Address = `0x${string}`;
 type Deployment = { prices: Address; pool: Address; bnbPool?: Address };
 
 const POOL_VERSION = "1.3.0";
-const REQUIRED_PRICES_VERSION = "1.3.0";
+const REQUIRED_PRICES_VERSION = "1.4.0";
 const SWAP_MAX_AGE = 15n;
 
 const connection = await hre.network.create();

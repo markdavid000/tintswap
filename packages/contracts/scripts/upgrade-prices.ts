@@ -1,14 +1,22 @@
 import { readFileSync } from "node:fs";
 import { upgrades } from "@openzeppelin/hardhat-upgrades/viem";
 import hre from "hardhat";
-import { toHex } from "viem";
-import { BSC_TESTNET, deploymentFile } from "../config/networks.js";
-import { PYTH_MAX_AGE, TOKENS } from "../config/tokens.js";
+import { getAddress, isAddress } from "viem";
+import { deploymentFile } from "../config/networks.js";
 
 type Address = `0x${string}`;
 
-const PRICES_VERSION = "1.3.0";
-type Deployment = { prices: Address; tokens: Record<string, { confidential: Address }> };
+const PRICES_VERSION = "1.4.0";
+type Deployment = { prices: Address };
+
+const signerInput = process.env.PRICE_SIGNER_ADDRESS;
+if (!signerInput || !isAddress(signerInput)) {
+  throw new Error(
+    "Set PRICE_SIGNER_ADDRESS to the price signer's address (pnpm --filter @tintswap/contracts wallet:price-signer prints one)."
+  );
+}
+const signer = getAddress(signerInput);
+const dryRun = process.env.DRY_RUN === "1";
 
 const connection = await hre.network.create();
 const api = await upgrades(hre, connection);
@@ -24,32 +32,30 @@ if (currentOwner.toLowerCase() !== owner.account.address.toLowerCase()) {
   throw new Error(`The price contract belongs to ${currentOwner}, not ${owner.account.address}.`);
 }
 
-async function wait(hash: `0x${string}`, what: string) {
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
-  if (receipt.status !== "success") throw new Error(`${what} failed in ${hash}.`);
-  console.log(`done: ${what}`);
+const currentVersion = await prices.read.version();
+if (currentVersion !== PRICES_VERSION) {
+  console.log(`plan: upgrade prices ${currentVersion} -> ${PRICES_VERSION} with signer ${signer}`);
+  if (!dryRun) {
+    await api.upgradeProxy(record.prices, "TintPrices", {
+      kind: "uups",
+      call: { fn: "initializeSignedPrices", args: [signer] },
+    });
+    console.log("done: prices upgraded");
+  }
+} else if ((await prices.read.priceSigner()).toLowerCase() !== signer.toLowerCase()) {
+  console.log(`plan: set price signer to ${signer}`);
+  if (!dryRun) {
+    const hash = await prices.write.setPriceSigner([signer]);
+    const receipt = await publicClient.waitForTransactionReceipt({ hash });
+    if (receipt.status !== "success") throw new Error(`Setting the signer failed in ${hash}.`);
+    console.log("done: price signer set");
+  }
 }
 
-if ((await prices.read.version()) !== PRICES_VERSION) {
-  await api.upgradeProxy(record.prices, "TintPrices", {
-    kind: "uups",
-    constructorArgs: [BSC_TESTNET.pyth],
-  });
-  console.log("done: prices upgraded");
+if (dryRun) {
+  console.log("dry run: nothing was sent.");
+} else {
+  console.log(`prices version: ${await prices.read.version()}`);
+  console.log(`price signer: ${await prices.read.priceSigner()}`);
+  console.log("Next: pnpm --filter @tintswap/contracts use-signed-prices:bsc-testnet");
 }
-console.log(`prices version: ${await prices.read.version()}`);
-
-console.log(`pyth pro: ${await prices.read.PYTH_PRO()}`);
-
-for (const token of TOKENS) {
-  if (token.price.kind !== "pyth") continue;
-  const confidential = record.tokens[token.key].confidential;
-  const feed = toHex(token.price.proId, { size: 32 });
-  const source = await prices.read.sourceOf([confidential]);
-  if (source.pythId === feed && source.maxAge === PYTH_MAX_AGE) continue;
-  await wait(
-    await prices.write.setPythSource([confidential, feed, PYTH_MAX_AGE]),
-    `price:${token.key} -> ${token.price.proId}`
-  );
-}
-console.log("Every live price now reads from Pyth Pro.");

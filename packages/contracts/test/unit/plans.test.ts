@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { encodeFunctionData, type Hex, parseEventLogs, parseUnits } from "viem";
-import { decrypt } from "../fixtures.js";
+import { decrypt, PRICE } from "../fixtures.js";
 import { now, ZERO } from "../helpers.js";
 import {
   type Account,
@@ -116,10 +116,10 @@ void describe("TintPlans", async () => {
     const paid = ran.args;
     const bought = pair.sellsA ? paid.paidB : paid.paidA;
     const other = pair.sellsA ? paid.paidA : paid.paidB;
-    assert.equal(await decrypt(env, bought, cbtc.address, alice.address), 1994n);
+    assert.equal(await decrypt(env, bought, cbtc.address, alice.address), 1993n);
     assert.equal(await decrypt(env, other, cusdt.address, alice.address), 0n);
     await assert.rejects(decrypt(env, bought, cbtc.address, bob.address));
-    assert.equal(await balance(s, cbtc, alice.address), parseUnits("0.1", 6) + 1994n);
+    assert.equal(await balance(s, cbtc, alice.address), parseUnits("0.1", 6) + 1993n);
     assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
     assert.equal((await hidden(s, planId, alice.address)).left, parseUnits("150", 6));
     const plan = await plans.read.planOf([planId]);
@@ -133,7 +133,7 @@ void describe("TintPlans", async () => {
       await env.networkHelpers.time.increase(Number(DAY));
       await runPlan(s, planId, bob);
     }
-    assert.equal(await balance(s, cbtc, alice.address), parseUnits("0.1", 6) + 1994n * 2n + 997n);
+    assert.equal(await balance(s, cbtc, alice.address), parseUnits("0.1", 6) + 1993n * 2n + 996n);
     assert.equal((await hidden(s, planId, alice.address)).left, 0n);
     await plans.write.cancel([planId], { account: alice });
   });
@@ -151,7 +151,7 @@ void describe("TintPlans", async () => {
     const usdtBefore = await balance(s, cusdt, alice.address);
     const btcBefore = await balance(s, cbtc, alice.address);
     await runPlan(s, planId, bob);
-    assert.equal(await balance(s, cusdt, alice.address), usdtBefore + 99_700_000n);
+    assert.equal(await balance(s, cusdt, alice.address), usdtBefore + 99_690_030n);
     assert.equal(await balance(s, cbtc, alice.address), btcBefore);
     assert.equal((await hidden(s, planId, alice.address)).left, 2_000n);
     await plans.write.cancel([planId], { account: alice });
@@ -225,33 +225,24 @@ void describe("TintPlans", async () => {
     );
     const btcBefore = await balance(s, cbtc, alice.address);
     const update = await bitcoinUpdate(s);
-    await plans.write.run([planId, [update]], {
-      account: bob,
-      value: await s.prices.read.pythUpdateFee([[update]]),
-    });
-    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 1_994n);
+    await plans.write.run([planId, [update]], { account: bob });
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 1_993n);
     await plans.write.cancel([planId], { account: alice });
   });
 
-  void it("refreshes prices in the run, charges the price fee, refunds the rest and stays within limits", async () => {
+  void it("refreshes signed prices in the run, refunds anything sent and stays within limits", async () => {
     const created = await startPlan(s, alice, parseUnits("10", 6), {
       amountPerRun: parseUnits("10", 6),
     });
     const planId = await lastPlanId(s);
-    const update = await bitcoinUpdate(s);
-    const fee = await s.prices.read.pythUpdateFee([[update]]);
-    await assertions.revertWithCustomErrorWithArgs(
-      plans.write.run([planId, [update]], { account: bob, value: fee - 1n }),
-      plans,
-      "UpdateFeeTooLow",
-      [fee - 1n, fee]
-    );
+    const update = await bitcoinUpdate(s, "50100");
     const client = await env.viem.getPublicClient();
     const before = await client.getBalance({ address: bob.address });
-    const hash = await plans.write.run([planId, [update]], { account: bob, value: fee + 500n });
+    const hash = await plans.write.run([planId, [update]], { account: bob, value: 500n });
     const receipt = await client.waitForTransactionReceipt({ hash });
     const after = await client.getBalance({ address: bob.address });
-    assert.equal(before - after - receipt.gasUsed * receipt.effectiveGasPrice, fee);
+    assert.equal(before - after, receipt.gasUsed * receipt.effectiveGasPrice);
+    assert.equal((await s.prices.read.priceOf([cbtc.address]))[0], PRICE("50100"));
     for (const [name, tx] of [
       ["create", created],
       ["run", hash],
@@ -441,7 +432,7 @@ void describe("TintPlans limits and administration", async () => {
 
   void it("starts with a pool, upgrades only by the owner and reports its version", async () => {
     assert.equal((await plans.read.pool()).toLowerCase(), s.pool.address.toLowerCase());
-    assert.equal(await plans.read.version(), "2.0.0");
+    assert.equal(await plans.read.version(), "2.1.0");
     await assert.rejects(
       env.api.deployProxy("TintPlans", [env.owner.account.address, ZERO], { kind: "uups" })
     );
