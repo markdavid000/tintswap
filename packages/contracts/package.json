@@ -56,7 +56,7 @@
     "solhint": "6.2.5",
     "typescript": "5.9.3",
     "typescript-eslint": "8.77.0",
-    "viem": "2.55.19"
+    "viem": "2.58.16"
   },
   "exports": {
     ".": "./exports/index.ts"
