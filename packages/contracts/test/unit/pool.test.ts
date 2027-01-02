@@ -11,11 +11,19 @@ import {
   PRICE,
   type Env,
 } from "../fixtures.js";
-import { deployPrices, feedId, freshTime, now, pythUpdate, ZERO } from "../helpers.js";
+import {
+  deployPrices,
+  freshTime,
+  now,
+  setSigned,
+  signedUpdate,
+  spreadFor,
+  ZERO,
+} from "../helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
-const TSLA = feedId(1435);
-const BTC = feedId(1);
+const TSLA = 1435;
+const BTC = 1;
 const FAR_FUTURE = 2n ** 47n;
 const MAX_HCU_PER_TX = 20_000_000;
 const MAX_HCU_DEPTH_PER_TX = 5_000_000;
@@ -31,10 +39,10 @@ async function setup() {
   const cusdt = await deployWrapper(env, usdt.address, "Confidential Test USDT", "ctUSDT");
   const cbtc = await deployWrapper(env, btc.address, "Confidential Test BTC", "ctBTC");
   const ctsla = await deployWrapper(env, tsla.address, "Confidential Test Tesla", "ctTSLA");
-  const { prices } = await deployPrices(env, 3n);
+  const { prices } = await deployPrices(env);
   await prices.write.setFixedSource([cusdt.address, PRICE("1")]);
-  await prices.write.setPythSource([cbtc.address, BTC, 60n]);
-  await prices.write.setPythSource([ctsla.address, TSLA, 60n]);
+  await setSigned(prices, cbtc.address, BTC);
+  await setSigned(prices, ctsla.address, TSLA);
   const proxy = await env.api.deployProxy(
     "TintSwapPool",
     [env.owner.account.address, prices.address, 30],
@@ -124,10 +132,14 @@ async function request(
 }
 
 async function refreshBitcoin(s: Setup, usd = "50000", conf = 0n) {
-  const update = pythUpdate(BTC, PRICE(usd), -8, await freshTime(s.env), conf);
-  await s.prices.write.updatePyth([[update]], {
-    value: await s.prices.read.pythUpdateFee([[update]]),
-  });
+  await setSigned(s.prices, s.cbtc.address, BTC, { spreadBps: spreadFor(PRICE(usd), conf) });
+  const update = await signedUpdate(
+    s.env,
+    s.prices,
+    [{ feedId: BTC, price: PRICE(usd) }],
+    await freshTime(s.env)
+  );
+  await s.prices.write.updatePrices([[update]]);
 }
 
 async function swap(
@@ -167,9 +179,9 @@ void describe("TintSwapPool", async () => {
   for (const token of [cusdt, cbtc, s.ctsla])
     await token.write.setOperator([pool.address, Number(FAR_FUTURE)], { account: alice });
 
-  void it("swaps at the listed prices minus the fee, and only the swapper can read the result", async () => {
+  void it("swaps at the listed prices less the one basis point band and the fee, and only the swapper can read the result", async () => {
     await swap(s, cusdt, cbtc, parseUnits("1000", 6));
-    assert.equal(await balance(s, cbtc, alice.address), 19_940n);
+    assert.equal(await balance(s, cbtc, alice.address), 19_938n);
     assert.equal(await balance(s, cusdt, alice.address), parseUnits("4000", 6));
     const handle = await cbtc.read.confidentialBalanceOf([alice.address]);
     await assert.rejects(decrypt(env, handle, cbtc.address, bob.address));
@@ -193,13 +205,13 @@ void describe("TintSwapPool", async () => {
       await transfersTo(s, sell, alice.address)
     );
     assert.equal((await transfersTo(s, buy, alice.address)).length, 2);
-    assert.equal(await balance(s, cbtc, alice.address), 19_940n + 199n - 100n);
-    assert.equal(await balance(s, cusdt, alice.address), parseUnits("3990", 6) + 4_985_000n);
+    assert.equal(await balance(s, cbtc, alice.address), 19_938n + 199n - 100n);
+    assert.equal(await balance(s, cusdt, alice.address), parseUnits("3990", 6) + 4_984_501n);
   });
 
   void it("moves the reserves by exactly the swapped amounts", async () => {
-    assert.equal(await reserve(s, cusdt), parseUnits("101010", 6) - 4_985_000n);
-    assert.equal(await reserve(s, cbtc), 1_000_000n - 19_940n - 199n + 100n);
+    assert.equal(await reserve(s, cusdt), parseUnits("101010", 6) - 4_984_501n);
+    assert.equal(await reserve(s, cbtc), 1_000_000n - 19_938n - 199n + 100n);
   });
 
   void it("swaps nothing when the amount is more than the swapper holds", async () => {
@@ -213,11 +225,11 @@ void describe("TintSwapPool", async () => {
   void it("returns the input and pays nothing when the result is below the swapper's minimum", async () => {
     const usdtBefore = await balance(s, cusdt, alice.address);
     const btcBefore = await balance(s, cbtc, alice.address);
-    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { minOut: 19_941n });
+    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { minOut: 19_939n });
     assert.equal(await balance(s, cusdt, alice.address), usdtBefore);
     assert.equal(await balance(s, cbtc, alice.address), btcBefore);
-    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { minOut: 19_940n });
-    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_940n);
+    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { minOut: 19_938n });
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_938n);
   });
 
   void it("returns the input and pays nothing when the pool cannot cover the swap", async () => {
@@ -233,10 +245,10 @@ void describe("TintSwapPool", async () => {
     const usdtBefore = await balance(s, cusdt, alice.address);
     const btcBefore = await balance(s, cbtc, alice.address);
     await swap(s, cusdt, cbtc, parseUnits("1000", 6), { reverse: { amount: 1000n } });
-    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_940n - 1000n);
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_938n - 1000n);
     assert.equal(
       await balance(s, cusdt, alice.address),
-      usdtBefore - parseUnits("1000", 6) + 49_850_000n
+      usdtBefore - parseUnits("1000", 6) + 49_845_015n
     );
   });
 
@@ -344,27 +356,26 @@ void describe("TintSwapPool", async () => {
     );
   });
 
-  void it("refreshes a stock price in the same swap, charges Pyth's fee and refunds the rest", async () => {
+  void it("refreshes a stock price in the same swap for no fee and refunds what was sent", async () => {
     await give(env, s.tsla, s.ctsla, pool.address, parseUnits("100", 18));
-    const update = pythUpdate(TSLA, 41_234_000n, -5, await freshTime(env));
-    const fee = await s.prices.read.pythUpdateFee([[update]]);
-    const tslaBefore = await balance(s, s.ctsla, alice.address);
-    await assertions.revertWithCustomErrorWithArgs(
-      swap(s, cusdt, s.ctsla, parseUnits("412.34", 6), { updates: [update], value: fee - 1n }),
-      pool,
-      "UpdateFeeTooLow",
-      [fee - 1n, fee]
+    const update = await signedUpdate(
+      env,
+      s.prices,
+      [{ feedId: TSLA, price: PRICE("412.34") }],
+      await freshTime(env)
     );
+    assert.equal(await s.prices.read.pythUpdateFee([[update]]), 0n);
+    const tslaBefore = await balance(s, s.ctsla, alice.address);
     const client = await env.viem.getPublicClient();
     const before = await client.getBalance({ address: alice.address });
     const hash = await swap(s, cusdt, s.ctsla, parseUnits("412.34", 6), {
       updates: [update],
-      value: fee + 1000n,
+      value: 1000n,
     });
     const receipt = await client.waitForTransactionReceipt({ hash });
     const after = await client.getBalance({ address: alice.address });
-    assert.equal(before - after - receipt.gasUsed * receipt.effectiveGasPrice, fee);
-    assert.equal(await balance(s, s.ctsla, alice.address), tslaBefore + 997_000n);
+    assert.equal(before - after, receipt.gasUsed * receipt.effectiveGasPrice);
+    assert.equal(await balance(s, s.ctsla, alice.address), tslaBefore + 996_900n);
   });
 
   void it("refunds BNB sent without price updates", async () => {
@@ -659,10 +670,14 @@ void describe("TintSwapPool fresh prices", async () => {
 
   void it("accepts the same swap when a fresh price comes with it", async () => {
     const btcBefore = await balance(s, cbtc, alice.address);
-    const update = pythUpdate(BTC, PRICE("50000"), -8, await freshTime(env));
-    const fee = await prices.read.pythUpdateFee([[update]]);
-    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { updates: [update], value: fee });
-    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_940n);
+    const update = await signedUpdate(
+      env,
+      prices,
+      [{ feedId: BTC, price: PRICE("50000") }],
+      await freshTime(env)
+    );
+    await swap(s, cusdt, cbtc, parseUnits("1000", 6), { updates: [update] });
+    assert.equal(await balance(s, cbtc, alice.address), btcBefore + 19_938n);
   });
 
   void it("accepts a price exactly at the limit and refuses one a second older", async () => {

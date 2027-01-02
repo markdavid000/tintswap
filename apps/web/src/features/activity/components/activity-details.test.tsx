@@ -11,7 +11,7 @@ import { ActivityDetails } from "./activity-details";
 const usdt = findToken("USDT");
 const btc = findToken("BTC");
 const bnb = findToken("BNB");
-if (!usdt || !btc || !bnb || bnb.price.kind !== "pyth") throw new Error("Tokens missing");
+if (!usdt || !btc || !bnb || bnb.price.kind !== "signed") throw new Error("Tokens missing");
 
 const ME = "0x300Fc4641844Fa7014d7eB154dC399c58B14Ac77";
 const FRIEND = "0x8B4214954FDE18BCF0b8d00D306cF654AD6c57f2";
@@ -33,7 +33,7 @@ vi.mock("wagmi", () => ({
 }));
 vi.mock("@/lib/notify", () => ({ notify: state.notify }));
 
-const prices = new Map([[bnb.price.priceId.toLowerCase(), 600_00000000n]]);
+const prices = new Map([[String(bnb.price.feedId), 600_00000000n]]);
 
 function line(item: ActivityItem, value: string | null = null): ActivityLine {
   return { item, view: describeItem(item), value: value ? { short: value, full: value } : null };

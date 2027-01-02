@@ -12,6 +12,7 @@ const ALLOWED = [
   /^\/\/\/ @custom:storage-location erc7201:[\w.-]+$/,
   /^\/\/\/ @custom:oz-upgrades-unsafe-allow constructor$/,
   /^\/\/\/ @custom:oz-upgrades-unsafe-allow state-variable-immutable$/,
+  /^\/\/\/ @custom:oz-renamed-from \w+$/,
 ];
 
 function filesToCheck() {

@@ -1,9 +1,8 @@
-import { bscTestnetDeployment, confidentialTokenAbi, tintPricesAbi } from "@tintswap/contracts";
-import type { Address, Hash, Hex } from "viem";
+import { confidentialTokenAbi } from "@tintswap/contracts";
+import type { Address, Hash } from "viem";
 import type { Config } from "wagmi";
 import {
   estimateFeesPerGas,
-  readContract,
   simulateContract,
   waitForTransactionReceipt,
   writeContract,
@@ -48,14 +47,4 @@ export async function letJobMove(
     await landed(config, report, hash);
     report("preparing");
   }
-}
-
-export async function updateFee(config: Config, updates: readonly Hex[]): Promise<bigint> {
-  if (updates.length === 0) return 0n;
-  return readContract(config, {
-    address: bscTestnetDeployment.prices,
-    abi: tintPricesAbi,
-    functionName: "pythUpdateFee",
-    args: [updates],
-  });
 }

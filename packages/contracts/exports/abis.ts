@@ -943,14 +943,26 @@ export const tintSwapPoolAbi = [
 ] as const;
 
 export const tintPricesAbi = [
-  {
-    inputs: [{ internalType: "contract IPythPro", name: "pythPro_", type: "address" }],
-    stateMutability: "nonpayable",
-    type: "constructor",
-  },
+  { inputs: [], stateMutability: "nonpayable", type: "constructor" },
   {
     inputs: [{ internalType: "address", name: "target", type: "address" }],
     name: "AddressEmptyCode",
+    type: "error",
+  },
+  {
+    inputs: [{ internalType: "address", name: "recovered", type: "address" }],
+    name: "BadPriceSigner",
+    type: "error",
+  },
+  { inputs: [], name: "ECDSAInvalidSignature", type: "error" },
+  {
+    inputs: [{ internalType: "uint256", name: "length", type: "uint256" }],
+    name: "ECDSAInvalidSignatureLength",
+    type: "error",
+  },
+  {
+    inputs: [{ internalType: "bytes32", name: "s", type: "bytes32" }],
+    name: "ECDSAInvalidSignatureS",
     type: "error",
   },
   {
@@ -961,13 +973,24 @@ export const tintPricesAbi = [
   { inputs: [], name: "ERC1967NonPayable", type: "error" },
   { inputs: [], name: "FailedCall", type: "error" },
   {
-    inputs: [{ internalType: "uint32", name: "feedId", type: "uint32" }],
-    name: "IncompleteFeed",
+    inputs: [
+      { internalType: "uint64", name: "publishTime", type: "uint64" },
+      { internalType: "uint64", name: "blockTime", type: "uint64" },
+    ],
+    name: "FuturePrice",
     type: "error",
   },
   {
-    inputs: [{ internalType: "bytes32", name: "priceId", type: "bytes32" }],
+    inputs: [{ internalType: "uint32", name: "feedId", type: "uint32" }],
     name: "InvalidFeedId",
+    type: "error",
+  },
+  {
+    inputs: [
+      { internalType: "uint32", name: "feedId", type: "uint32" },
+      { internalType: "int64", name: "price", type: "int64" },
+    ],
+    name: "InvalidFeedPrice",
     type: "error",
   },
   { inputs: [], name: "InvalidInitialization", type: "error" },
@@ -977,8 +1000,23 @@ export const tintPricesAbi = [
     type: "error",
   },
   {
+    inputs: [{ internalType: "uint16", name: "maxMoveBps", type: "uint16" }],
+    name: "InvalidMaxMove",
+    type: "error",
+  },
+  {
     inputs: [{ internalType: "address", name: "token", type: "address" }],
     name: "InvalidPrice",
+    type: "error",
+  },
+  {
+    inputs: [{ internalType: "uint32", name: "maxSourceAge", type: "uint32" }],
+    name: "InvalidSourceAge",
+    type: "error",
+  },
+  {
+    inputs: [{ internalType: "uint16", name: "spreadBps", type: "uint16" }],
+    name: "InvalidSpread",
     type: "error",
   },
   {
@@ -998,20 +1036,33 @@ export const tintPricesAbi = [
     type: "error",
   },
   {
+    inputs: [
+      { internalType: "uint32", name: "feedId", type: "uint32" },
+      { internalType: "int64", name: "stored", type: "int64" },
+      { internalType: "int64", name: "price", type: "int64" },
+    ],
+    name: "PriceMoveTooLarge",
+    type: "error",
+  },
+  {
     inputs: [{ internalType: "address", name: "token", type: "address" }],
     name: "PriceUnavailable",
     type: "error",
   },
   { inputs: [], name: "ReentrancyGuardReentrantCall", type: "error" },
+  {
+    inputs: [
+      { internalType: "uint32", name: "feedId", type: "uint32" },
+      { internalType: "uint64", name: "sourceTime", type: "uint64" },
+      { internalType: "uint64", name: "publishTime", type: "uint64" },
+    ],
+    name: "StaleSource",
+    type: "error",
+  },
   { inputs: [], name: "UUPSUnauthorizedCallContext", type: "error" },
   {
     inputs: [{ internalType: "bytes32", name: "slot", type: "bytes32" }],
     name: "UUPSUnsupportedProxiableUUID",
-    type: "error",
-  },
-  {
-    inputs: [{ internalType: "uint8", name: "property", type: "uint8" }],
-    name: "UnknownProperty",
     type: "error",
   },
   { inputs: [], name: "UnreadableUpdate", type: "error" },
@@ -1024,6 +1075,7 @@ export const tintPricesAbi = [
     type: "error",
   },
   { inputs: [], name: "ZeroAddress", type: "error" },
+  { anonymous: false, inputs: [], name: "EIP712DomainChanged", type: "event" },
   {
     anonymous: false,
     inputs: [
@@ -1059,6 +1111,12 @@ export const tintPricesAbi = [
   },
   {
     anonymous: false,
+    inputs: [{ indexed: true, internalType: "address", name: "signer", type: "address" }],
+    name: "PriceSignerSet",
+    type: "event",
+  },
+  {
+    anonymous: false,
     inputs: [
       { indexed: true, internalType: "uint32", name: "feedId", type: "uint32" },
       { indexed: false, internalType: "int64", name: "price", type: "int64" },
@@ -1072,10 +1130,13 @@ export const tintPricesAbi = [
     anonymous: false,
     inputs: [
       { indexed: true, internalType: "address", name: "token", type: "address" },
-      { indexed: false, internalType: "bytes32", name: "priceId", type: "bytes32" },
+      { indexed: true, internalType: "uint32", name: "feedId", type: "uint32" },
       { indexed: false, internalType: "uint64", name: "maxAge", type: "uint64" },
+      { indexed: false, internalType: "uint16", name: "spreadBps", type: "uint16" },
+      { indexed: false, internalType: "uint16", name: "maxMoveBps", type: "uint16" },
+      { indexed: false, internalType: "uint32", name: "maxSourceAge", type: "uint32" },
     ],
-    name: "PythSourceSet",
+    name: "SignedSourceSet",
     type: "event",
   },
   {
@@ -1092,8 +1153,57 @@ export const tintPricesAbi = [
   },
   {
     inputs: [],
+    name: "ENTRY_TYPEHASH",
+    outputs: [{ internalType: "bytes32", name: "", type: "bytes32" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_FUTURE_SKEW",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_MOVE_BPS",
+    outputs: [{ internalType: "uint16", name: "", type: "uint16" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
     name: "MAX_PRICE_AGE",
     outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_SOURCE_AGE",
+    outputs: [{ internalType: "uint32", name: "", type: "uint32" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_SPREAD_BPS",
+    outputs: [{ internalType: "uint16", name: "", type: "uint16" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MOVE_CHECK_WINDOW",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "PRICE_BATCH_TYPEHASH",
+    outputs: [{ internalType: "bytes32", name: "", type: "bytes32" }],
     stateMutability: "view",
     type: "function",
   },
@@ -1106,8 +1216,8 @@ export const tintPricesAbi = [
   },
   {
     inputs: [],
-    name: "PYTH_PRO",
-    outputs: [{ internalType: "contract IPythPro", name: "", type: "address" }],
+    name: "UPDATE_MAGIC",
+    outputs: [{ internalType: "bytes4", name: "", type: "bytes4" }],
     stateMutability: "view",
     type: "function",
   },
@@ -1133,8 +1243,30 @@ export const tintPricesAbi = [
     type: "function",
   },
   {
+    inputs: [],
+    name: "eip712Domain",
+    outputs: [
+      { internalType: "bytes1", name: "fields", type: "bytes1" },
+      { internalType: "string", name: "name", type: "string" },
+      { internalType: "string", name: "version", type: "string" },
+      { internalType: "uint256", name: "chainId", type: "uint256" },
+      { internalType: "address", name: "verifyingContract", type: "address" },
+      { internalType: "bytes32", name: "salt", type: "bytes32" },
+      { internalType: "uint256[]", name: "extensions", type: "uint256[]" },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
     inputs: [{ internalType: "address", name: "initialOwner", type: "address" }],
     name: "initialize",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "signer", type: "address" }],
+    name: "initializeSignedPrices",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",
@@ -1165,16 +1297,23 @@ export const tintPricesAbi = [
   },
   {
     inputs: [],
+    name: "priceSigner",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
     name: "proxiableUUID",
     outputs: [{ internalType: "bytes32", name: "", type: "bytes32" }],
     stateMutability: "view",
     type: "function",
   },
   {
-    inputs: [{ internalType: "bytes[]", name: "updates", type: "bytes[]" }],
+    inputs: [{ internalType: "bytes[]", name: "", type: "bytes[]" }],
     name: "pythUpdateFee",
     outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
-    stateMutability: "view",
+    stateMutability: "pure",
     type: "function",
   },
   {
@@ -1213,14 +1352,42 @@ export const tintPricesAbi = [
     type: "function",
   },
   {
-    inputs: [
-      { internalType: "address", name: "token", type: "address" },
-      { internalType: "bytes32", name: "priceId", type: "bytes32" },
-      { internalType: "uint64", name: "maxAge", type: "uint64" },
-    ],
-    name: "setPythSource",
+    inputs: [{ internalType: "address", name: "signer", type: "address" }],
+    name: "setPriceSigner",
     outputs: [],
     stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "token", type: "address" },
+      { internalType: "uint32", name: "feedId", type: "uint32" },
+      { internalType: "uint64", name: "maxAge", type: "uint64" },
+      { internalType: "uint16", name: "spreadBps", type: "uint16" },
+      { internalType: "uint16", name: "maxMoveBps", type: "uint16" },
+      { internalType: "uint32", name: "maxSourceAge", type: "uint32" },
+    ],
+    name: "setSignedSource",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint32", name: "feedId", type: "uint32" }],
+    name: "signedFeedOf",
+    outputs: [
+      {
+        components: [
+          { internalType: "uint16", name: "spreadBps", type: "uint16" },
+          { internalType: "uint16", name: "maxMoveBps", type: "uint16" },
+          { internalType: "uint32", name: "maxSourceAge", type: "uint32" },
+        ],
+        internalType: "struct ITintPrices.SignedFeed",
+        name: "",
+        type: "tuple",
+      },
+    ],
+    stateMutability: "view",
     type: "function",
   },
   {
@@ -1232,7 +1399,7 @@ export const tintPricesAbi = [
           { internalType: "enum ITintPrices.SourceKind", name: "kind", type: "uint8" },
           { internalType: "uint64", name: "maxAge", type: "uint64" },
           { internalType: "uint64", name: "fixedPrice", type: "uint64" },
-          { internalType: "bytes32", name: "pythId", type: "bytes32" },
+          { internalType: "bytes32", name: "feedId", type: "bytes32" },
         ],
         internalType: "struct ITintPrices.Source",
         name: "",
@@ -1264,6 +1431,13 @@ export const tintPricesAbi = [
   {
     inputs: [{ internalType: "address", name: "newOwner", type: "address" }],
     name: "transferOwnership",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "bytes[]", name: "updates", type: "bytes[]" }],
+    name: "updatePrices",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",
@@ -2138,14 +2312,6 @@ export const tintPlansAbi = [
     name: "UnorderedPair",
     type: "error",
   },
-  {
-    inputs: [
-      { internalType: "uint256", name: "sent", type: "uint256" },
-      { internalType: "uint256", name: "required", type: "uint256" },
-    ],
-    name: "UpdateFeeTooLow",
-    type: "error",
-  },
   { inputs: [], name: "ZamaProtocolUnsupported", type: "error" },
   { inputs: [], name: "ZeroAddress", type: "error" },
   {
@@ -2533,14 +2699,6 @@ export const tintLimitOrdersAbi = [
       { internalType: "address", name: "tokenB", type: "address" },
     ],
     name: "UnorderedPair",
-    type: "error",
-  },
-  {
-    inputs: [
-      { internalType: "uint256", name: "sent", type: "uint256" },
-      { internalType: "uint256", name: "required", type: "uint256" },
-    ],
-    name: "UpdateFeeTooLow",
     type: "error",
   },
   { inputs: [], name: "ZamaProtocolUnsupported", type: "error" },

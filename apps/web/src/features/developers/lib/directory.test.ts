@@ -35,9 +35,11 @@ describe("developer directory before the BNB Chain pool is deployed", () => {
   it("names the price source of each token", () => {
     const usdt = findToken("USDT");
     const btc = findToken("BTC");
-    if (!usdt || !btc || btc.price.kind !== "pyth") throw new Error("Tokens missing");
+    const voo = findToken("VOO");
+    if (!usdt || !btc || !voo) throw new Error("Tokens missing");
     expect(priceLabel(usdt)).toBe("Fixed $1");
-    expect(priceLabel(btc)).toBe(`Pyth Pro #${btc.price.proId}`);
+    expect(priceLabel(btc)).toBe("Chainlink BTC / USD");
+    expect(priceLabel(voo)).toBe("Chainlink SPY / USD");
   });
 
   it("links addresses to BscScan testnet", () => {

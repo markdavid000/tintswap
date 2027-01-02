@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { keccak256, parseEventLogs, parseUnits, toHex } from "viem";
-import { OFFICIAL_TOKENS, POOL_FEE_BPS, PYTH_MAX_AGE } from "../../config/tokens.js";
+import { OFFICIAL_TOKENS, POOL_FEE_BPS, SIGNED_MAX_AGE } from "../../config/tokens.js";
 import { deployOfficial, type OfficialRecord } from "../../scripts/deploy-official.js";
 import { seedOfficial } from "../../scripts/seed-official.js";
 import {
@@ -14,12 +14,12 @@ import {
   PRICE,
   type Env,
 } from "../fixtures.js";
-import { deployPrices, feedId, freshTime, proPayload, signed } from "../helpers.js";
+import { deployPrices, freshTime, signedUpdate } from "../helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
 const FAR_FUTURE = 2n ** 47n;
 const FIXED = 1;
-const PYTH = 2;
+const SIGNED = 3;
 
 function official(key: string) {
   const token = OFFICIAL_TOKENS.find((entry) => entry.key === key);
@@ -29,13 +29,13 @@ function official(key: string) {
 
 function feedOf(key: string) {
   const source = official(key).price;
-  if (source.kind !== "pyth") throw new Error(`${key} has no live feed.`);
-  return feedId(source.proId);
+  if (source.kind !== "signed") throw new Error(`${key} has no live feed.`);
+  return source.feedId;
 }
 
 async function setup() {
   const env = await connect();
-  const { prices } = await deployPrices(env, 3n);
+  const { prices } = await deployPrices(env);
   const { make } = await deployTestTokens(env);
   const tusdt = await make("TintSwap Tether USD", "tUSDT", 6);
   await tusdt.write.grantRole([MINTER_ROLE, env.owner.account.address]);
@@ -105,16 +105,16 @@ async function balance(env: Env, wrapper: Wrapper, who: `0x${string}`) {
   return decrypt(env, handle, wrapper.address, who);
 }
 
-async function freshPrices(env: Env) {
+async function freshPrices(env: Env, prices: { address: `0x${string}` }) {
   return [
-    signed(
-      proPayload(
-        [
-          { id: feedOf("BSC_USDT"), price: PRICE("1"), expo: -8 },
-          { id: feedOf("BSC_BTCB"), price: PRICE("50000"), expo: -8 },
-        ],
-        await freshTime(env)
-      )
+    await signedUpdate(
+      env,
+      prices,
+      [
+        { feedId: feedOf("BSC_USDT"), price: PRICE("1") },
+        { feedId: feedOf("BSC_BTCB"), price: PRICE("50000") },
+      ],
+      await freshTime(env)
     ),
   ];
 }
@@ -133,7 +133,6 @@ async function swapIn(
   const amounts = fromFirst ? [amount, 0n] : [0n, amount];
   const input = await encryptMany(s.env, [...amounts, 0n, 0n], pool.address, account.address);
   const [amountA, amountB, minOutA, minOutB] = input.handles;
-  const value = updates.length === 0 ? 0n : await s.prices.read.pythUpdateFee([updates]);
   return pool.write.swap(
     [
       {
@@ -148,7 +147,7 @@ async function swapIn(
       input.inputProof,
       updates,
     ],
-    { account, value }
+    { account }
   );
 }
 
@@ -200,9 +199,11 @@ void describe("deploying the hidden BNB Chain tokens and their pool", async () =
         assert.equal(source.kind, FIXED);
         assert.equal(source.fixedPrice, PRICE(token.price.usd));
       } else {
-        assert.equal(source.kind, PYTH);
-        assert.equal(source.pythId, feedId(token.price.proId));
-        assert.equal(source.maxAge, PYTH_MAX_AGE);
+        assert.equal(source.kind, SIGNED);
+        assert.equal(BigInt(source.feedId), BigInt(token.price.feedId));
+        assert.equal(source.maxAge, SIGNED_MAX_AGE);
+        const feed = await prices.read.signedFeedOf([token.price.feedId]);
+        assert.equal(feed.spreadBps, token.price.spreadBps);
       }
     }
     assert.equal(official("BSC_BUSD").price.kind, "fixed");
@@ -369,7 +370,7 @@ void describe("swapping in the BNB Chain pool", async () => {
   });
 
   void it("fills a swap between official tokens, readable only by the swapper", async () => {
-    await swapIn(s, bnbPool, cusdt, cbtcb, 5_000_000n, await freshPrices(env));
+    await swapIn(s, bnbPool, cusdt, cbtcb, 5_000_000n, await freshPrices(env, s.prices));
     assert.equal(await balance(env, cbtcb, alice.address), 99n);
     assert.equal(await balance(env, cusdt, alice.address), 995_000_000n);
     const handle = await cbtcb.read.confidentialBalanceOf([alice.address]);
@@ -378,7 +379,7 @@ void describe("swapping in the BNB Chain pool", async () => {
   });
 
   void it("returns the whole amount when the pool cannot cover the swap", async () => {
-    await swapIn(s, bnbPool, cusdt, cbtcb, 600_000_000n, await freshPrices(env));
+    await swapIn(s, bnbPool, cusdt, cbtcb, 600_000_000n, await freshPrices(env, s.prices));
     assert.equal(await balance(env, cusdt, alice.address), 995_000_000n);
     assert.equal(await balance(env, cbtcb, alice.address), 99n);
   });

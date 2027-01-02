@@ -15,7 +15,7 @@ function readUpdates(body: unknown): Hex[] {
 export async function freshUpdates(tokens: readonly AppToken[]): Promise<Hex[]> {
   const ids = [
     ...new Set(
-      tokens.flatMap((token) => (token.price.kind === "pyth" ? [token.price.priceId] : []))
+      tokens.flatMap((token) => (token.price.kind === "signed" ? [token.price.feedId] : []))
     ),
   ];
   if (ids.length === 0) return [];

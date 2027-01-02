@@ -4,8 +4,8 @@ import { freshUpdates } from "./price-updates";
 
 const usdt = findToken("USDT");
 const btc = findToken("BTC");
-if (!usdt || !btc || btc.price.kind !== "pyth") throw new Error("Tokens are missing.");
-const BTC_FEED = btc.price.priceId;
+if (!usdt || !btc || btc.price.kind !== "signed") throw new Error("Tokens are missing.");
+const BTC_FEED = btc.price.feedId;
 
 describe("freshUpdates", () => {
   afterEach(() => vi.unstubAllGlobals());

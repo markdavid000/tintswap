@@ -113,7 +113,7 @@ export const howItWorksCopy = {
       title: "Swap",
       steps: [
         "Your browser encrypts four numbers in one input: an amount for each token of the pair and a minimum out for each. The token you sell gets your amount, the other gets zero, so both sides look the same.",
-        "The pool takes both encrypted amounts from you (one of them is zero) and reads both prices from Pyth Pro, refreshed in the same transaction.",
+        "The pool takes both encrypted amounts from you (one of them is zero) and reads both prices from TintPrices, refreshed in the same transaction with a batch the TintSwap server signed from Chainlink data feeds.",
         "It works out the quote on encrypted values, minus the 0.3% fee, and checks it against the pool's hidden reserve and your hidden minimum.",
         "If the checks pass you get the other token. If not, your own tokens come back. Either way the pool sends you both tokens, one of them possibly an encrypted zero, so a refund looks exactly like a fill.",
       ],

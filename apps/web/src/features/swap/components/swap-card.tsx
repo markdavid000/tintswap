@@ -32,9 +32,9 @@ function buttonText(button: SwapButton) {
     case "prices-failed":
       return swapCopy.button.pricesFailed;
     case "no-price":
-      return button.token.group === "crypto"
-        ? swapCopy.button.noPrice(button.token.name)
-        : swapCopy.button.marketClosed(button.token.name);
+      return button.closed
+        ? swapCopy.button.marketClosed(button.token.name)
+        : swapCopy.button.noPrice(button.token.name);
     case "too-small":
       return swapCopy.button.tooSmall;
     case "over-limit":

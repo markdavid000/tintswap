@@ -14,8 +14,8 @@ import type { SwapResult } from "../hooks/use-swap-result";
 import { swapCopy } from "../copy";
 import { SwapCard } from "./swap-card";
 
-const USDT_FEED = "0x2b89b9dc8fdf9f34709a5b106b472f0f39bb6ca9ce04b0fd7f2e971688e2e53b";
-const BTC_FEED = "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43";
+const USDT_FEED = "8";
+const BTC_FEED = "1";
 
 const state = vi.hoisted(() => ({
   prices: { status: "loading" } as LivePricesState,
@@ -117,6 +117,7 @@ describe("SwapCard with BNB Chain tokens", () => {
         [USDT_FEED, 0n],
         [BTC_FEED, 0n],
       ]),
+      closed: new Set<string>(),
     };
     state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
     state.balance = { status: "revealed", amount: 500_000_000n };

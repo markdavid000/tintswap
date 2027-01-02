@@ -1,6 +1,6 @@
 # ADR-2026-12-30: Read live prices from Pyth Pro on BNB testnet
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-2027-01-02-signed-prices](ADR-2027-01-02-signed-prices.md)
 - **Approved by:** markdavid000, 2026-12-30
 - **Companion:** [ADR-2026-12-30-pyth-pro-prices-for-dummies.md](ADR-2026-12-30-pyth-pro-prices-for-dummies.md)
 

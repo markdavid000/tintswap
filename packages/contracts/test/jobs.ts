@@ -1,9 +1,9 @@
 import { keccak256, parseUnits, toHex, type Hex } from "viem";
 import { connect, decrypt, deployTestTokens, deployWrapper, PRICE, type Env } from "./fixtures.js";
-import { deployPrices, feedId, freshTime, now, pythUpdate } from "./helpers.js";
+import { deployPrices, freshTime, now, setSigned, signedUpdate } from "./helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
-export const BTC_FEED = feedId(1);
+export const BTC_FEED = 1;
 export const HOUR = 3600n;
 export const DAY = 24n * HOUR;
 
@@ -18,10 +18,10 @@ export async function setupJobs() {
   const cusdt = await deployWrapper(env, usdt.address, "Confidential Test USDT", "ctUSDT");
   const cbtc = await deployWrapper(env, btc.address, "Confidential Test BTC", "ctBTC");
   const ceur = await deployWrapper(env, eur.address, "Confidential Test EUR", "ctEUR");
-  const { prices } = await deployPrices(env, 3n);
+  const { prices } = await deployPrices(env);
   await prices.write.setFixedSource([cusdt.address, PRICE("1")]);
   await prices.write.setFixedSource([ceur.address, PRICE("1.25")]);
-  await prices.write.setPythSource([cbtc.address, BTC_FEED, 60n]);
+  await setSigned(prices, cbtc.address, BTC_FEED);
   const owner = env.owner.account.address;
   const poolProxy = await env.api.deployProxy("TintSwapPool", [owner, prices.address, 30], {
     kind: "uups",
@@ -66,15 +66,18 @@ export async function balance(s: Jobs, wrapper: Wrapper, who: Hex) {
   return decrypt(s.env, handle, wrapper.address, who);
 }
 
-export async function bitcoinUpdate(s: Jobs, usd = "50000", conf = 0n) {
-  return pythUpdate(BTC_FEED, PRICE(usd), -8, await freshTime(s.env), conf);
+export async function bitcoinUpdate(s: Jobs, usd = "50000", spreadBps = 1) {
+  await setSigned(s.prices, s.cbtc.address, BTC_FEED, { spreadBps });
+  return signedUpdate(
+    s.env,
+    s.prices,
+    [{ feedId: BTC_FEED, price: PRICE(usd) }],
+    await freshTime(s.env)
+  );
 }
 
-export async function setBitcoin(s: Jobs, usd = "50000", conf = 0n) {
-  const update = await bitcoinUpdate(s, usd, conf);
-  await s.prices.write.updatePyth([[update]], {
-    value: await s.prices.read.pythUpdateFee([[update]]),
-  });
+export async function setBitcoin(s: Jobs, usd = "50000", spreadBps = 1) {
+  await s.prices.write.updatePrices([[await bitcoinUpdate(s, usd, spreadBps)]]);
 }
 
 export function sorted(s: Jobs, sell: Wrapper, buy: Wrapper) {

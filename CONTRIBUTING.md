@@ -81,21 +81,24 @@ Run from the repository root.
 
 Contract commands run with `pnpm --filter @tintswap/contracts <command>`:
 
-| Command                                   | What it does                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `compile`                                 | Compile the contracts and generate their types                                                         |
-| `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate                                        |
-| `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`)                            |
-| `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                                           |
-| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once                                    |
-| `deploy:local`                            | Deploy everything to an in-memory chain                                                                |
-| `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pools (owner only); `SEED_OFFICIAL=1` seeds the BNB Chain pool |
-| `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only)       |
-| `upgrade-faucet:bsc-testnet`              | Upgrade the faucet and set its relayer from `RELAYER_ADDRESS` (owner only)                             |
-| `upgrade-prices:bsc-testnet`              | Upgrade the price contract and re-set every live price source; run first (owner only)                  |
-| `upgrade-pool:bsc-testnet`                | Upgrade both swap pools and set the 15 second swap price limit; run after prices (owner only)          |
-| `upgrade-limit-orders:bsc-testnet`        | Upgrade limit orders to the cautious trigger; run after both pools (owner only)                        |
-| `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                             |
+| Command                                   | What it does                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `compile`                                 | Compile the contracts and generate their types                                                               |
+| `test` / `coverage` / `coverage:check`    | Hardhat tests on the FHEVM mock, and the 95% line coverage gate                                              |
+| `slither`                                 | Slither, failing on medium or higher (needs `pip install slither-analyzer`)                                  |
+| `validate-upgrades`                       | OpenZeppelin's storage checks for every upgradeable contract                                                 |
+| `wallet:new`                              | Create a deployer wallet and print its address and seed phrase once                                          |
+| `wallet:price-signer`                     | Create the price signer key for the web server and print its address once                                    |
+| `deploy:local`                            | Deploy everything to an in-memory chain                                                                      |
+| `deploy:bsc-testnet` / `seed:bsc-testnet` | Deploy to BSC testnet and fill the swap pools (owner only); `SEED_OFFICIAL=1` seeds the BNB Chain pool       |
+| `transfer-ownership:bsc-testnet`          | Hand every contract and test-token admin role from the deployer to the owner wallet (owner only)             |
+| `upgrade-faucet:bsc-testnet`              | Upgrade the faucet and set its relayer from `RELAYER_ADDRESS` (owner only)                                   |
+| `upgrade-prices:bsc-testnet`              | Upgrade the price contract to signed prices with `PRICE_SIGNER_ADDRESS`; `DRY_RUN=1` plans only (owner only) |
+| `use-signed-prices:bsc-testnet`           | Point every live token at its signed Chainlink feed; `DRY_RUN=1` plans only (owner only)                     |
+| `upgrade-pool:bsc-testnet`                | Upgrade both swap pools and set the 15 second swap price limit; run after prices (owner only)                |
+| `upgrade-plans:bsc-testnet`               | Upgrade scheduled buys so a run refreshes signed prices; run after prices (owner only)                       |
+| `upgrade-limit-orders:bsc-testnet`        | Upgrade limit orders so a fill refreshes signed prices; run after prices (owner only)                        |
+| `tokenlist`                               | Write `apps/web/public/tokenlist.json` from the deployment                                                   |
 
 CI runs coverage, Slither and the upgrade checks on every pull request.
 
@@ -266,9 +269,12 @@ TintSwap is for crypto-native users, including people who have never used a conf
   - `BSC_TESTNET_OWNER_MNEMONIC`: the owner wallet. It owns every contract and runs `deploy:bsc-testnet` and `seed:bsc-testnet`.
   - `BSC_TESTNET_MNEMONIC`: the funding wallet, which deployed the contracts. After the hand-over it owns nothing and only pays for top-ups.
   - `BSC_TESTNET_RPC_URL`: the RPC address.
+- The `Keeper` workflow needs the secrets `KEEPER_MNEMONIC` and `BSC_TESTNET_RPC_URL` and the repository variable `TINTSWAP_APP_URL` (the deployed app's address, where it asks `/api/prices` for signed prices).
 - The hourly `Top up` workflow needs two repository secrets: `TOP_UP_MNEMONIC` (the funding wallet's seed phrase, never the owner's; the script refuses it) and `BSC_TESTNET_RPC_URL`. Scheduled workflows run only from `main`.
 - The web app's server settings (Vercel, and `apps/web/.env.local` for local runs):
-  - `PYTH_API_KEY`: Pyth Pro, for prices and history.
+  - `PRICE_SIGNER_PRIVATE_KEY`: the price signer key, for signed swap prices (server only, holds no funds).
+  - `PYTH_API_KEY`: Pyth, for the price chart history only.
+  - `BSC_MAINNET_RPC_URLS` (optional): comma-separated BNB Smart Chain main network RPCs for Chainlink reads.
   - `RELAYER_MNEMONIC`: the relayer wallet behind the gasless fee top-up (`/api/fee-drip`). It holds only its own fee money and can only ask the faucet for a top-up; never the owner's or the funding wallet's phrase.
   - `BSC_TESTNET_RPC_URL`: optional; without it the relayer uses the public BSC testnet RPC.
   - `NODEREAL_API_KEY`: optional; a free NodeReal MegaNode key for the full wallet history on Portfolio Activity (`/api/wallet-history`). Without it the page shows TintSwap's own activity and says the list may be incomplete.

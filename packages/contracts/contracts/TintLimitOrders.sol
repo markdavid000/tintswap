@@ -95,11 +95,11 @@ contract TintLimitOrders is
         Order storage order = $.orders[orderId];
         if (!order.open) revert OrderNotOpen(orderId);
         if (block.timestamp > order.expiresAt) revert OrderExpired(orderId, order.expiresAt);
-        uint256 change = PoolJobs.refreshPrices($.pool, priceUpdates, msg.value);
+        PoolJobs.refreshPrices($.pool, priceUpdates);
         Ratios memory ratios = _ratios($.pool, order.tokenA, order.tokenB);
         (euint64 paidA, euint64 paidB) = _fill($.pool, order, ratios);
         emit OrderTried(orderId, msg.sender, ratios.mid, paidA, paidB);
-        _refund(change);
+        _refund(msg.value);
     }
 
     function cancel(uint256 orderId) external nonReentrant {
@@ -144,7 +144,7 @@ contract TintLimitOrders is
     }
 
     function version() external pure returns (string memory) {
-        return "2.1.0";
+        return "2.2.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
