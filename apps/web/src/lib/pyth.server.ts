@@ -1,9 +1,9 @@
 import { HERMES_URL, PYTH_PRO_URL, pythApiKey } from "@/config/server-env";
 import { appTokens } from "@/config/tokens";
-import { isConfident, toPriceUnits } from "./price";
+import { isConfident, toConfidenceUnits, toPriceUnits } from "./price";
 
 export interface PriceSnapshot {
-  prices: Record<string, { price: string; publishTime: number }>;
+  prices: Record<string, { price: string; confidence: string; publishTime: number }>;
   updates: `0x${string}`[];
 }
 
@@ -64,27 +64,58 @@ export function readSnapshot(body: unknown): PriceSnapshot["prices"] {
   const prices: PriceSnapshot["prices"] = {};
   for (const entry of parsed) {
     const value = BigInt(entry.price.price);
+    const conf = BigInt(entry.price.conf);
     const units = toPriceUnits(value, entry.price.expo);
-    if (units === null || !isConfident(value, BigInt(entry.price.conf))) continue;
+    const confidence = toConfidenceUnits(conf, entry.price.expo);
+    if (units === null || confidence === null || !isConfident(value, conf)) continue;
     prices[`0x${entry.id.replace(/^0x/, "").toLowerCase()}`] = {
       price: units.toString(),
+      confidence: confidence.toString(),
       publishTime: entry.price.publish_time,
     };
   }
   return prices;
 }
 
-async function fetchPrices(ids: readonly string[]): Promise<PriceSnapshot["prices"]> {
+const refusedFeeds = new Set<string>();
+const REFUSED = new Set([403, 404]);
+
+async function askHermes(ids: readonly string[]): Promise<Response> {
   const query = new URLSearchParams([
     ["parsed", "true"],
     ...ids.map((id) => ["ids[]", id] as [string, string]),
   ]);
-  const response = await fetch(`${HERMES_URL}/v2/updates/price/latest?${query}`, {
+  return fetch(`${HERMES_URL}/v2/updates/price/latest?${query}`, {
     headers: { Authorization: `Bearer ${pythApiKey()}` },
     cache: "no-store",
   });
-  if (!response.ok) throw new Error(`The price service answered ${response.status}.`);
-  return readSnapshot(await response.json());
+}
+
+async function fetchEachPrice(ids: readonly string[]): Promise<PriceSnapshot["prices"]> {
+  const answers = await Promise.all(
+    ids.map(async (id) => ({ id, response: await askHermes([id]) }))
+  );
+  const prices: PriceSnapshot["prices"] = {};
+  for (const { id, response } of answers) {
+    if (response.ok) {
+      Object.assign(prices, readSnapshot(await response.json()));
+    } else if (REFUSED.has(response.status)) {
+      refusedFeeds.add(id.toLowerCase());
+      console.error(`The price service refused feed ${id} (${response.status}); skipping it.`);
+    } else {
+      throw new Error(`The price service answered ${response.status}.`);
+    }
+  }
+  return prices;
+}
+
+async function fetchPrices(ids: readonly string[]): Promise<PriceSnapshot["prices"]> {
+  const wanted = ids.filter((id) => !refusedFeeds.has(id.toLowerCase()));
+  if (wanted.length === 0) return {};
+  const response = await askHermes(wanted);
+  if (response.ok) return readSnapshot(await response.json());
+  if (REFUSED.has(response.status) && wanted.length > 1) return fetchEachPrice(wanted);
+  throw new Error(`The price service answered ${response.status}.`);
 }
 
 async function fetchUpdate(feeds: readonly number[]): Promise<`0x${string}`> {

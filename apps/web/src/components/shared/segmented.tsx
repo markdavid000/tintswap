@@ -10,7 +10,7 @@ export function Segmented<T extends string>({
 }: {
   label: string;
   value: T;
-  options: readonly { value: T; label: string; icon?: ReactNode }[];
+  options: readonly { value: T; label: string; icon?: ReactNode; disabled?: boolean }[];
   onChange: (value: T) => void;
   className?: string;
 }) {
@@ -40,10 +40,13 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === option.value}
           aria-label={option.label}
+          disabled={option.disabled}
           onClick={() => onChange(option.value)}
           className={cn(
-            "relative inline-flex h-8 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:ring-4 focus-visible:ring-accent/25 focus-visible:outline-none",
-            value === option.value ? "text-foreground" : "text-foreground/55 hover:text-foreground"
+            "relative inline-flex h-8 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:ring-4 focus-visible:ring-accent/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45",
+            value === option.value
+              ? "text-foreground"
+              : "text-foreground/55 enabled:hover:text-foreground"
           )}
         >
           {option.icon ?? option.value}

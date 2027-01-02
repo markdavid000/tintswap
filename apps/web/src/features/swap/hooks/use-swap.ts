@@ -6,7 +6,7 @@ import {
   tintPricesAbi,
   tintSwapPoolAbi,
 } from "@tintswap/contracts";
-import type { Address, Hash, Hex } from "viem";
+import { type Address, type Hash, type Hex, encodeFunctionData } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import {
   estimateFeesPerGas,
@@ -21,15 +21,16 @@ import { type ActionStep, useAction } from "@/hooks/use-action";
 import { toPublicUnits } from "@/hooks/use-public-balance";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
+import { type BatchResult, type ConfirmMode, useWalletBatch } from "@/hooks/use-wallet-batch";
 import { useEncrypt, useLoadZamaSdk } from "@/hooks/use-zama";
-import { NoWalletError } from "@/lib/errors";
+import { LandedFailedError, NoWalletError } from "@/lib/errors";
 import { freshUpdates } from "@/lib/price-updates";
+import { missingOperators, operatorCall, operatorUntil, shieldCalls } from "@/lib/wallet-calls";
 import { swapCopy } from "../copy";
-import { buildSwapRequest } from "../lib/swap-request";
+import { type SwapRequestPlan, buildSwapRequest } from "../lib/swap-request";
 import { transferHandle } from "../lib/swap-result";
 
 const PRICES = bscTestnetDeployment.prices;
-const OPERATOR_SECONDS = 365 * 24 * 60 * 60;
 
 export type SwapFrom = "hidden" | "visible";
 
@@ -58,6 +59,45 @@ function poolFor(plan: SwapPlan): Address {
   return pool;
 }
 
+type Sealed = { encryptedValues: readonly Hex[]; inputProof: Hex };
+
+async function hideAmounts(
+  encrypt: (input: {
+    values: { type: "euint64"; value: bigint }[];
+    contractAddress: Address;
+    userAddress: Address;
+  }) => Promise<Sealed>,
+  request: SwapRequestPlan,
+  pool: Address,
+  owner: Address
+) {
+  return encrypt({
+    values: request.values.map((value) => ({ type: "euint64" as const, value })),
+    contractAddress: pool,
+    userAddress: owner,
+  });
+}
+
+function swapArgs(request: SwapRequestPlan, sealed: Sealed, updates: readonly Hex[]) {
+  const [amountA, amountB, minOutA, minOutB] = sealed.encryptedValues;
+  if (!amountA || !amountB || !minOutA || !minOutB) {
+    throw new Error("The swap amounts could not be hidden.");
+  }
+  return [
+    {
+      tokenA: request.tokenA,
+      tokenB: request.tokenB,
+      deadline: request.deadline,
+      amountA,
+      amountB,
+      minOutA,
+      minOutB,
+    },
+    sealed.inputProof,
+    updates,
+  ] as const;
+}
+
 export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
   const config = useConfig();
   const connection = useConnection();
@@ -65,6 +105,7 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
   const loadSdk = useLoadZamaSdk();
   const refreshBalances = useRefreshHiddenBalances();
   const recordActivity = useRecordActivity();
+  const batch = useWalletBatch();
   const account =
     connection.status === "connected" && connection.chainId === appChain.id
       ? connection.address
@@ -75,35 +116,48 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
     return { maxFeePerGas, maxPriorityFeePerGas };
   }
 
+  async function pricesFor(plan: SwapPlan) {
+    const updates = await freshUpdates([plan.sell, plan.buy]);
+    const updateFee =
+      updates.length === 0
+        ? 0n
+        : await readContract(config, {
+            address: PRICES,
+            abi: tintPricesAbi,
+            functionName: "pythUpdateFee",
+            args: [updates],
+          });
+    return { updates, updateFee };
+  }
+
   async function letPoolMove(
     report: (step: ActionStep) => void,
     owner: Address,
     pool: Address,
-    token: AppToken
+    plan: SwapPlan
   ) {
-    const allowed = await readContract(config, {
-      address: token.confidentialAddress,
-      abi: confidentialTokenAbi,
-      functionName: "isOperator",
-      args: [owner, pool],
+    const missing = await missingOperators(config, {
+      owner,
+      spender: pool,
+      tokens: [plan.sell.confidentialAddress, plan.buy.confidentialAddress],
     });
-    if (allowed) return;
-    const until = Math.floor(Date.now() / 1000) + OPERATOR_SECONDS;
-    const checked = {
-      address: token.confidentialAddress,
-      abi: confidentialTokenAbi,
-      functionName: "setOperator",
-      args: [pool, until],
-      account: owner,
-      type: "eip1559",
-    } as const;
-    await simulateContract(config, checked);
-    report("confirming");
-    const hash = await writeContract(config, { ...checked, ...(await fees()) });
-    report("sending");
-    const receipt = await waitForTransactionReceipt(config, { hash });
-    if (receipt.status !== "success") throw new Error(`Enabling ${token.key} in ${hash} failed.`);
-    report("preparing");
+    for (const token of missing) {
+      const checked = {
+        address: token,
+        abi: confidentialTokenAbi,
+        functionName: "setOperator",
+        args: [pool, operatorUntil()],
+        account: owner,
+        type: "eip1559",
+      } as const;
+      await simulateContract(config, checked);
+      report("confirming");
+      const hash = await writeContract(config, { ...checked, ...(await fees()) });
+      report("sending");
+      const receipt = await waitForTransactionReceipt(config, { hash });
+      if (receipt.status !== "success") throw new Error(`Enabling ${token} in ${hash} failed.`);
+      report("preparing");
+    }
   }
 
   async function shieldFirst(report: (step: ActionStep) => void, plan: SwapPlan) {
@@ -117,6 +171,98 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
         onShieldSubmitted: () => report("sending"),
       });
     report("preparing");
+  }
+
+  async function swapStepByStep(
+    report: (step: ActionStep) => void,
+    owner: Address,
+    pool: Address,
+    plan: SwapPlan,
+    request: SwapRequestPlan
+  ): Promise<BatchResult> {
+    const [sealed] = await Promise.all([
+      hideAmounts(encrypt, request, pool, owner),
+      (async () => {
+        if (plan.from === "visible") await shieldFirst(report, plan);
+        await letPoolMove(report, owner, pool, plan);
+      })(),
+    ]);
+    const { updates, updateFee } = await pricesFor(plan);
+    const checked = {
+      address: pool,
+      abi: tintSwapPoolAbi,
+      functionName: "swap",
+      args: swapArgs(request, sealed, updates),
+      value: updateFee,
+      account: owner,
+      type: "eip1559",
+    } as const;
+    await simulateContract(config, checked);
+    report("confirming");
+    const hash = await writeContract(config, { ...checked, ...(await fees()) });
+    report("sending");
+    const receipt = await waitForTransactionReceipt(config, { hash });
+    if (receipt.status !== "success") {
+      await simulateContract(config, checked);
+      throw new LandedFailedError(`Swap ${hash}`);
+    }
+    return { hash, logs: receipt.logs };
+  }
+
+  async function swapTogether(
+    report: (step: ActionStep) => void,
+    owner: Address,
+    pool: Address,
+    plan: SwapPlan,
+    request: SwapRequestPlan
+  ): Promise<BatchResult> {
+    const [sealed, missing, shielding] = await Promise.all([
+      hideAmounts(encrypt, request, pool, owner),
+      missingOperators(config, {
+        owner,
+        spender: pool,
+        tokens: [plan.sell.confidentialAddress, plan.buy.confidentialAddress],
+      }),
+      plan.from === "visible"
+        ? shieldCalls(config, {
+            owner,
+            wrapper: plan.sell.confidentialAddress,
+            underlying: plan.sell.address,
+            amount: toPublicUnits(plan.sell, plan.amount),
+          })
+        : [],
+    ]);
+    const { updates, updateFee } = await pricesFor(plan);
+    const checked = {
+      address: pool,
+      abi: tintSwapPoolAbi,
+      functionName: "swap",
+      args: swapArgs(request, sealed, updates),
+      value: updateFee,
+      account: owner,
+      type: "eip1559",
+    } as const;
+    try {
+      return await batch.sendBatch(
+        [
+          ...shielding,
+          ...missing.map((token) => operatorCall(token, pool)),
+          {
+            to: pool,
+            data: encodeFunctionData({
+              abi: tintSwapPoolAbi,
+              functionName: "swap",
+              args: checked.args,
+            }),
+            value: updateFee,
+          },
+        ],
+        report
+      );
+    } catch (error) {
+      if (error instanceof LandedFailedError) await simulateContract(config, checked);
+      throw error;
+    }
   }
 
   async function unshieldAfter(
@@ -151,7 +297,7 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
     id: "swap",
     working: swapCopy.swapping,
     confirmInWallet: swapCopy.confirmInWallet,
-    run: async (report, plan: SwapPlan): Promise<SwapOutcome> => {
+    run: async (report, plan: SwapPlan, mode: ConfirmMode = "auto"): Promise<SwapOutcome> => {
       if (!account) throw new NoWalletError();
       const owner = account;
       const pool = poolFor(plan);
@@ -163,60 +309,10 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
         minimum: plan.minimum,
         deadline,
       });
-      const [sealed] = await Promise.all([
-        encrypt({
-          values: request.values.map((value) => ({ type: "euint64" as const, value })),
-          contractAddress: pool,
-          userAddress: owner,
-        }),
-        (async () => {
-          if (plan.from === "visible") await shieldFirst(report, plan);
-          await letPoolMove(report, owner, pool, plan.sell);
-          await letPoolMove(report, owner, pool, plan.buy);
-        })(),
-      ]);
-      const updates = await freshUpdates([plan.sell, plan.buy]);
-      const updateFee =
-        updates.length === 0
-          ? 0n
-          : await readContract(config, {
-              address: PRICES,
-              abi: tintPricesAbi,
-              functionName: "pythUpdateFee",
-              args: [updates],
-            });
-      const [amountA, amountB, minOutA, minOutB] = sealed.encryptedValues;
-      if (!amountA || !amountB || !minOutA || !minOutB) {
-        throw new Error("The swap amounts could not be hidden.");
-      }
-      const checked = {
-        address: pool,
-        abi: tintSwapPoolAbi,
-        functionName: "swap",
-        args: [
-          {
-            tokenA: request.tokenA,
-            tokenB: request.tokenB,
-            deadline: request.deadline,
-            amountA,
-            amountB,
-            minOutA,
-            minOutB,
-          },
-          sealed.inputProof,
-          updates,
-        ],
-        value: updateFee,
-        account,
-        type: "eip1559",
-      } as const;
-      await simulateContract(config, checked);
-      report("confirming");
-      const hash = await writeContract(config, { ...checked, ...(await fees()) });
-      report("sending");
-      const receipt = await waitForTransactionReceipt(config, { hash });
-      if (receipt.status !== "success") throw new Error(`Swap ${hash} did not go through.`);
-      const received = transferHandle(receipt.logs, {
+      const { hash, logs } = batch.willBatch(mode)
+        ? await swapTogether(report, owner, pool, plan, request)
+        : await swapStepByStep(report, owner, pool, plan, request);
+      const received = transferHandle(logs, {
         token: plan.buy.confidentialAddress,
         from: pool,
         to: owner,
@@ -239,7 +335,7 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
         sold: plan.sell,
         bought: plan.buy,
         received,
-        refunded: transferHandle(receipt.logs, {
+        refunded: transferHandle(logs, {
           token: plan.sell.confidentialAddress,
           from: pool,
           to: owner,
@@ -250,5 +346,5 @@ export function useSwap(onDone?: (outcome: SwapOutcome) => void) {
     onDone,
   });
 
-  return swap;
+  return { ...swap, offerSteps: batch.offerSteps };
 }

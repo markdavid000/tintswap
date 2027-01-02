@@ -32,6 +32,8 @@ const ICONS: Record<string, string> = {
   BSC_USDC: "/tokens/usdc.svg",
   BSC_BTCB: "/tokens/btc.svg",
   BSC_ETH: "/tokens/eth.svg",
+  BSC_DAI: "/tokens/dai.png",
+  BSC_BUSD: "/tokens/busd.png",
   BSC_XRP: "/tokens/xrp.svg",
 };
 

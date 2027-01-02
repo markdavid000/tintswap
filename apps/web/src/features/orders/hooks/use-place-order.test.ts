@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type * as contracts from "@tintswap/contracts";
-import { pad } from "viem";
+import { confidentialTokenAbi, tintLimitOrdersAbi } from "@tintswap/contracts";
+import { type Hex, decodeFunctionData, getAddress, pad } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findToken } from "@/config/tokens";
 import { usePlaceOrder } from "./use-place-order";
@@ -40,6 +41,14 @@ vi.mock("@tintswap/contracts", async (original) => {
     },
   };
 });
+const batch = vi.hoisted(() => ({
+  canBatch: false,
+  willBatch: vi.fn(),
+  sendBatch: vi.fn(),
+  offerSteps: false,
+}));
+
+vi.mock("@/hooks/use-wallet-batch", () => ({ useWalletBatch: () => batch }));
 vi.mock("wagmi", () => ({
   useConfig: () => ({}),
   useConnection: () => ({ status: "connected", address: ACCOUNT, chainId: state.chainId }),
@@ -100,6 +109,11 @@ describe("usePlaceOrder", () => {
     state.wait.mockReset().mockResolvedValue({ status: "success", logs: [] });
     state.fees.mockReset().mockResolvedValue({ maxFeePerGas: 5n, maxPriorityFeePerGas: 1n });
     state.record.mockClear();
+    batch.canBatch = false;
+    batch.willBatch
+      .mockReset()
+      .mockImplementation((mode: string) => batch.canBatch && mode === "auto");
+    batch.sendBatch.mockReset().mockResolvedValue({ hash: "0xba7c4", logs: [] });
     state.refresh.mockClear();
     state.invalidate.mockClear();
     state.error.mockClear();
@@ -210,5 +224,72 @@ describe("usePlaceOrder", () => {
     const { result } = renderHook(() => usePlaceOrder());
     await act(async () => result.current.start(PLAN));
     expect(state.write).not.toHaveBeenCalled();
+  });
+
+  describe("when the wallet can confirm everything at once", () => {
+    function sentCalls() {
+      const calls: { to: string; data: Hex }[] = batch.sendBatch.mock.calls[0]?.[0] ?? [];
+      return calls.map((call) => {
+        const abi = call.to === ORDERS_ADDRESS ? tintLimitOrdersAbi : confidentialTokenAbi;
+        return { to: call.to, ...decodeFunctionData({ abi, data: call.data }) };
+      });
+    }
+
+    beforeEach(() => {
+      batch.canBatch = true;
+    });
+
+    it("asks once for both token permissions and the new limit, in that order", async () => {
+      state.read.mockResolvedValue(false);
+      const { result } = renderHook(() => usePlaceOrder());
+      await act(async () => result.current.start(PLAN));
+      expect(batch.sendBatch).toHaveBeenCalledTimes(1);
+      expect(state.write).not.toHaveBeenCalled();
+      const calls = sentCalls();
+      expect(calls.map((call) => [call.to, call.functionName])).toEqual([
+        [LOW.confidentialAddress, "setOperator"],
+        [HIGH.confidentialAddress, "setOperator"],
+        [ORDERS_ADDRESS, "create"],
+      ]);
+      expect(calls[0]?.args?.[0]).toBe(ORDERS_ADDRESS);
+      expect(calls[2]?.args?.[0]).toMatchObject({
+        tokenA: getAddress(LOW.confidentialAddress),
+        tokenB: getAddress(HIGH.confidentialAddress),
+        amountA: HANDLES[0],
+        proof: "0x2222",
+      });
+      expect(state.encrypt.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
+        batch.sendBatch.mock.invocationCallOrder[0] ?? -Infinity
+      );
+      expect(state.record).toHaveBeenCalledWith(
+        ACCOUNT,
+        expect.objectContaining({ kind: "limit", step: "placed", hash: "0xba7c4" })
+      );
+      expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ["orders", "limit"] });
+    });
+
+    it("leaves out permissions the wallet already gave", async () => {
+      const { result } = renderHook(() => usePlaceOrder());
+      await act(async () => result.current.start(PLAN));
+      expect(sentCalls().map((call) => call.functionName)).toEqual(["create"]);
+    });
+
+    it("asks step by step when the person chooses to", async () => {
+      state.read.mockResolvedValue(false);
+      const { result } = renderHook(() => usePlaceOrder());
+      await act(async () => result.current.start(PLAN, "steps"));
+      expect(batch.willBatch).toHaveBeenCalledWith("steps");
+      expect(batch.sendBatch).not.toHaveBeenCalled();
+      expect(state.write).toHaveBeenCalledTimes(3);
+    });
+
+    it("records nothing and shows the failure when the batch fails", async () => {
+      batch.sendBatch.mockRejectedValue(new Error("Batch 0x1 did not go through."));
+      const { result } = renderHook(() => usePlaceOrder());
+      await act(async () => result.current.start(PLAN));
+      await vi.waitFor(() => expect(result.current.status.kind).toBe("failed"));
+      expect(state.record).not.toHaveBeenCalled();
+      expect(state.error).toHaveBeenCalled();
+    });
   });
 });

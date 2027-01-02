@@ -25,6 +25,7 @@ const { ME, JOB_ADDRESS, state } = vi.hoisted(() => ({
     hidden: { status: "revealed", amount: 0n } as HiddenBalance,
     read: vi.fn(),
     place: vi.fn(),
+    offerSteps: false,
     runNow: vi.fn(),
     now: 1_800_000_000n,
     blockNumber: vi.fn(),
@@ -91,7 +92,12 @@ vi.mock("viem", async (original) => ({
   }),
 }));
 vi.mock("../hooks/use-create-plan", () => ({
-  useCreatePlan: () => ({ start: state.place, working: false, label: "" }),
+  useCreatePlan: () => ({
+    start: state.place,
+    working: false,
+    label: "",
+    offerSteps: state.offerSteps,
+  }),
 }));
 vi.mock("../hooks/use-plan-actions", () => ({
   usePlanActions: () => ({
@@ -138,6 +144,7 @@ describe("ScheduledPage", () => {
     state.decrypted = undefined;
     state.now = 1_800_000_000n;
     state.place.mockClear();
+    state.offerSteps = false;
     state.runNow.mockClear();
     state.blockNumber.mockResolvedValue(100_000n);
     state.events.mockResolvedValue([]);
@@ -169,14 +176,25 @@ describe("ScheduledPage", () => {
     expect(screen.getByLabelText(plan.runsLabel)).toHaveValue("3");
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     fireEvent.click(screen.getByRole("button", { name: plan.createTotal("75", "USDT") }));
-    expect(state.place).toHaveBeenCalledWith({
-      sell: usdt,
-      buy: btc,
-      budget: 75_000_000n,
-      amountPerRun: 25_000_000n,
-      interval: 604_800n,
-      endsAt: 1_800_000_000n + 2n * 604_800n + 302_400n,
-    });
+    expect(state.place).toHaveBeenCalledWith(
+      {
+        sell: usdt,
+        buy: btc,
+        budget: 75_000_000n,
+        amountPerRun: 25_000_000n,
+        interval: 604_800n,
+        endsAt: 1_800_000_000n + 2n * 604_800n + 302_400n,
+      },
+      "auto"
+    );
+    expect(screen.queryByRole("button", { name: sharedCopy.wallet.stepByStep })).toBeNull();
+    state.offerSteps = true;
+    fireEvent.click(screen.getByRole("radio", { name: plan.intervals.daily }));
+    fireEvent.click(screen.getByRole("button", { name: sharedCopy.wallet.stepByStep }));
+    expect(state.place).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sell: usdt, buy: btc, interval: 86_400n }),
+      "steps"
+    );
     vi.restoreAllMocks();
   });
 

@@ -12,7 +12,7 @@ const entry = (id: string, price: string, conf: string, expo: number, publishTim
 });
 
 describe("readSnapshot", () => {
-  it("keeps confident prices in 8 decimals", () => {
+  it("keeps confident prices and their confidence in 8 decimals", () => {
     const snapshot = readSnapshot({
       binary: { encoding: "hex", data: ["abcd"] },
       parsed: [
@@ -23,7 +23,7 @@ describe("readSnapshot", () => {
       ],
     });
     expect(snapshot).toEqual({
-      "0x16dad5": { price: "41234000000", publishTime: 1798465347 },
+      "0x16dad5": { price: "41234000000", confidence: "8000000", publishTime: 1798465347 },
     });
   });
 
@@ -55,5 +55,53 @@ describe("proFeedIds", () => {
         "0x01",
       ])
     ).toEqual([1, 1435]);
+  });
+});
+
+describe("fetchSnapshot with a feed the plan does not cover", () => {
+  it("keeps the other prices, and stops asking for the refused feed", async () => {
+    const { fetchSnapshot } = await import("./pyth.server");
+    const good = "a".repeat(64);
+    const other = "b".repeat(64);
+    const refused = "c".repeat(64);
+    const hermesCalls: string[][] = [];
+    const fetchMock = vi.fn((url: string) => {
+      const ids = new URL(url).searchParams.getAll("ids[]").map((id) => id.replace(/^0x/, ""));
+      hermesCalls.push(ids);
+      if (ids.includes(refused)) return Promise.resolve(new Response("forbidden", { status: 403 }));
+      return Promise.resolve(
+        Response.json({
+          parsed: ids.map((id) => entry(id, "100000000", "10000", -8, 1_800_000_000)),
+        })
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("PYTH_API_KEY", crypto.randomUUID());
+
+    const first = await fetchSnapshot([`0x${good}`, `0x${other}`, `0x${refused}`], false);
+    expect(Object.keys(first.prices).sort()).toEqual([`0x${good}`, `0x${other}`]);
+
+    hermesCalls.length = 0;
+    const second = await fetchSnapshot([`0x${good}`, `0x${other}`, `0x${refused}`], false);
+    expect(Object.keys(second.prices).sort()).toEqual([`0x${good}`, `0x${other}`]);
+    expect(hermesCalls).toEqual([[good, other]]);
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("fetchSnapshot with a key the service rejects", () => {
+  it("fails loudly instead of dropping every price", async () => {
+    const { fetchSnapshot } = await import("./pyth.server");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("unauthorised", { status: 401 })))
+    );
+    vi.stubEnv("PYTH_API_KEY", crypto.randomUUID());
+    await expect(
+      fetchSnapshot([`0x${"d".repeat(64)}`, `0x${"e".repeat(64)}`], false)
+    ).rejects.toThrow("401");
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 });

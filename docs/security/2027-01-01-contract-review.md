@@ -25,21 +25,21 @@ Tools: the Hardhat suite (now 126 tests), `validate-upgrades`, `coverage:check` 
 
 ## Findings
 
-| ID  | Severity | Contract                   | Title                                                                  | Status                             |
-| --- | -------- | -------------------------- | ---------------------------------------------------------------------- | ---------------------------------- |
-| C-1 | Critical | TintPrices                 | A signed price update without its exponent or confidence was accepted  | Fixed                              |
-| M-1 | Medium   | TintPlans                  | Plans with no end date limit could lock everyone out of new plans      | Fixed                              |
-| M-2 | Medium   | TintLimitOrders            | Throwaway orders could fill the 30 order limit with nobody to clear it | Fixed                              |
-| M-3 | Medium   | TintSwapPool, TintPrices   | Prices up to a minute old can be traded against (oracle latency)       | Accepted for testnet, mainnet item |
-| L-1 | Low      | TintSwapPool               | Hidden price math could overflow for a price above about $18.4M        | Fixed                              |
-| L-2 | Low      | TintSwapPool               | Anyone can learn whether a reserve covers an amount by trying a swap   | Accepted                           |
-| L-3 | Low      | TintProofs                 | Fifty waiting proofs block new ones until someone finishes them        | Accepted                           |
-| I-1 | Info     | TintLimitOrders            | Price ratio has 8 decimals, so very lopsided pairs cannot be expressed | Accepted                           |
-| I-2 | Info     | TintPlans, TintLimitOrders | Tokens sent with a plain transfer (not transfer and call) are stuck    | Accepted                           |
-| I-3 | Info     | TintProofs                 | A proof is a snapshot; the balance can change afterwards               | Accepted                           |
-| I-4 | Info     | All upgradeable contracts  | One owner wallet holds every power, with no timelock                   | Mainnet item                       |
-| I-5 | Info     | TintPrices                 | Stablecoins use fixed prices on testnet                                | Mainnet item                       |
-| I-6 | Info     | TintFaucet, TestToken      | Testnet only                                                           | Do not deploy on mainnet           |
+| ID  | Severity | Contract                   | Title                                                                  | Status                   |
+| --- | -------- | -------------------------- | ---------------------------------------------------------------------- | ------------------------ |
+| C-1 | Critical | TintPrices                 | A signed price update without its exponent or confidence was accepted  | Fixed                    |
+| M-1 | Medium   | TintPlans                  | Plans with no end date limit could lock everyone out of new plans      | Fixed                    |
+| M-2 | Medium   | TintLimitOrders            | Throwaway orders could fill the 30 order limit with nobody to clear it | Fixed                    |
+| M-3 | Medium   | TintSwapPool, TintPrices   | Prices up to a minute old can be traded against (oracle latency)       | Fixed                    |
+| L-1 | Low      | TintSwapPool               | Hidden price math could overflow for a price above about $18.4M        | Fixed                    |
+| L-2 | Low      | TintSwapPool               | Anyone can learn whether a reserve covers an amount by trying a swap   | Accepted                 |
+| L-3 | Low      | TintProofs                 | Fifty waiting proofs block new ones until someone finishes them        | Accepted                 |
+| I-1 | Info     | TintLimitOrders            | Price ratio has 8 decimals, so very lopsided pairs cannot be expressed | Accepted                 |
+| I-2 | Info     | TintPlans, TintLimitOrders | Tokens sent with a plain transfer (not transfer and call) are stuck    | Accepted                 |
+| I-3 | Info     | TintProofs                 | A proof is a snapshot; the balance can change afterwards               | Accepted                 |
+| I-4 | Info     | All upgradeable contracts  | One owner wallet holds every power, with no timelock                   | Mainnet item             |
+| I-5 | Info     | TintPrices                 | Stablecoins use fixed prices on testnet                                | Mainnet item             |
+| I-6 | Info     | TintFaucet, TestToken      | Testnet only                                                           | Do not deploy on mainnet |
 
 ### C-1 (Critical, fixed): incomplete Pyth Pro updates
 
@@ -61,7 +61,9 @@ Fix: `endsAt` must be within `MAX_DURATION` (366 days; the longest schedule the 
 
 `TintLimitOrders` has the same 30 order limit. Orders last at most 7 days, but the spam can be renewed every week. Fix: the contract owner may cancel any order; the rest always returns to the order owner. Test in `limit-orders.test.ts`, "TintLimitOrders clean-up".
 
-### M-3 (Medium, accepted for testnet): oracle latency
+### M-3 (Medium, fixed): oracle latency
+
+Fixed in `TintSwapPool` 1.3.0, `TintPrices` 1.3.0 and `TintLimitOrders` 2.1.0 ([ADR-2027-01-01-fresh-swap-prices](../adr/ADR-2027-01-01-fresh-swap-prices.md)): swaps refuse a stored price older than `swapMaxAge` (15 seconds), and each leg is priced at the cautious side of the confidence band. The original finding follows.
 
 The pool prices every swap at the stored Pyth price, which may be up to `maxAge` old (60 seconds today, 120 at most). The swapper decides whether to push a fresh update and which fresh signed update to push. When the market moves more than the fee (at most 1%) inside that window, a trader can swap against the old price at the reserve's expense. Hidden amounts and hidden direction stop sandwich attacks, but not this.
 

@@ -35,6 +35,8 @@ interface ITintPrices {
 
     function priceOf(address token) external view returns (uint64 price, uint64 updatedAt);
 
+    function quoteOf(address token) external view returns (uint64 price, uint64 confidence, uint64 updatedAt);
+
     function currentPrice(address token) external view returns (uint64);
 
     function pythUpdateFee(bytes[] calldata updates) external view returns (uint256);

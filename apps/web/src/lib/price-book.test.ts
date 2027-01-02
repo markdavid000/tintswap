@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findToken } from "@/config/tokens";
-import { priceOf, readLivePrices, usdValue } from "./price-book";
+import { confidenceOf, priceOf, readLiveBook, usdValue } from "./price-book";
 
 const TSLA = "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1";
 
@@ -11,29 +11,38 @@ function token(key: string) {
 }
 
 describe("price book", () => {
-  it("keeps prices at most a minute old", () => {
-    const prices = readLivePrices(
+  it("keeps prices and their confidence at most a minute old", () => {
+    const { prices, confidence } = readLiveBook(
       {
         prices: {
-          [TSLA.toUpperCase().replace("0X", "0x")]: { price: "41234000000", publishTime: 1000 },
-          "0xstale": { price: "1", publishTime: 939 },
-          "0xbad": { price: "1.5", publishTime: 1000 },
+          [TSLA.toUpperCase().replace("0X", "0x")]: {
+            price: "41234000000",
+            confidence: "41234000",
+            publishTime: 1000,
+          },
+          "0xstale": { price: "1", confidence: "0", publishTime: 939 },
+          "0xbad": { price: "1.5", confidence: "0", publishTime: 1000 },
+          "0xnoband": { price: "1", publishTime: 1000 },
         },
       },
       1000 + 60
     );
     expect([...prices.entries()]).toEqual([[TSLA, 41_234_000_000n]]);
+    expect([...confidence.entries()]).toEqual([[TSLA, 41_234_000n]]);
     expect(priceOf(token("TSLA"), prices)).toBe(41_234_000_000n);
+    expect(confidenceOf(token("TSLA"), confidence)).toBe(41_234_000n);
     expect(priceOf(token("BTC"), prices)).toBeNull();
+    expect(confidenceOf(token("BTC"), confidence)).toBeNull();
   });
 
-  it("prices dollars at exactly one", () => {
+  it("prices dollars at exactly one, with no band", () => {
     expect(priceOf(token("USDT"), new Map())).toBe(100_000_000n);
+    expect(confidenceOf(token("USDT"), new Map())).toBe(0n);
   });
 
   it("ignores an unexpected answer", () => {
-    expect(readLivePrices({ error: "x" }, 0).size).toBe(0);
-    expect(readLivePrices({ prices: null }, 0).size).toBe(0);
+    expect(readLiveBook({ error: "x" }, 0).prices.size).toBe(0);
+    expect(readLiveBook({ prices: null }, 0).confidence.size).toBe(0);
   });
 
   it("values an amount in dollars", () => {

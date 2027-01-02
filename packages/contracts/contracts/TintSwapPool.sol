@@ -27,12 +27,14 @@ contract TintSwapPool is
     struct TintSwapPoolStorage {
         ITintPrices prices;
         uint16 feeBps;
+        uint64 swapMaxAge;
         EnumerableSet.AddressSet listed;
     }
 
     struct Leg {
         address token;
-        uint64 price;
+        uint64 bid;
+        uint64 ask;
         euint64 received;
         euint64 minOut;
         euint64 reserve;
@@ -40,6 +42,9 @@ contract TintSwapPool is
 
     uint16 public constant MAX_FEE_BPS = 100;
     uint64 public constant MAX_PRICE = type(uint64).max / _BPS;
+    uint64 public constant MIN_SWAP_MAX_AGE = 5;
+    uint64 public constant MAX_SWAP_MAX_AGE = 60;
+    uint64 public constant DEFAULT_SWAP_MAX_AGE = 15;
     uint16 private constant _BPS = 10_000;
     uint8 private constant _CONFIDENTIAL_DECIMALS = 6;
 
@@ -59,6 +64,11 @@ contract TintSwapPool is
         FHE.setCoprocessor(ZamaConfig.getBscCoprocessorConfig());
         _getTintSwapPoolStorage().prices = prices_;
         _setFee(feeBps_);
+        _setSwapMaxAge(DEFAULT_SWAP_MAX_AGE);
+    }
+
+    function initializeSwapMaxAge(uint64 swapMaxAge_) external reinitializer(2) onlyOwner {
+        _setSwapMaxAge(swapMaxAge_);
     }
 
     function swap(
@@ -106,6 +116,10 @@ contract TintSwapPool is
         _setFee(feeBps_);
     }
 
+    function setSwapMaxAge(uint64 swapMaxAge_) external onlyOwner {
+        _setSwapMaxAge(swapMaxAge_);
+    }
+
     function withdraw(
         address token,
         externalEuint64 amount,
@@ -143,6 +157,10 @@ contract TintSwapPool is
         return _getTintSwapPoolStorage().feeBps;
     }
 
+    function swapMaxAge() external view returns (uint64) {
+        return _getTintSwapPoolStorage().swapMaxAge;
+    }
+
     function prices() external view returns (address) {
         return address(_getTintSwapPoolStorage().prices);
     }
@@ -152,7 +170,7 @@ contract TintSwapPool is
     }
 
     function version() external pure returns (string memory) {
-        return "1.2.0";
+        return "1.3.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
@@ -177,8 +195,8 @@ contract TintSwapPool is
         if (!$.listed.contains(request.tokenA)) revert TokenNotListed(request.tokenA);
         if (!$.listed.contains(request.tokenB)) revert TokenNotListed(request.tokenB);
         uint256 change = _applyPriceUpdates($.prices, priceUpdates);
-        Leg memory a = _leg($.prices, request.tokenA, request.amountA, request.minOutA);
-        Leg memory b = _leg($.prices, request.tokenB, request.amountB, request.minOutB);
+        Leg memory a = _leg($, request.tokenA, request.amountA, request.minOutA);
+        Leg memory b = _leg($, request.tokenB, request.amountB, request.minOutB);
         a.received = _pull(a.token, a.received);
         b.received = _pull(b.token, b.received);
         (outA, outB) = _settle(a, b, $.feeBps);
@@ -195,8 +213,8 @@ contract TintSwapPool is
 
     function _fill(Leg memory from, Leg memory to, uint16 fee) private returns (euint64 paid, ebool filled) {
         euint128 quoted = FHE.div(
-            FHE.mul(FHE.asEuint128(from.received), uint128(from.price) * (_BPS - fee)),
-            uint128(to.price) * _BPS
+            FHE.mul(FHE.asEuint128(from.received), uint128(from.bid) * (_BPS - fee)),
+            uint128(to.ask) * _BPS
         );
         filled = FHE.and(FHE.le(quoted, FHE.asEuint128(to.reserve)), FHE.ge(quoted, FHE.asEuint128(to.minOut)));
         paid = FHE.select(filled, FHE.asEuint64(quoted), FHE.asEuint64(0));
@@ -224,14 +242,23 @@ contract TintSwapPool is
         emit FeeSet(feeBps_);
     }
 
+    function _setSwapMaxAge(uint64 swapMaxAge_) private {
+        if (swapMaxAge_ < MIN_SWAP_MAX_AGE || swapMaxAge_ > MAX_SWAP_MAX_AGE) revert InvalidSwapMaxAge(swapMaxAge_);
+        _getTintSwapPoolStorage().swapMaxAge = swapMaxAge_;
+        emit SwapMaxAgeSet(swapMaxAge_);
+    }
+
     function _leg(
-        ITintPrices prices_,
+        TintSwapPoolStorage storage $,
         address token,
         euint64 amount,
         euint64 minOut
     ) private view returns (Leg memory leg) {
-        leg.price = prices_.currentPrice(token);
-        if (leg.price > MAX_PRICE) revert PriceOutOfRange(token, leg.price);
+        (uint64 price, uint64 confidence, uint64 updatedAt) = $.prices.quoteOf(token);
+        if (updatedAt + $.swapMaxAge < block.timestamp) revert StalePrice(token, updatedAt);
+        if (uint256(price) + confidence > MAX_PRICE) revert PriceOutOfRange(token, price);
+        leg.bid = price - confidence;
+        leg.ask = price + confidence;
         leg.token = token;
         leg.received = amount;
         leg.minOut = minOut;

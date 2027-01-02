@@ -32,6 +32,18 @@ describe("BNB Chain tokens", () => {
     expect(findToken("USDT")).toMatchObject({ name: "USDT", pool: "tintswap" });
   });
 
+  it("gives every one its official logo", () => {
+    expect(Object.fromEntries(official.map((token) => [token.key, token.icon]))).toEqual({
+      BSC_USDT: "/tokens/usdt.svg",
+      BSC_USDC: "/tokens/usdc.svg",
+      BSC_BTCB: "/tokens/btc.svg",
+      BSC_ETH: "/tokens/eth.svg",
+      BSC_DAI: "/tokens/dai.png",
+      BSC_BUSD: "/tokens/busd.png",
+      BSC_XRP: "/tokens/xrp.svg",
+    });
+  });
+
   it("swaps them in their own pool, each with a per swap limit", () => {
     expect(SWAP_POOLS["bnb-chain"]).toBe(BNB_POOL_ADDRESS);
     expect(findToken("BSC_USDT")?.maxSwap).toBe(20_000_000n);

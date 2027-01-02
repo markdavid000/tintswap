@@ -23,8 +23,10 @@ import { type ActionStep, useAction } from "@/hooks/use-action";
 import { NATIVE_KEY, toPublicUnits } from "@/hooks/use-public-balance";
 import { useRecordActivity } from "@/hooks/use-recent-activity";
 import { useRefreshHiddenBalances } from "@/hooks/use-refresh-hidden-balances";
+import { type ConfirmMode, useWalletBatch } from "@/hooks/use-wallet-batch";
 import { formatAmount } from "@/lib/amount";
 import { NoWalletError } from "@/lib/errors";
+import { shieldCalls } from "@/lib/wallet-calls";
 import { shieldCopy } from "../copy";
 import { unshieldedAmount } from "../lib/unshield";
 
@@ -64,6 +66,7 @@ export function useShieldActions(
   const queryClient = useQueryClient();
   const refreshHidden = useRefreshHiddenBalances();
   const recordActivity = useRecordActivity();
+  const batch = useWalletBatch();
   const account =
     connection.status === "connected" && connection.chainId === appChain.id
       ? connection.address
@@ -130,7 +133,8 @@ export function useShieldActions(
   async function shieldTokens(
     report: (step: ActionStep) => void,
     owner: Address,
-    plan: ShieldPlan
+    plan: ShieldPlan,
+    mode: ConfirmMode
   ): Promise<Hash> {
     const raw = toPublicUnits(plan.token, plan.amount);
     if (plan.token.key === NATIVE_KEY) {
@@ -147,6 +151,16 @@ export function useShieldActions(
         writeContract(config, { ...checked, ...(await fees()) })
       );
       return receipt.transactionHash;
+    }
+    if (batch.willBatch(mode)) {
+      const calls = await shieldCalls(config, {
+        owner,
+        wrapper: plan.token.confidentialAddress,
+        underlying: plan.token.address,
+        amount: raw,
+      });
+      const sent = await batch.sendBatch(calls, report);
+      return sent.hash;
     }
     report("confirming");
     const result = await zamaShield.mutateAsync({
@@ -182,11 +196,11 @@ export function useShieldActions(
     id: "shield",
     working: mode === "shield" ? shieldCopy.shielding : shieldCopy.unshielding,
     confirmInWallet: shieldCopy.confirmInWallet,
-    run: async (report, plan: ShieldPlan): Promise<ShieldOutcome> => {
+    run: async (report, plan: ShieldPlan, mode: ConfirmMode = "auto"): Promise<ShieldOutcome> => {
       if (!account) throw new NoWalletError();
       const owner = account;
       if (plan.mode === "shield") {
-        const hash = await shieldTokens(report, owner, plan);
+        const hash = await shieldTokens(report, owner, plan, mode);
         return finish(owner, { ...plan, receipt: hash });
       }
       const { hash, amount } = await unshieldTokens(report, owner, plan);
@@ -226,6 +240,7 @@ export function useShieldActions(
 
   return {
     action,
+    offerSteps: batch.offerSteps,
     pending: token && pending.data ? { token, unwrapTxHash: pending.data } : null,
     finishPending,
   };
