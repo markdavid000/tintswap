@@ -1,4 +1,5 @@
 import { WalletCheckingLabel } from "@/components/shared/wallet-checking";
+import { StepByStep } from "@/components/shared/step-by-step";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ACTIVE_BUTTONS, type FormButton } from "../lib/form-button";
 import { ordersCopy } from "../copy";
@@ -45,9 +46,17 @@ interface FormActionProps {
   working: boolean;
   workingLabel: string;
   onPress: () => void;
+  onSteps: (() => void) | null;
 }
 
-export function FormAction({ button, go, working, workingLabel, onPress }: FormActionProps) {
+export function FormAction({
+  button,
+  go,
+  working,
+  workingLabel,
+  onPress,
+  onSteps,
+}: FormActionProps) {
   if (button.kind === "get-tokens") {
     return (
       <ButtonLink href="/faucet" size="main" className="mt-2">
@@ -55,7 +64,7 @@ export function FormAction({ button, go, working, workingLabel, onPress }: FormA
       </ButtonLink>
     );
   }
-  return (
+  const action = (
     <Button
       size="main"
       className="mt-2"
@@ -64,9 +73,16 @@ export function FormAction({ button, go, working, workingLabel, onPress }: FormA
         !ACTIVE_BUTTONS.has(button.kind) ||
         (button.kind === "reveal" && button.revealing)
       }
-      onClick={onPress}
+      onClick={() => onPress()}
     >
       {working ? workingLabel : buttonText(button, go)}
     </Button>
+  );
+  if (!onSteps || button.kind !== "go") return action;
+  return (
+    <div className="flex flex-col gap-1">
+      {action}
+      <StepByStep disabled={working} onPress={onSteps} />
+    </div>
   );
 }

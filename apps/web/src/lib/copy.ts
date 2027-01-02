@@ -36,6 +36,9 @@ export const errorCopy = {
     PlanEnded: "This plan has ended. Stop it to get the rest back.",
     NotPlanOwner: "Only the wallet that set up this plan can stop it before it ends.",
   } as Record<string, string>,
+  retryable: {
+    StalePrice: "Prices moved on while you were confirming. Try again.",
+  } as Partial<Record<string, string>>,
   sharingRefusals: {
     DELEGATION_SELF_NOT_ALLOWED: "You can't share with your own wallet.",
     DELEGATION_COOLDOWN: "That access just changed. Wait a few seconds and try again.",

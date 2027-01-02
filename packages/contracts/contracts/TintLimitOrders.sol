@@ -8,6 +8,7 @@ import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Ini
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import {PausableUpgradeable} from "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {ITintLimitOrders} from "./interfaces/ITintLimitOrders.sol";
 import {ITintPrices} from "./interfaces/ITintPrices.sol";
@@ -23,6 +24,12 @@ contract TintLimitOrders is
     ReentrancyGuardTransient
 {
     using EnumerableSet for EnumerableSet.UintSet;
+
+    struct Ratios {
+        uint64 sellA;
+        uint64 buyA;
+        uint64 mid;
+    }
 
     /// @custom:storage-location erc7201:tintswap.storage.TintLimitOrders
     struct TintLimitOrdersStorage {
@@ -89,9 +96,9 @@ contract TintLimitOrders is
         if (!order.open) revert OrderNotOpen(orderId);
         if (block.timestamp > order.expiresAt) revert OrderExpired(orderId, order.expiresAt);
         uint256 change = PoolJobs.refreshPrices($.pool, priceUpdates, msg.value);
-        uint64 price = _price(ITintPrices($.pool.prices()), order.tokenA, order.tokenB);
-        (euint64 paidA, euint64 paidB) = _fill($.pool, order, price);
-        emit OrderTried(orderId, msg.sender, price, paidA, paidB);
+        Ratios memory ratios = _ratios($.pool, order.tokenA, order.tokenB);
+        (euint64 paidA, euint64 paidB) = _fill($.pool, order, ratios);
+        emit OrderTried(orderId, msg.sender, ratios.mid, paidA, paidB);
         _refund(change);
     }
 
@@ -137,7 +144,7 @@ contract TintLimitOrders is
     }
 
     function version() external pure returns (string memory) {
-        return "2.0.0";
+        return "2.1.0";
     }
 
     function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
@@ -158,9 +165,13 @@ contract TintLimitOrders is
         if (!sent) revert RefundFailed();
     }
 
-    function _fill(ITintSwapPool pool_, Order storage order, uint64 price) private returns (euint64, euint64) {
+    function _fill(ITintSwapPool pool_, Order storage order, Ratios memory ratios) private returns (euint64, euint64) {
         PoolJobs.Pair memory pair = PoolJobs.Pair(order.tokenA, order.tokenB);
-        ebool hit = FHE.select(order.sellsA, FHE.le(order.limitPrice, price), FHE.ge(order.limitPrice, price));
+        ebool hit = FHE.select(
+            order.sellsA,
+            FHE.le(order.limitPrice, ratios.sellA),
+            FHE.ge(order.limitPrice, ratios.buyA)
+        );
         ebool go = FHE.and(hit, FHE.not(order.filled));
         euint64 spend = FHE.select(go, order.amount, FHE.asEuint64(0));
         (euint64 back, euint64 outA, euint64 outB) = PoolJobs.swapSide(pool_, pair, order.sellsA, spend);
@@ -169,8 +180,26 @@ contract TintLimitOrders is
         return PoolJobs.payBoth(pair, order.owner, outA, outB);
     }
 
-    function _price(ITintPrices prices, address tokenA, address tokenB) private view returns (uint64) {
-        uint256 ratio = (uint256(prices.currentPrice(tokenA)) * PRICE_UNIT) / prices.currentPrice(tokenB);
+    function _ratios(ITintSwapPool pool_, address tokenA, address tokenB) private view returns (Ratios memory) {
+        ITintPrices prices = ITintPrices(pool_.prices());
+        uint64 maxAge = pool_.swapMaxAge();
+        (uint64 priceA, uint64 confidenceA) = _quote(prices, tokenA, maxAge);
+        (uint64 priceB, uint64 confidenceB) = _quote(prices, tokenB, maxAge);
+        return
+            Ratios({
+                sellA: _capped(Math.mulDiv(priceA - confidenceA, PRICE_UNIT, priceB + confidenceB)),
+                buyA: _capped(Math.mulDiv(priceA + confidenceA, PRICE_UNIT, priceB - confidenceB, Math.Rounding.Ceil)),
+                mid: _capped(Math.mulDiv(priceA, PRICE_UNIT, priceB))
+            });
+    }
+
+    function _quote(ITintPrices prices, address token, uint64 maxAge) private view returns (uint64, uint64) {
+        (uint64 price, uint64 confidence, uint64 updatedAt) = prices.quoteOf(token);
+        if (updatedAt + maxAge < block.timestamp) revert StalePrice(token, updatedAt);
+        return (price, confidence);
+    }
+
+    function _capped(uint256 ratio) private pure returns (uint64) {
         return ratio > type(uint64).max ? type(uint64).max : uint64(ratio);
     }
 

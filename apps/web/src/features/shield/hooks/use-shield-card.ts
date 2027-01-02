@@ -6,6 +6,7 @@ import { type AppToken, findToken } from "@/config/tokens";
 import { type HiddenBalance, useHiddenBalance } from "@/hooks/use-hidden-balance";
 import { NATIVE_KEY, type PublicBalance, usePublicBalance } from "@/hooks/use-public-balance";
 import { useWallet } from "@/hooks/use-wallet";
+import type { ConfirmMode } from "@/hooks/use-wallet-batch";
 import { formatAmount, isAmountInput, parseAmount } from "@/lib/amount";
 import { notify } from "@/lib/notify";
 import { type ShieldMode, shieldDoneLabel, useShieldActions } from "./use-shield";
@@ -120,13 +121,13 @@ export function useShieldCard() {
     setPicking(false);
   }
 
-  function press() {
+  function press(mode: ConfirmMode = "auto") {
     if (button.kind === "connect") setConnectOpen(true);
     else if (button.kind === "switch") wallet.switchNetwork();
     else if (button.kind === "reveal" && balance.status === "sealed") balance.reveal();
     else if (button.kind === "balance-failed" && balance.status === "failed") balance.retry();
     else if (button.kind === "go" && amount !== null) {
-      actions.action.start({ mode: button.mode, token: button.token, amount });
+      actions.action.start({ mode: button.mode, token: button.token, amount }, mode);
     }
   }
 
@@ -148,6 +149,7 @@ export function useShieldCard() {
     setConnectOpen,
     wallet,
     working: actions.action.working,
+    pressSteps: actions.offerSteps && button.kind === "go" ? () => press("steps") : null,
     workingLabel: actions.action.label,
     pending: actions.pending,
     finishPending: actions.finishPending,

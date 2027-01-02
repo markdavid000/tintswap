@@ -490,6 +490,11 @@ export const tintSwapPoolAbi = [
     type: "error",
   },
   { inputs: [], name: "InvalidInitialization", type: "error" },
+  {
+    inputs: [{ internalType: "uint64", name: "swapMaxAge", type: "uint64" }],
+    name: "InvalidSwapMaxAge",
+    type: "error",
+  },
   { inputs: [], name: "NotInitializing", type: "error" },
   {
     inputs: [{ internalType: "address", name: "owner", type: "address" }],
@@ -517,6 +522,14 @@ export const tintSwapPoolAbi = [
       { internalType: "address", name: "sender", type: "address" },
     ],
     name: "SenderNotAllowedToUseHandle",
+    type: "error",
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "token", type: "address" },
+      { internalType: "uint64", name: "updatedAt", type: "uint64" },
+    ],
+    name: "StalePrice",
     type: "error",
   },
   {
@@ -609,6 +622,12 @@ export const tintSwapPoolAbi = [
   },
   {
     anonymous: false,
+    inputs: [{ indexed: false, internalType: "uint64", name: "swapMaxAge", type: "uint64" }],
+    name: "SwapMaxAgeSet",
+    type: "event",
+  },
+  {
+    anonymous: false,
     inputs: [
       { indexed: true, internalType: "address", name: "user", type: "address" },
       { indexed: true, internalType: "address", name: "tokenA", type: "address" },
@@ -653,6 +672,13 @@ export const tintSwapPoolAbi = [
   },
   {
     inputs: [],
+    name: "DEFAULT_SWAP_MAX_AGE",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
     name: "MAX_FEE_BPS",
     outputs: [{ internalType: "uint16", name: "", type: "uint16" }],
     stateMutability: "view",
@@ -661,6 +687,20 @@ export const tintSwapPoolAbi = [
   {
     inputs: [],
     name: "MAX_PRICE",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MAX_SWAP_MAX_AGE",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MIN_SWAP_MAX_AGE",
     outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     stateMutability: "view",
     type: "function",
@@ -700,6 +740,13 @@ export const tintSwapPoolAbi = [
       { internalType: "uint16", name: "feeBps_", type: "uint16" },
     ],
     name: "initialize",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint64", name: "swapMaxAge_", type: "uint64" }],
+    name: "initializeSwapMaxAge",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",
@@ -783,6 +830,13 @@ export const tintSwapPoolAbi = [
     type: "function",
   },
   {
+    inputs: [{ internalType: "uint64", name: "swapMaxAge_", type: "uint64" }],
+    name: "setSwapMaxAge",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
     inputs: [{ internalType: "address", name: "token", type: "address" }],
     name: "shareReserve",
     outputs: [],
@@ -840,6 +894,13 @@ export const tintSwapPoolAbi = [
       { internalType: "euint64", name: "outB", type: "bytes32" },
     ],
     stateMutability: "payable",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "swapMaxAge",
+    outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
+    stateMutability: "view",
     type: "function",
   },
   {
@@ -1113,6 +1174,17 @@ export const tintPricesAbi = [
     inputs: [{ internalType: "bytes[]", name: "updates", type: "bytes[]" }],
     name: "pythUpdateFee",
     outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "token", type: "address" }],
+    name: "quoteOf",
+    outputs: [
+      { internalType: "uint64", name: "price", type: "uint64" },
+      { internalType: "uint64", name: "confidence", type: "uint64" },
+      { internalType: "uint64", name: "updatedAt", type: "uint64" },
+    ],
     stateMutability: "view",
     type: "function",
   },
@@ -2421,6 +2493,14 @@ export const tintLimitOrdersAbi = [
       { internalType: "address", name: "sender", type: "address" },
     ],
     name: "SenderNotAllowedToUseHandle",
+    type: "error",
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "token", type: "address" },
+      { internalType: "uint64", name: "updatedAt", type: "uint64" },
+    ],
+    name: "StalePrice",
     type: "error",
   },
   {

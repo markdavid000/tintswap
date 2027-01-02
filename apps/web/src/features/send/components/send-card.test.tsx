@@ -192,6 +192,7 @@ describe("SendCard", () => {
     state.hidden = { status: "revealed", amount: 0n };
     renderCard();
     fireEvent.click(screen.getByRole("button", { name: sendCopy.pickToken }));
+    fireEvent.click(screen.getByRole("radio", { name: sharedCopy.tabs["bnb-chain"] }));
     const bnbChain = screen.getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
     fireEvent.click(within(bnbChain).getByRole("button", { name: /BNB Chain DAI/ }));
     expect(screen.getByRole("link", { name: sendCopy.button.getTokens("DAI") })).toHaveAttribute(

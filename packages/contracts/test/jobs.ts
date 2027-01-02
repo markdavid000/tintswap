@@ -1,6 +1,6 @@
 import { keccak256, parseUnits, toHex, type Hex } from "viem";
 import { connect, decrypt, deployTestTokens, deployWrapper, PRICE, type Env } from "./fixtures.js";
-import { deployPrices, feedId, now, pythUpdate } from "./helpers.js";
+import { deployPrices, feedId, freshTime, now, pythUpdate } from "./helpers.js";
 
 const MINTER_ROLE = keccak256(toHex("MINTER_ROLE"));
 export const BTC_FEED = feedId(1);
@@ -66,12 +66,12 @@ export async function balance(s: Jobs, wrapper: Wrapper, who: Hex) {
   return decrypt(s.env, handle, wrapper.address, who);
 }
 
-export async function bitcoinUpdate(s: Jobs, usd = "50000") {
-  return pythUpdate(BTC_FEED, PRICE(usd), -8, await now(s.env));
+export async function bitcoinUpdate(s: Jobs, usd = "50000", conf = 0n) {
+  return pythUpdate(BTC_FEED, PRICE(usd), -8, await freshTime(s.env), conf);
 }
 
-export async function setBitcoin(s: Jobs, usd = "50000") {
-  const update = await bitcoinUpdate(s, usd);
+export async function setBitcoin(s: Jobs, usd = "50000", conf = 0n) {
+  const update = await bitcoinUpdate(s, usd, conf);
   await s.prices.write.updatePyth([[update]], {
     value: await s.prices.read.pythUpdateFee([[update]]),
   });

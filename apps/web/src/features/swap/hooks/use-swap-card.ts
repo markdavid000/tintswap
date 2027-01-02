@@ -16,8 +16,9 @@ import { type PublicBalance, usePublicBalance } from "@/hooks/use-public-balance
 import { useLivePrices } from "@/hooks/use-live-prices";
 import { useLocalCurrency } from "@/hooks/use-local-currency";
 import { useWallet } from "@/hooks/use-wallet";
+import type { ConfirmMode } from "@/hooks/use-wallet-batch";
 import { formatAmount, formatMoney, isAmountInput, parseAmount } from "@/lib/amount";
-import { priceOf, usdValue } from "@/lib/price-book";
+import { confidenceOf, priceOf, usdValue } from "@/lib/price-book";
 import { sharedCopy } from "@/components/shared/copy";
 import { minimumOut, quoteIn, quoteOut, unitRate } from "../lib/quote";
 import { type EditedSide, initialSwapForm, swapFormReducer } from "../lib/swap-form";
@@ -78,6 +79,18 @@ function priced(token: AppToken | null, prices: ReturnType<typeof useLivePrices>
   return priceOf(token, prices.prices);
 }
 
+function cautious(
+  token: AppToken | null,
+  prices: ReturnType<typeof useLivePrices>,
+  side: "bid" | "ask"
+) {
+  if (!token || prices.status !== "ready") return null;
+  const price = priceOf(token, prices.prices);
+  const confidence = confidenceOf(token, prices.confidence);
+  if (price === null || confidence === null) return null;
+  return side === "bid" ? price - confidence : price + confidence;
+}
+
 export function useSwapCard() {
   const [form, dispatch] = useReducer(swapFormReducer, initialSwapForm("USDT", null));
   const [picking, setPicking] = useState<EditedSide | null>(null);
@@ -107,18 +120,20 @@ export function useSwapCard() {
     swap.working || result.status === "loading" || (result.status === "sealed" && result.revealing);
   const sellPrice = priced(sellToken, prices);
   const buyPrice = priced(buyToken, prices);
+  const sellBid = cautious(sellToken, prices, "bid");
+  const buyAsk = cautious(buyToken, prices, "ask");
   const editedToken = form.edited === "sell" ? sellToken : buyToken;
   const typed = editedToken ? parseAmount(form.amount, editedToken.decimals) : null;
 
   let sellAmount: bigint | null = null;
   let buyAmount: bigint | null = null;
-  if (typed !== null && sellPrice && buyPrice) {
+  if (typed !== null && sellBid && buyAsk) {
     if (form.edited === "sell") {
       sellAmount = typed;
-      buyAmount = quoteOut(typed, sellPrice, buyPrice, POOL_FEE);
+      buyAmount = quoteOut(typed, sellBid, buyAsk, POOL_FEE);
     } else {
       buyAmount = typed;
-      sellAmount = quoteIn(typed, sellPrice, buyPrice, POOL_FEE);
+      sellAmount = quoteIn(typed, sellBid, buyAsk, POOL_FEE);
     }
   } else if (typed !== null) {
     if (form.edited === "sell") sellAmount = typed;
@@ -194,8 +209,8 @@ export function useSwapCard() {
   else if (typed === null || typed === 0n) button = { kind: "enter-amount" };
   else if (prices.status === "loading") button = { kind: "loading-prices" };
   else if (prices.status === "failed") button = { kind: "prices-failed", retry: prices.retry };
-  else if (!sellPrice) button = { kind: "no-price", token: sellToken };
-  else if (!buyPrice) button = { kind: "no-price", token: buyToken };
+  else if (!sellBid) button = { kind: "no-price", token: sellToken };
+  else if (!buyAsk) button = { kind: "no-price", token: buyToken };
   else if (!buyAmount || !sellAmount || minimum === 0n) button = { kind: "too-small" };
   else if (limit) button = limit;
   else if (balance.status === "sealed")
@@ -223,18 +238,21 @@ export function useSwapCard() {
     });
   }
 
-  function confirm() {
+  function confirm(mode: ConfirmMode = "auto") {
     if (button.kind !== "review" || !sellToken || !buyToken || !sellAmount || minimum === null) {
       return;
     }
-    swap.start({
-      sell: sellToken,
-      buy: buyToken,
-      amount: sellAmount,
-      minimum,
-      deadlineMinutes: form.deadlineMinutes,
-      from,
-    });
+    swap.start(
+      {
+        sell: sellToken,
+        buy: buyToken,
+        amount: sellAmount,
+        minimum,
+        deadlineMinutes: form.deadlineMinutes,
+        from,
+      },
+      mode
+    );
   }
 
   function openReview(open: boolean) {

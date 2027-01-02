@@ -6,6 +6,7 @@ import { type AppToken, findToken } from "@/config/tokens";
 import { useHiddenBalance } from "@/hooks/use-hidden-balance";
 import { useLivePrices } from "@/hooks/use-live-prices";
 import { useWallet } from "@/hooks/use-wallet";
+import type { ConfirmMode } from "@/hooks/use-wallet-batch";
 import { isAmountInput, parseAmount } from "@/lib/amount";
 import { priceOf } from "@/lib/price-book";
 import { chooseFormButton } from "../lib/form-button";
@@ -120,19 +121,22 @@ export function useLimitForm(onPlaced?: () => void) {
     setPicking(null);
   }
 
-  function press() {
+  function press(mode: ConfirmMode = "auto") {
     if (button.kind === "connect") setConnectOpen(true);
     else if (button.kind === "switch") wallet.switchNetwork();
     else if (button.kind === "reveal" && balance.status === "sealed") balance.reveal();
     else if (button.kind === "balance-failed" && balance.status === "failed") balance.retry();
     else if (button.kind === "go" && sell && buy && amount && rate) {
-      place.start({
-        sell,
-        buy,
-        amount,
-        rate,
-        expiresAt: orderExpiry(BigInt(Math.floor(Date.now() / 1000)), expiry),
-      });
+      place.start(
+        {
+          sell,
+          buy,
+          amount,
+          rate,
+          expiresAt: orderExpiry(BigInt(Math.floor(Date.now() / 1000)), expiry),
+        },
+        mode
+      );
     }
   }
 
@@ -164,6 +168,7 @@ export function useLimitForm(onPlaced?: () => void) {
     setConnectOpen,
     wallet,
     working: place.working,
+    pressSteps: place.offerSteps ? () => press("steps") : null,
     workingLabel: place.label,
   };
 }

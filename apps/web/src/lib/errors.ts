@@ -1,10 +1,12 @@
 import {
+  AtomicReadyWalletRejectedUpgradeError,
   BaseError,
   ContractFunctionRevertedError,
   HttpRequestError,
   InsufficientFundsError,
   TimeoutError,
   UserRejectedRequestError,
+  WaitForCallsStatusTimeoutError,
 } from "viem";
 import { errorCopy } from "./copy";
 
@@ -23,6 +25,12 @@ export class NoWalletError extends Error {
 export class RefusedError extends Error {
   constructor(readonly errorName: string) {
     super(`Refused: ${errorName}`);
+  }
+}
+
+export class LandedFailedError extends Error {
+  constructor(readonly what: string) {
+    super(`${what} did not go through.`);
   }
 }
 
@@ -65,15 +73,27 @@ export function explainProblem(error: unknown): ActionProblem {
     const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
     const errorName =
       reverted instanceof ContractFunctionRevertedError ? reverted.data?.errorName : undefined;
+    const retryable = errorName ? errorCopy.retryable[errorName] : undefined;
+    if (retryable) return { kind: "failed", reason: retryable };
     const refusal = errorName ? errorCopy.refusals[errorName] : undefined;
     if (refusal) return { kind: "refused", reason: refusal };
-    if (error.walk((cause) => cause instanceof UserRejectedRequestError)) {
+    if (
+      error.walk(
+        (cause) =>
+          cause instanceof UserRejectedRequestError ||
+          cause instanceof AtomicReadyWalletRejectedUpgradeError
+      )
+    ) {
       return { kind: "cancelled", reason: errorCopy.cancelled };
     }
     if (error.walk((cause) => cause instanceof InsufficientFundsError)) {
       return { kind: "failed", reason: errorCopy.needsBnb };
     }
-    if (error.walk((cause) => cause instanceof TimeoutError)) {
+    if (
+      error.walk(
+        (cause) => cause instanceof TimeoutError || cause instanceof WaitForCallsStatusTimeoutError
+      )
+    ) {
       return { kind: "unsure", reason: errorCopy.mayStillLand };
     }
     if (error.walk((cause) => cause instanceof HttpRequestError)) {

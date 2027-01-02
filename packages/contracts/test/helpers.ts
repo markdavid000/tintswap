@@ -7,6 +7,11 @@ export async function now(env: Env) {
   return BigInt(await env.networkHelpers.time.latest());
 }
 
+export async function freshTime(env: Env) {
+  await env.networkHelpers.mine();
+  return now(env);
+}
+
 export const PYTH_SIGNER = "0x00000000000000000000000000000000000051a1" as const;
 
 export async function deployPricesWith(env: Env, oracle: Hex) {

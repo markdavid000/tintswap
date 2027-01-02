@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   balance: { status: "none" } as HiddenBalance,
   swapStart: vi.fn(),
   swapWorking: false,
+  offerSteps: false,
   swapDone: null as ((outcome: SwapOutcome) => void) | null,
   result: { status: "loading" } as SwapResult,
 }));
@@ -43,6 +44,7 @@ vi.mock("../hooks/use-swap", () => ({
       working: state.swapWorking,
       label: swapCopy.swapping,
       status: { kind: "idle" },
+      offerSteps: state.offerSteps,
     };
   },
 }));
@@ -80,10 +82,15 @@ function typeSell(amount: string) {
 describe("SwapCard", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    state.prices = { status: "ready", prices: new Map([[BTC_ID, 5_000_000_000_000n]]) };
+    state.prices = {
+      status: "ready",
+      prices: new Map([[BTC_ID, 5_000_000_000_000n]]),
+      confidence: new Map([[BTC_ID, 0n]]),
+    };
     state.wallet = { status: "disconnected" };
     state.balance = { status: "none" };
     state.swapStart.mockReset();
+    state.offerSteps = false;
     state.swapWorking = false;
     state.result = { status: "loading" };
   });
@@ -108,6 +115,19 @@ describe("SwapCard", () => {
     expect(screen.getByRole("button", { name: sharedCopy.wallet.checking })).toBeDisabled();
   });
 
+  it("quotes at the cautious side of the live price band, as the pool fills", () => {
+    state.prices = {
+      status: "ready",
+      prices: new Map([[BTC_ID, 5_000_000_000_000n]]),
+      confidence: new Map([[BTC_ID, 5_000_000_000n]]),
+    };
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("1000");
+    expect(screen.getByLabelText(swapCopy.amountLabel(swapCopy.buy))).toHaveValue("0.01992");
+    expect(screen.getByText(swapCopy.rate("BTC", "50,000", "USDT"))).toBeInTheDocument();
+  });
+
   it("refuses letters and asks to switch network on the wrong chain", () => {
     state.wallet = {
       status: "wrong-network",
@@ -123,7 +143,7 @@ describe("SwapCard", () => {
   });
 
   it("says when a market is closed and when prices are still loading", () => {
-    state.prices = { status: "ready", prices: new Map() };
+    state.prices = { status: "ready", prices: new Map(), confidence: new Map() };
     renderCard(<SwapCard />);
     fireEvent.click(screen.getByRole("button", { name: swapCopy.pickToken(swapCopy.buy) }));
     fireEvent.click(screen.getByRole("button", { name: /Tesla/ }));
@@ -231,14 +251,37 @@ describe("SwapCard", () => {
     );
     const usdt = findToken("USDT");
     const btc = findToken("BTC");
-    expect(state.swapStart).toHaveBeenCalledWith({
-      sell: usdt,
-      buy: btc,
-      amount: 1_000_000_000n,
-      minimum: 19_840n,
-      deadlineMinutes: 20,
-      from: "hidden",
-    });
+    expect(state.swapStart).toHaveBeenCalledWith(
+      {
+        sell: usdt,
+        buy: btc,
+        amount: 1_000_000_000n,
+        minimum: 19_840n,
+        deadlineMinutes: 20,
+        from: "hidden",
+      },
+      "auto"
+    );
+    expect(screen.queryByRole("button", { name: sharedCopy.wallet.stepByStep })).toBeNull();
+  });
+
+  it("offers to confirm step by step after the one confirmation was turned down", () => {
+    state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
+    state.balance = { status: "revealed", amount: 5_000_000_000n };
+    state.offerSteps = true;
+    renderCard(<SwapCard />);
+    pickBitcoin();
+    typeSell("1000");
+    fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: sharedCopy.wallet.stepByStep,
+      })
+    );
+    expect(state.swapStart).toHaveBeenCalledWith(
+      expect.objectContaining({ from: "hidden", amount: 1_000_000_000n }),
+      "steps"
+    );
   });
 
   it("stays open while swapping and while the result is revealed, then closes once done", () => {
@@ -326,7 +369,11 @@ describe("SwapCard", () => {
 
   it("shows values in euros when that is the chosen currency", () => {
     window.localStorage.setItem("tintswap-currency", "EUR");
-    state.prices = { status: "ready", prices: new Map([[EUR_ID, 125_000_000n]]) };
+    state.prices = {
+      status: "ready",
+      prices: new Map([[EUR_ID, 125_000_000n]]),
+      confidence: new Map([[EUR_ID, 0n]]),
+    };
     renderCard(<SwapCard />);
     typeSell("1000");
     expect(screen.getByText("€800.00")).toBeInTheDocument();
@@ -357,7 +404,11 @@ describe("PriceChart", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
-    state.prices = { status: "ready", prices: new Map([[BTC_ID, 5_000_000_000_000n]]) };
+    state.prices = {
+      status: "ready",
+      prices: new Map([[BTC_ID, 5_000_000_000_000n]]),
+      confidence: new Map([[BTC_ID, 0n]]),
+    };
     state.wallet = { status: "disconnected" };
     history.mockReset();
     history.mockImplementation(async () =>

@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { useState } from "react";
+import { StepByStep } from "@/components/shared/step-by-step";
 import { Tint } from "@/components/shared/tint";
 import { TokenIcon } from "@/components/shared/token-icon";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ interface ReviewDialogProps {
   rate: SwapRate | null;
   address: string | null;
   onConfirm: () => void;
+  onConfirmSteps: (() => void) | null;
   swapping: boolean;
   swappingLabel: string;
   outcome: SwapOutcome | null;
@@ -83,6 +85,7 @@ export function ReviewDialog({
   rate,
   address,
   onConfirm,
+  onConfirmSteps,
   swapping,
   swappingLabel,
   outcome,
@@ -182,9 +185,10 @@ export function ReviewDialog({
                 </div>
               )}
             </dl>
-            <Button size="main" disabled={swapping} onClick={onConfirm}>
+            <Button size="main" disabled={swapping} onClick={() => onConfirm()}>
               {swapping ? swappingLabel : swapCopy.review.confirm}
             </Button>
+            {onConfirmSteps && <StepByStep disabled={swapping} onPress={onConfirmSteps} />}
           </>
         )}
       </DialogContent>

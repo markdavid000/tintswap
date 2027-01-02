@@ -1,9 +1,21 @@
 import { act, renderHook } from "@testing-library/react";
-import { bscTestnetDeployment, confidentialTokenAbi } from "@tintswap/contracts";
-import { type Hex, encodeEventTopics, pad } from "viem";
+import { bscTestnetDeployment, confidentialTokenAbi, tintSwapPoolAbi } from "@tintswap/contracts";
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  type Hex,
+  decodeFunctionData,
+  encodeErrorResult,
+  encodeEventTopics,
+  erc20Abi,
+  getAddress,
+  pad,
+} from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BNB_POOL_ADDRESS } from "@/config/bnb-chain-deployment.testing";
 import { findToken } from "@/config/tokens";
+import { errorCopy } from "@/lib/copy";
+import { LandedFailedError } from "@/lib/errors";
 import { useSwap } from "./use-swap";
 
 vi.mock("@tintswap/contracts", async (importOriginal) => {
@@ -48,6 +60,14 @@ const { ACCOUNT, state } = vi.hoisted(() => {
   };
 });
 
+const batch = vi.hoisted(() => ({
+  canBatch: false,
+  willBatch: vi.fn(),
+  sendBatch: vi.fn(),
+  offerSteps: false,
+}));
+
+vi.mock("@/hooks/use-wallet-batch", () => ({ useWalletBatch: () => batch }));
 vi.mock("wagmi", () => ({ useConfig: () => ({}), useConnection: () => state.connection }));
 vi.mock("wagmi/actions", () => ({
   readContract: state.read,
@@ -92,6 +112,20 @@ const PLAN = {
   from: "hidden" as const,
 };
 
+function staleRefusal() {
+  return new BaseError("wrapped", {
+    cause: new ContractFunctionRevertedError({
+      abi: tintSwapPoolAbi,
+      functionName: "swap",
+      data: encodeErrorResult({
+        abi: tintSwapPoolAbi,
+        errorName: "StalePrice",
+        args: ["0x0000000000000000000000000000000000000001", 1n],
+      }),
+    }),
+  });
+}
+
 describe("useSwap", () => {
   beforeEach(() => {
     state.connection = { status: "connected", address: ACCOUNT, chainId: 97 };
@@ -121,6 +155,17 @@ describe("useSwap", () => {
     });
     vi.stubGlobal("fetch", state.fetch);
     state.refresh.mockClear();
+    batch.canBatch = false;
+    batch.willBatch
+      .mockReset()
+      .mockImplementation((mode: string) => batch.canBatch && mode === "auto");
+    batch.sendBatch.mockReset().mockResolvedValue({
+      hash: "0xba7c4",
+      logs: [
+        transferLog(btc.confidentialAddress, POOL, ACCOUNT, PAID),
+        transferLog(usdt.confidentialAddress, POOL, ACCOUNT, REFUND),
+      ],
+    });
     state.shield.mockReset().mockResolvedValue({ txHash: "0xshield" });
     state.resume.mockReset().mockResolvedValue({ txHash: "0xfinal" });
     state.wrapped.mockReset().mockImplementation((address: string) => ({
@@ -363,5 +408,188 @@ describe("useSwap", () => {
     await act(async () => result.current.start(PLAN));
     await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
     expect(result.current.status.kind).toBe("failed");
+  });
+
+  it("says plainly when the price went old on the wallet prompt, and a retry asks for a fresh one", async () => {
+    state.wait.mockResolvedValueOnce({ status: "reverted", logs: [] });
+    state.simulate
+      .mockImplementationOnce(async (_config, request) => ({ request }))
+      .mockRejectedValueOnce(staleRefusal());
+    const { result } = renderHook(() => useSwap());
+    await act(async () => result.current.start(PLAN));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(result.current.status).toEqual({
+      kind: "failed",
+      reason: errorCopy.retryable.StalePrice,
+    });
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.start(PLAN));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(state.fetch).toHaveBeenCalledTimes(2);
+    expect(result.current.status.kind).toBe("done");
+  });
+
+  describe("when the wallet can confirm everything at once", () => {
+    const sentCalls = () => {
+      const calls: { to: string; data: Hex; value?: bigint }[] =
+        batch.sendBatch.mock.calls[0]?.[0] ?? [];
+      return calls.map((call) => {
+        const pool = call.to === POOL || call.to === BNB_POOL_ADDRESS;
+        const wrapper = [
+          usdt.confidentialAddress,
+          btc.confidentialAddress,
+          findToken("BSC_USDT")?.confidentialAddress,
+          findToken("BSC_BTCB")?.confidentialAddress,
+        ].includes(call.to as Hex);
+        const abi = pool ? tintSwapPoolAbi : wrapper ? confidentialTokenAbi : erc20Abi;
+        return { to: call.to, value: call.value, ...decodeFunctionData({ abi, data: call.data }) };
+      });
+    };
+
+    beforeEach(() => {
+      batch.canBatch = true;
+      state.encrypt.mockResolvedValue({
+        encryptedValues: [pad("0x01"), pad("0x02"), pad("0x03"), pad("0x04")],
+        inputProof: "0x2222",
+      });
+    });
+
+    it("asks once for both token permissions and the swap, in that order, with fresh prices", async () => {
+      state.read.mockImplementation(async (_config, call: { functionName: string }) =>
+        call.functionName === "isOperator" ? false : 7n
+      );
+      const onDone = vi.fn();
+      const { result } = renderHook(() => useSwap(onDone));
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(state.write).not.toHaveBeenCalled();
+      expect(batch.sendBatch).toHaveBeenCalledTimes(1);
+      const calls = sentCalls();
+      expect(calls.map((call) => [call.to, call.functionName])).toEqual([
+        [usdt.confidentialAddress, "setOperator"],
+        [btc.confidentialAddress, "setOperator"],
+        [POOL, "swap"],
+      ]);
+      expect(calls[0]?.args?.[0]).toBe(getAddress(POOL));
+      expect(calls[2]).toMatchObject({
+        value: 7n,
+        args: [
+          {
+            amountA: pad("0x01"),
+            amountB: pad("0x02"),
+            minOutA: pad("0x03"),
+            minOutB: pad("0x04"),
+          },
+          "0x2222",
+          ["0x5555"],
+        ],
+      });
+      expect(state.encrypt.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
+        batch.sendBatch.mock.invocationCallOrder[0] ?? -Infinity
+      );
+      expect(state.fetch.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
+        batch.sendBatch.mock.invocationCallOrder[0] ?? -Infinity
+      );
+      expect(onDone).toHaveBeenCalledWith(
+        expect.objectContaining({ received: PAID, refunded: REFUND, receipt: "0xba7c4" })
+      );
+    });
+
+    it("sends only the swap once the pool may move both tokens", async () => {
+      const { result } = renderHook(() => useSwap());
+      await act(async () => result.current.start(PLAN));
+      expect(sentCalls().map((call) => call.functionName)).toEqual(["swap"]);
+    });
+
+    it("shields, allows and swaps a visible balance in one go, then makes what arrived visible", async () => {
+      const cusdt = findToken("BSC_USDT");
+      const cbtcb = findToken("BSC_BTCB");
+      if (!cusdt || !cbtcb) throw new Error("BNB Chain tokens are missing.");
+      state.read.mockImplementation(async (_config, call: { functionName: string }) =>
+        call.functionName === "isOperator" ? false : 0n
+      );
+      batch.sendBatch.mockResolvedValue({
+        hash: "0xba7c4",
+        logs: [transferLog(cbtcb.confidentialAddress, BNB_POOL_ADDRESS, ACCOUNT, PAID)],
+      });
+      const { result } = renderHook(() => useSwap());
+      await act(async () =>
+        result.current.start({
+          ...PLAN,
+          sell: cusdt,
+          buy: cbtcb,
+          amount: 5_000_000n,
+          from: "visible",
+        })
+      );
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(state.shield).not.toHaveBeenCalled();
+      expect(sentCalls().map((call) => [call.to, call.functionName])).toEqual([
+        [cusdt.address, "approve"],
+        [cusdt.confidentialAddress, "wrap"],
+        [cusdt.confidentialAddress, "setOperator"],
+        [cbtcb.confidentialAddress, "setOperator"],
+        [BNB_POOL_ADDRESS, "swap"],
+      ]);
+      expect(sentCalls()[1]?.args).toEqual([ACCOUNT, 5_000_000_000_000_000_000n]);
+      expect(state.write).toHaveBeenCalledTimes(1);
+      expect(state.write.mock.calls[0]?.[1]).toMatchObject({
+        functionName: "unwrap",
+        args: [ACCOUNT, ACCOUNT, PAID],
+      });
+      expect(state.resume).toHaveBeenCalledWith("0xabc", expect.any(Object));
+    });
+
+    it("asks step by step when the person chooses to", async () => {
+      state.read.mockImplementation(async (_config, call: { functionName: string }) =>
+        call.functionName === "isOperator" ? false : 7n
+      );
+      const { result } = renderHook(() => useSwap());
+      await act(async () => result.current.start(PLAN, "steps"));
+      expect(batch.willBatch).toHaveBeenCalledWith("steps");
+      expect(batch.sendBatch).not.toHaveBeenCalled();
+      expect(state.write).toHaveBeenCalledTimes(3);
+    });
+
+    it("fails and records nothing when the batch fails", async () => {
+      batch.sendBatch.mockRejectedValue(new Error("Batch 0x1 did not go through."));
+      const { result } = renderHook(() => useSwap());
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(result.current.status.kind).toBe("failed");
+      expect(state.recordActivity).not.toHaveBeenCalled();
+    });
+
+    it("says plainly when the price went old on the prompt in one go, and a retry asks for a fresh one", async () => {
+      batch.sendBatch.mockRejectedValueOnce(new LandedFailedError("Batch 0x1"));
+      state.simulate.mockRejectedValueOnce(staleRefusal());
+      const { result } = renderHook(() => useSwap());
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(result.current.status).toEqual({
+        kind: "failed",
+        reason: errorCopy.retryable.StalePrice,
+      });
+      expect(state.simulate.mock.calls.at(-1)?.[1]).toMatchObject({
+        address: POOL,
+        functionName: "swap",
+        value: 7n,
+      });
+      expect(state.recordActivity).not.toHaveBeenCalled();
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(state.fetch).toHaveBeenCalledTimes(2);
+      expect(batch.sendBatch).toHaveBeenCalledTimes(2);
+      expect(result.current.status.kind).toBe("done");
+    });
+
+    it("does not replay the swap when the batch failed before it landed", async () => {
+      batch.sendBatch.mockRejectedValueOnce(new Error("The batch would not go through."));
+      const { result } = renderHook(() => useSwap());
+      await act(async () => result.current.start(PLAN));
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(result.current.status.kind).toBe("failed");
+      expect(state.simulate).not.toHaveBeenCalled();
+    });
   });
 });

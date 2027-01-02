@@ -86,8 +86,13 @@ function openPicker(side: string) {
   return screen.getByRole("dialog");
 }
 
+function showTab(dialog: HTMLElement, pool: "tintswap" | "bnb-chain") {
+  fireEvent.click(within(dialog).getByRole("radio", { name: sharedCopy.tabs[pool] }));
+}
+
 function pickBnbChainPair() {
   const sell = openPicker(swapCopy.sell);
+  showTab(sell, "bnb-chain");
   const bnbChain = within(sell).getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
   fireEvent.click(within(bnbChain).getByRole("button", { name: /BNB Chain USDT/ }));
   const buy = openPicker(swapCopy.buy);
@@ -108,6 +113,10 @@ describe("SwapCard with BNB Chain tokens", () => {
         [USDT_FEED, 100_000_000n],
         [BTC_FEED, 5_000_000_000_000n],
       ]),
+      confidence: new Map([
+        [USDT_FEED, 0n],
+        [BTC_FEED, 0n],
+      ]),
     };
     state.wallet = { status: "connected", address: "0x00000000000000000000000000000000000000a1" };
     state.balance = { status: "revealed", amount: 500_000_000n };
@@ -117,30 +126,31 @@ describe("SwapCard with BNB Chain tokens", () => {
     state.result = { status: "loading" };
   });
 
-  it("lists TintSwap and BNB Chain tokens in two sections, with BNB Chain names", () => {
+  it("lists TintSwap and BNB Chain tokens in two tabs, with BNB Chain names", () => {
     renderCard();
     const dialog = openPicker(swapCopy.sell);
     const tintswap = within(dialog).getByRole("region", { name: sharedCopy.pools.tintswap });
-    const bnbChain = within(dialog).getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
     expect(within(tintswap).getByRole("button", { name: /Bitcoin/ })).toBeEnabled();
+    expect(within(tintswap).queryByText(/BNB Chain/)).not.toBeInTheDocument();
+    showTab(dialog, "bnb-chain");
+    const bnbChain = within(dialog).getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
     expect(within(bnbChain).getAllByRole("button")).toHaveLength(5);
     expect(within(bnbChain).queryByRole("button", { name: /BNB Chain XRP/ })).toBeNull();
     expect(within(bnbChain).getByRole("button", { name: /BNB Chain USDT/ })).toBeEnabled();
-    expect(within(tintswap).queryByText(/BNB Chain/)).not.toBeInTheDocument();
   });
 
   it("keeps a swap inside the group of the token already picked", () => {
     renderCard();
     const buy = openPicker(swapCopy.buy);
-    const bnbChain = within(buy).getByRole("region", { name: sharedCopy.pools["bnb-chain"] });
-    expect(within(bnbChain).getByText(sharedCopy.lockedTo.tintswap)).toBeInTheDocument();
-    expect(within(bnbChain).getByRole("button", { name: /BNB Chain BTCB/ })).toBeDisabled();
+    expect(within(buy).getByRole("radio", { name: sharedCopy.tabs.tintswap })).toBeChecked();
+    expect(within(buy).getByRole("radio", { name: sharedCopy.tabs["bnb-chain"] })).toBeDisabled();
+    expect(within(buy).queryByRole("button", { name: /BNB Chain BTCB/ })).toBeNull();
     fireEvent.keyDown(buy, { key: "Escape" });
     pickBnbChainPair();
     const again = openPicker(swapCopy.buy);
-    const tintswap = within(again).getByRole("region", { name: sharedCopy.pools.tintswap });
-    expect(within(tintswap).getByText(sharedCopy.lockedTo["bnb-chain"])).toBeInTheDocument();
-    expect(within(tintswap).getByRole("button", { name: /Bitcoin/ })).toBeDisabled();
+    expect(within(again).getByRole("radio", { name: sharedCopy.tabs["bnb-chain"] })).toBeChecked();
+    expect(within(again).getByRole("radio", { name: sharedCopy.tabs.tintswap })).toBeDisabled();
+    expect(within(again).queryByRole("button", { name: /Bitcoin/ })).toBeNull();
   });
 
   it("offers only popular tokens from the same group", () => {
@@ -186,7 +196,8 @@ describe("SwapCard with BNB Chain tokens", () => {
     fireEvent.click(screen.getByRole("button", { name: swapCopy.button.review }));
     fireEvent.click(screen.getByRole("button", { name: swapCopy.review.confirm }));
     expect(state.swapStart).toHaveBeenCalledWith(
-      expect.objectContaining({ from: "visible", amount: 2_000_000n })
+      expect.objectContaining({ from: "visible", amount: 2_000_000n }),
+      "auto"
     );
   });
 

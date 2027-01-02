@@ -17,8 +17,20 @@ vi.mock("@tintswap/contracts", async (importOriginal) => {
 vi.mock("@/hooks/use-hidden-balances", () => ({ useHiddenBalances: () => holdings.value }));
 vi.mock("@/hooks/use-public-balances", () => ({ usePublicBalances: () => holdings.visible }));
 
-function bnbChainSection() {
+function tab(name: string) {
+  return screen.getByRole("radio", { name });
+}
+
+function bnbChainList() {
   return within(screen.getByRole("region", { name: sharedCopy.pools["bnb-chain"] }));
+}
+
+function showBnbChain() {
+  fireEvent.click(tab(sharedCopy.tabs["bnb-chain"]));
+}
+
+function search(value: string) {
+  fireEvent.change(screen.getByLabelText(sharedCopy.searchTokens), { target: { value } });
 }
 
 describe("TokenPicker with BNB Chain tokens", () => {
@@ -27,14 +39,32 @@ describe("TokenPicker with BNB Chain tokens", () => {
     holdings.visible = { status: "none" };
   });
 
+  it("opens on the TintSwap tab and switches to BNB Chain tokens", () => {
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    expect(tab(sharedCopy.tabs.tintswap)).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("region", { name: sharedCopy.pools.tintswap })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /BNB Chain/ })).toBeNull();
+    showBnbChain();
+    expect(tab(sharedCopy.tabs["bnb-chain"])).toHaveAttribute("aria-checked", "true");
+    expect(bnbChainList().getByRole("button", { name: /BNB Chain USDT/ })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: sharedCopy.pools.tintswap })).toBeNull();
+  });
+
+  it("opens on the tab of the token already chosen", () => {
+    render(<TokenPicker open onOpenChange={vi.fn()} selected="BSC_ETH" onPick={vi.fn()} />);
+    expect(tab(sharedCopy.tabs["bnb-chain"])).toHaveAttribute("aria-checked", "true");
+  });
+
   it("links to the BNB Chain faucet when the wallet holds none of their tokens", () => {
     holdings.visible = { status: "ready", amounts: new Map([["USDT", 5_000_000n]]) };
     render(
       <TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} side="visible" />
     );
-    expect(bnbChainSection().getByText(sharedCopy.noBnbChainTokens)).toBeInTheDocument();
+    expect(screen.queryByText(sharedCopy.noBnbChainTokens)).not.toBeInTheDocument();
+    showBnbChain();
+    expect(bnbChainList().getByText(sharedCopy.noBnbChainTokens)).toBeInTheDocument();
     expect(
-      bnbChainSection().getByRole("link", { name: sharedCopy.getBnbChainTokens })
+      bnbChainList().getByRole("link", { name: sharedCopy.getBnbChainTokens })
     ).toHaveAttribute("href", OFFICIAL_FAUCET_URL);
   });
 
@@ -43,16 +73,18 @@ describe("TokenPicker with BNB Chain tokens", () => {
     render(
       <TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} side="visible" />
     );
-    expect(bnbChainSection().queryByText(sharedCopy.noBnbChainTokens)).not.toBeInTheDocument();
-    expect(bnbChainSection().getByText("12")).toBeInTheDocument();
+    showBnbChain();
+    expect(bnbChainList().queryByText(sharedCopy.noBnbChainTokens)).not.toBeInTheDocument();
+    expect(bnbChainList().getByText("12")).toBeInTheDocument();
   });
 
   it("waits for balances before suggesting the faucet", () => {
     render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
-    expect(bnbChainSection().queryByText(sharedCopy.noBnbChainTokens)).not.toBeInTheDocument();
+    showBnbChain();
+    expect(bnbChainList().queryByText(sharedCopy.noBnbChainTokens)).not.toBeInTheDocument();
   });
 
-  it("shows only the pools asked for, without section titles", () => {
+  it("shows no tabs when only one pool is asked for", () => {
     render(
       <TokenPicker
         open
@@ -62,33 +94,71 @@ describe("TokenPicker with BNB Chain tokens", () => {
         pools={["tintswap"]}
       />
     );
-    expect(
-      screen.queryByRole("region", { name: sharedCopy.pools["bnb-chain"] })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(sharedCopy.pools.tintswap)).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: sharedCopy.tabs.label })).toBeNull();
+    expect(screen.queryByRole("button", { name: /BNB Chain/ })).toBeNull();
   });
 
-  it("finds BNB Chain tokens by search and picks one", () => {
+  it("searches within the open tab and picks a BNB Chain token", () => {
     const onPick = vi.fn();
     render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={onPick} />);
-    fireEvent.change(screen.getByLabelText(sharedCopy.searchTokens), { target: { value: "btcb" } });
-    fireEvent.click(bnbChainSection().getByRole("button", { name: /BNB Chain BTCB/ }));
+    showBnbChain();
+    search("btcb");
+    expect(bnbChainList().getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(bnbChainList().getByRole("button", { name: /BNB Chain BTCB/ }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ key: "BSC_BTCB" }));
   });
 
-  it("shows TintSwap's USDT and BNB Chain's USDT once each, in their own pools", () => {
+  it("keeps each tab's USDT apart", () => {
     render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
-    const tintswap = within(screen.getByRole("region", { name: sharedCopy.pools.tintswap }));
-    expect(tintswap.getAllByRole("button", { name: /USDT/ })).toHaveLength(1);
-    expect(tintswap.queryByRole("button", { name: /BNB Chain/ })).toBeNull();
-    expect(bnbChainSection().getAllByRole("button", { name: /USDT/ })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: /USDT/ })).toHaveLength(2);
+    search("usdt");
+    expect(screen.getAllByRole("button", { name: /USDT/ })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /BNB Chain USDT/ })).toBeNull();
+    showBnbChain();
+    expect(bnbChainList().getAllByRole("button", { name: /USDT/ })).toHaveLength(1);
+  });
+
+  it("points to the other tab when the search only matches there", () => {
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    search("btcb");
+    expect(screen.getByText(sharedCopy.noTokenFound)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: sharedCopy.foundIn["bnb-chain"] }));
+    expect(tab(sharedCopy.tabs["bnb-chain"])).toHaveAttribute("aria-checked", "true");
+    expect(bnbChainList().getByRole("button", { name: /BNB Chain BTCB/ })).toBeInTheDocument();
+  });
+
+  it("gives no hint when nothing matches anywhere", () => {
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    search("nothing like this");
+    expect(screen.getByText(sharedCopy.noTokenFound)).toBeInTheDocument();
+    expect(screen.queryByText(sharedCopy.matchElsewhere)).toBeNull();
+  });
+
+  it("opens on the locked group's tab and turns the other tab off", () => {
+    render(
+      <TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} lock="bnb-chain" />
+    );
+    expect(tab(sharedCopy.tabs["bnb-chain"])).toHaveAttribute("aria-checked", "true");
+    expect(tab(sharedCopy.tabs.tintswap)).toBeDisabled();
+    expect(screen.getByRole("button", { name: sharedCopy.tabs.lockedInfo })).toBeInTheDocument();
+    search("tesla");
+    expect(screen.queryByText(sharedCopy.matchElsewhere)).toBeNull();
   });
 
   it("leaves out official tokens that have no supply yet", () => {
     render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
-    expect(bnbChainSection().getByRole("button", { name: /BNB Chain DAI/ })).toBeInTheDocument();
-    expect(bnbChainSection().queryByRole("button", { name: /BNB Chain BUSD/ })).toBeNull();
-    expect(bnbChainSection().queryByRole("button", { name: /BNB Chain XRP/ })).toBeNull();
+    showBnbChain();
+    expect(bnbChainList().getByRole("button", { name: /BNB Chain DAI/ })).toBeInTheDocument();
+    expect(bnbChainList().queryByRole("button", { name: /BNB Chain BUSD/ })).toBeNull();
+    expect(bnbChainList().queryByRole("button", { name: /BNB Chain XRP/ })).toBeNull();
+  });
+
+  it("shows the official DAI logo with the BNB Chain badge", () => {
+    render(<TokenPicker open onOpenChange={vi.fn()} selected={null} onPick={vi.fn()} />);
+    showBnbChain();
+    const dai = bnbChainList().getByRole("button", { name: /BNB Chain DAI/ });
+    const images = Array.from(dai.querySelectorAll("img")).map((image) =>
+      image.getAttribute("src")
+    );
+    expect(images).toEqual(["/tokens/dai.png", "/tokens/bnb.svg"]);
   });
 });

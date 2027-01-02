@@ -44,6 +44,17 @@ export const sharedCopy = {
     tintswap: "TintSwap tokens",
     "bnb-chain": "BNB Chain tokens",
   },
+  tabs: {
+    label: "Token lists",
+    tintswap: "TintSwap",
+    "bnb-chain": "BNB Chain",
+    lockedInfo: "Why the other list is off",
+  },
+  foundIn: {
+    tintswap: "Show TintSwap tokens",
+    "bnb-chain": "Show BNB Chain tokens",
+  },
+  matchElsewhere: "It's in the other list.",
   lockedTo: {
     tintswap: "Swaps with TintSwap tokens only",
     "bnb-chain": "Swaps with BNB Chain tokens only",
@@ -71,6 +82,10 @@ export const sharedCopy = {
     disconnected: "Wallet disconnected",
     confirmInWallet: "Confirm in your wallet",
     checking: "Checking your wallet…",
+    stepByStep: "Confirm step by step",
+    stepByStepInfo: "About confirming step by step",
+    stepByStepTip:
+      "Your wallet can do this in one confirmation by switching your account to a smart account. Prefer not to? Confirm each part on its own instead.",
     guest: {
       try: "Try without a wallet",
       note: "A throwaway test account with free test BNB, kept only in this browser.",

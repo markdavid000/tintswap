@@ -30,6 +30,7 @@ interface ITintSwapPool {
     event Withdrawn(address indexed token, address indexed to, euint64 sent);
     event ReserveShared(address indexed token, address indexed with, euint64 reserve);
     event FeeSet(uint16 feeBps);
+    event SwapMaxAgeSet(uint64 swapMaxAge);
 
     error ZeroAddress();
     error TokenNotListed(address token);
@@ -42,6 +43,8 @@ interface ITintSwapPool {
     error UpdateFeeTooLow(uint256 sent, uint256 required);
     error HandleNotAllowed(euint64 handle);
     error PriceOutOfRange(address token, uint64 price);
+    error StalePrice(address token, uint64 updatedAt);
+    error InvalidSwapMaxAge(uint64 swapMaxAge);
 
     function swap(
         SwapRequest calldata request,
@@ -59,6 +62,8 @@ interface ITintSwapPool {
     function listedTokens() external view returns (address[] memory);
 
     function feeBps() external view returns (uint16);
+
+    function swapMaxAge() external view returns (uint64);
 
     function prices() external view returns (address);
 
