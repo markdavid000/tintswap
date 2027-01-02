@@ -115,10 +115,26 @@ async function fetchNarrowing(ids: readonly string[]): Promise<PriceSnapshot["pr
   return { ...first, ...second };
 }
 
+const SNAPSHOT_REUSE_MS = 5_000;
+let lastSnapshot: { key: string; at: number; prices: PriceSnapshot["prices"] } | null = null;
+
 async function fetchPrices(ids: readonly string[]): Promise<PriceSnapshot["prices"]> {
   const wanted = ids.filter((id) => !isRefused(id));
   if (wanted.length === 0) return {};
-  return fetchNarrowing(wanted);
+  const key = wanted
+    .map((id) => id.toLowerCase())
+    .sort()
+    .join(",");
+  if (
+    lastSnapshot &&
+    lastSnapshot.key === key &&
+    Date.now() - lastSnapshot.at < SNAPSHOT_REUSE_MS
+  ) {
+    return lastSnapshot.prices;
+  }
+  const prices = await fetchNarrowing(wanted);
+  lastSnapshot = { key, at: Date.now(), prices };
+  return prices;
 }
 
 async function fetchUpdate(feeds: readonly number[]): Promise<`0x${string}`> {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 vi.mock("@tintswap/contracts", async (importOriginal) => {
@@ -17,6 +17,11 @@ function hermes() {
 }
 
 describe("GET /api/prices", () => {
+  let clock = Date.now();
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockImplementation(() => (clock += 60_000));
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();

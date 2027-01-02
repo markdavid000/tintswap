@@ -139,3 +139,25 @@ describe("fetchSnapshot when the service refuses bursts", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("fetchSnapshot reuse", () => {
+  it("reuses a price answer for a few seconds instead of asking again", async () => {
+    const { fetchSnapshot } = await import("./pyth.server");
+    const id = "f".repeat(64);
+    const fetchMock = vi.fn(async (url: string) => {
+      const asked = new URL(url).searchParams
+        .getAll("ids[]")
+        .map((value) => value.replace(/^0x/, ""));
+      return Response.json({
+        parsed: asked.map((value) => entry(value, "100000000", "10000", -8, 1_800_000_000)),
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("PYTH_API_KEY", crypto.randomUUID());
+    await fetchSnapshot([`0x${id}`], false);
+    await fetchSnapshot([`0x${id}`], false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+});
